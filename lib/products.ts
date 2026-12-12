@@ -13,6 +13,8 @@ export type Product = {
   family: "repair" | "signal" | "longevity" | "cognitive";
   /** Optional product photo. When set, Concept 5 shows it instead of the drawn vial mockup. */
   image?: string;
+  /** Store category. Peptides by default; lab supplies are listed separately in `supplies`. */
+  kind?: "peptide" | "supply";
 };
 
 export const products: Product[] = [
@@ -26,5 +28,13 @@ export const products: Product[] = [
   { id: "mots-c", name: "MOTS-c", short: "MOT", mg: "10 mg", price: 52, purity: 99.47, lot: "ZX-2610-M", tested: "Oct 26, 2026", family: "longevity" },
 ];
 
-export const byId = (id: string) => products.find((p) => p.id === id)!;
+// Lab supplies (placeholder names, sizes and prices). Only Concept 5 Refined lists these; they live in a
+// separate array so the earlier concepts keep showing peptides only. `family` and `purity` are unused here.
+export const supplies: Product[] = [
+  { id: "bac-water", name: "Bacteriostatic water", short: "BAC", mg: "30 mL", price: 14, purity: 0, lot: "ZX-S-0000", tested: "", family: "repair", kind: "supply" },
+  { id: "sterile-vials", name: "Sterile empty vials", short: "SEV", mg: "10 × 10 mL", price: 22, purity: 0, lot: "ZX-S-0000", tested: "", family: "repair", kind: "supply" },
+  { id: "prep-pads", name: "Alcohol prep pads", short: "APP", mg: "100 pack", price: 8, purity: 0, lot: "ZX-S-0000", tested: "", family: "repair", kind: "supply" },
+];
+
+export const byId = (id: string) => (products.find((p) => p.id === id) ?? supplies.find((p) => p.id === id))!;
 export const money = (n: number) => `$${n.toFixed(2)}`;

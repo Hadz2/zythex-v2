@@ -1,6 +1,6 @@
 # Zythex Labs: brand concepts
 
-Interactive homepage directions for the new Zythex Labs identity. Round 1 explored three directions; round 2 (`/concept-4`) refines Tide; round 3 (`/concept-5`) combines the original Tide and Grove.
+Interactive homepage directions for the new Zythex Labs identity. Round 1 explored three directions; round 2 (`/concept-4`) refines Tide; round 3 (`/concept-5`) combines the original Tide and Grove; round 4 (`/concept-5-refined`) refines Concept 5's homepage.
 
 | Route | Concept | Direction |
 |---|---|---|
@@ -10,6 +10,7 @@ Interactive homepage directions for the new Zythex Labs identity. Round 1 explor
 | `/concept-3` | **Daybreak** | Own blend: smoked glass and copper under a sunrise glow, real-time 3D vial, drop energy |
 | `/concept-4` | **Tide Refined** | Round 2: Tide's aqua and teal with a new split-hex symbol and monoline wordmark, a waterline hero with a 3D vial, Grove-style cards and certificates, no test figures shown |
 | `/concept-5` | **Zythex Signature** | Round 3: the original Tide storefront (palette, type, floating nav, multi-vial hero) with Grove's cards, carousel, category nav, certificate cards, volume tiers and motion. No WebGL. Product images swap in one place, `components/c5/ProductImage.tsx` (set `image` on a product in `lib/products.ts`) |
+| `/concept-5-refined` | **Signature Refined** | Round 4: Concept 5 with a three-slot category rack (All compounds, Peptides, Lab supplies) that filters the products below it, a scroll-driven CSS 3D unboxing, a shipping section, an order journey and a reusable campaign card (`components/c5r/content.ts`). Code lives in `components/c5r/`. Final photography and packaging specs: `ZYTHEX-FINAL-ASSET-REQUIREMENTS.md` |
 
 ## Run locally
 

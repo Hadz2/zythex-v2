@@ -15,6 +15,10 @@ import { signatureSkin } from "@/components/c5/Signature";
 
 type Concept = {
   n: number;
+  /** preview file prefix and element ids; defaults to c{n} */
+  slug?: string;
+  /** heading label; defaults to "Concept {n}" */
+  label?: string;
   href: string;
   name: string;
   line: string;
@@ -33,6 +37,17 @@ type Concept = {
 const trio = [byId("tb-500"), byId("ghk-cu"), byId("bpc-157")];
 
 const concepts: Concept[] = [
+  {
+    n: 5, slug: "c5r", label: "Concept 5 Refined · round 4", href: "/concept-5-refined", name: "Signature Refined",
+    line: "Round 4. Concept 5 kept as it was, with a three-slot category rack, a scroll-driven unboxing, a shipping section, an order journey and a reusable campaign card.",
+    aligned: "Everything from Concept 5 stays: palette, type, floating nav, hero, cards, carousel, certificates, volume tiers, FAQ and footer. The rack now holds All compounds, Peptides and Lab supplies, and filters the products right below it. The colour and label explainers are gone. No WebGL.",
+    font: "Plus Jakarta Sans", fontVar: "var(--font-jakarta)",
+    palette: [["Deep teal", C.tealDeep], ["Ink", C.ink], ["Teal", C.teal], ["Aqua", C.aqua], ["Mist", C.mist], ["White", "#FFFFFF"]],
+    logo: <TideLogo />, logoBg: "#fff", stage: "linear-gradient(160deg,#F7FBFB,#CFEAE5)",
+    vials: trio.map(signatureSkin),
+    packaging: "The same teal label on every vial, plus a concept mailer: deep-teal box, printed lid inside, branded tissue, a moulded insert, a thank-you card and a sample shipping label.",
+    motion: ["Sample rack: the chosen vial rises on a spring, the rest settle", "Unboxing told by scroll: lid, tissue, vials, card, label, close", "Order journey with a drawn delivery route", "Campaign art with pointer parallax on desktop"],
+  },
   {
     n: 5, href: "/concept-5", name: "Zythex Signature",
     line: "Round 3. The original Tide storefront as the foundation, with Grove's shopping experience, mockups and motion built into it.",
@@ -97,7 +112,7 @@ function Shot({ c }: { c: Concept }) {
       <div className="mb-3 flex gap-1 rounded-full bg-black/5 p-1 text-[13px] font-semibold w-fit" role="tablist" aria-label={`${c.name} preview size`}>
         {(["desktop", "mobile"] as const).map((v) => (
           <button key={v} role="tab" aria-selected={view === v} onClick={() => setView(v)} className="relative rounded-full px-4 py-1.5 capitalize">
-            {view === v && <motion.span layoutId={`view-${c.n}`} className="absolute inset-0 rounded-full bg-white shadow-sm" transition={{ type: "spring", stiffness: 400, damping: 34 }} />}
+            {view === v && <motion.span layoutId={`view-${c.slug ?? c.n}`} className="absolute inset-0 rounded-full bg-white shadow-sm" transition={{ type: "spring", stiffness: 400, damping: 34 }} />}
             <span className="relative">{v}</span>
           </button>
         ))}
@@ -106,11 +121,11 @@ function Shot({ c }: { c: Concept }) {
         <div className="relative h-[420px] overflow-hidden sm:h-[520px]" style={{ background: view === "mobile" ? c.stage : "#fff" }}>
           {view === "desktop" ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={`/previews/c${c.n}-desktop.jpg`} alt={`${c.name} desktop homepage`} className="w-full transition-transform duration-[2400ms] ease-[cubic-bezier(.16,1,.3,1)] group-hover:-translate-y-[38%]" />
+            <img src={`/previews/${c.slug ?? `c${c.n}`}-desktop.jpg`} alt={`${c.name} desktop homepage`} className="w-full transition-transform duration-[2400ms] ease-[cubic-bezier(.16,1,.3,1)] group-hover:-translate-y-[38%]" />
           ) : (
             <div className="flex h-full items-start justify-center gap-5 pt-8">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={`/previews/c${c.n}-mobile.jpg`} alt={`${c.name} mobile homepage`} className="w-[230px] rounded-[30px] shadow-2xl ring-[6px] ring-black transition-transform duration-[2400ms] ease-[cubic-bezier(.16,1,.3,1)] group-hover:-translate-y-[30%]" />
+              <img src={`/previews/${c.slug ?? `c${c.n}`}-mobile.jpg`} alt={`${c.name} mobile homepage`} className="w-[230px] rounded-[30px] shadow-2xl ring-[6px] ring-black transition-transform duration-[2400ms] ease-[cubic-bezier(.16,1,.3,1)] group-hover:-translate-y-[30%]" />
             </div>
           )}
           <span className="absolute bottom-4 right-4 rounded-full bg-black px-4 py-2 text-[13px] font-semibold text-white opacity-0 transition-opacity group-hover:opacity-100">Open live concept</span>
@@ -129,22 +144,22 @@ export default function Compare() {
         <p className="mt-5 max-w-[620px] text-[17px] leading-relaxed text-black/60">Concept 5 combines the original Tide and Grove. Concepts 1 to 4 stay here unchanged for comparison. Every concept is a working homepage: open one to try the cart, filters and animations.</p>
         <nav className="mt-8 flex flex-wrap gap-2">
           {concepts.map((c) => (
-            <Link key={c.n} href={c.href} className="rounded-full bg-white px-5 py-3 text-[14px] font-bold shadow-sm ring-1 ring-black/5 transition-transform hover:-translate-y-0.5">{c.n}. {c.name}</Link>
+            <Link key={c.href} href={c.href} className="rounded-full bg-white px-5 py-3 text-[14px] font-bold shadow-sm ring-1 ring-black/5 transition-transform hover:-translate-y-0.5">{c.slug === "c5r" ? "5R" : c.n}. {c.name}</Link>
           ))}
         </nav>
       </header>
 
       <main className="mx-auto max-w-[1280px] space-y-8 px-5 pb-24">
         {concepts.map((c) => (
-          <Reveal key={c.n}>
-            <section className="grid gap-8 rounded-[36px] bg-white/70 p-5 ring-1 ring-black/5 backdrop-blur sm:p-8 lg:grid-cols-[1.25fr_1fr] lg:p-10" aria-labelledby={`c${c.n}-title`}>
+          <Reveal key={c.href}>
+            <section className="grid gap-8 rounded-[36px] bg-white/70 p-5 ring-1 ring-black/5 backdrop-blur sm:p-8 lg:grid-cols-[1.25fr_1fr] lg:p-10" aria-labelledby={`${c.slug ?? `c${c.n}`}-title`}>
               <Shot c={c} />
               <div className="flex flex-col">
                 <div className="flex items-center justify-between gap-4">
-                  <p className="text-[14px] font-bold text-black/40">Concept {c.n}{c.n === 5 ? " · round 3" : c.n === 4 ? " · round 2" : " · round 1"}</p>
+                  <p className="text-[14px] font-bold text-black/40">{c.label ?? <>Concept {c.n}{c.n === 5 ? " · round 3" : c.n === 4 ? " · round 2" : " · round 1"}</>}</p>
                   <Link href={c.href} className="rounded-full bg-[#14171A] px-5 py-2.5 text-[14px] font-bold text-white">Open {c.name}</Link>
                 </div>
-                <h2 id={`c${c.n}-title`} className="mt-2 text-[44px] font-extrabold leading-none tracking-[-0.045em]" style={{ fontFamily: c.fontVar }}>{c.name}</h2>
+                <h2 id={`${c.slug ?? `c${c.n}`}-title`} className="mt-2 text-[44px] font-extrabold leading-none tracking-[-0.045em]" style={{ fontFamily: c.fontVar }}>{c.name}</h2>
                 <p className="mt-3 text-[16px] leading-relaxed text-black/70">{c.line}</p>
                 <p className="mt-3 rounded-2xl bg-black/[.04] px-4 py-3 text-[13.5px] leading-relaxed text-black/60">{c.aligned}</p>
 
