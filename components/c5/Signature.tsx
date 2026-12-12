@@ -4,8 +4,9 @@
 // Built from the original Tide implementation (components/c1/Tide.tsx): palette, type, floating nav,
 // hero composition, parallax vial cluster, floating product elements, depth and lighting.
 // Grove's components (components/c2/Grove.tsx) are merged in and recoloured: the cursor spotlight,
-// spring promo card, centre-out staggered lineup, mini-vial category circles, carousel, cards,
+// spring promo card, centre-out staggered lineup, carousel, cards,
 // alternating story rows, expandable certificate cards, volume tiers and the gradient footer wordmark.
+// Round 3 update: one teal label for the whole range, and a sample-rack category picker.
 // Placeholder content is marked in code with PLACEHOLDER so real information can replace it.
 
 import { AnimatePresence, motion, useMotionTemplate, useMotionValue, useReducedMotion, useSpring, useTransform } from "motion/react";
@@ -20,13 +21,14 @@ import { ProductImage } from "./ProductImage";
 /* ------------------------------------------------------------------ colour system */
 
 // Tide core: deep #0A3D3E · ink #0B2A2C · teal #0E7F7A · aqua #8FD9CF · mist #EEF6F5 · white.
-// Families add one complementary accent each, so products are told apart without leaving the palette.
+// One colour for the whole range: every vial wears the same teal label, whatever its research area.
 type Family = Product["family"];
+const TEAL = { band: "#0E7F7A", text: "#0B6A65", tile: "linear-gradient(180deg,#EAF6F4 0%,#CCE9E3 100%)", glow: "#7FD3C6" };
 const FAM: Record<Family, { label: string; band: string; text: string; tile: string; glow: string }> = {
-  repair: { label: "Tissue repair", band: "#0E7F7A", text: "#0B6A65", tile: "linear-gradient(180deg,#E8F6F3 0%,#CBE9E3 100%)", glow: "#7FD3C6" },
-  signal: { label: "GH signalling", band: "#2A6F92", text: "#235F7E", tile: "linear-gradient(180deg,#E7F1F7 0%,#C9DEEB 100%)", glow: "#8EC3DD" },
-  longevity: { label: "Longevity", band: "#C9773D", text: "#8E4B1C", tile: "linear-gradient(180deg,#FCF2E9 0%,#F1DAC5 100%)", glow: "#F2B486" },
-  cognitive: { label: "Cognitive", band: "#4D62A8", text: "#3F5291", tile: "linear-gradient(180deg,#EEEFF9 0%,#D6DAF0 100%)", glow: "#A8B3E5" },
+  repair: { label: "Tissue repair", ...TEAL },
+  signal: { label: "GH signalling", ...TEAL },
+  longevity: { label: "Longevity", ...TEAL },
+  cognitive: { label: "Cognitive", ...TEAL },
 };
 const D = { deep: C.tealDeep, ink: C.ink, teal: C.teal, aqua: C.aqua, mist: C.mist };
 const muted = "rgba(11,42,44,.64)";
@@ -228,7 +230,7 @@ function Hero() {
               ))}
             </h1>
             <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.5, duration: 0.8 }} className="mt-3.5 max-w-[470px] text-[15.5px] leading-relaxed sm:mt-6 sm:text-[17px]" style={{ color: muted }}>
-              Lyophilised research compounds with lot-numbered labels, colour-coded by research area. For laboratory research use only.
+              Lyophilised research compounds with lot-numbered labels, grouped by research area. For laboratory research use only.
             </motion.p>
             <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.6, duration: 0.8, ease: EASE }} className="mt-5 flex flex-wrap items-center gap-3 sm:mt-7">
               <Magnetic>
@@ -240,7 +242,7 @@ function Hero() {
               <a href="#certificates" className="hidden h-14 items-center rounded-full border bg-white/60 px-6 text-[15px] font-bold backdrop-blur transition-colors hover:bg-white min-[400px]:inline-flex" style={{ color: D.ink, borderColor: "rgba(11,42,44,.12)" }}>Certificates</a>
             </motion.div>
             <ul className="mt-8 hidden max-w-[540px] grid-cols-3 gap-4 border-t pt-6 sm:grid" style={{ borderColor: "rgba(11,42,44,.1)" }}>
-              {[[I.tag, "Lot number on every label"], [I.flask, "Colour-coded research areas"], [I.doc, "Laboratory research use only"]].map(([d, t]) => (
+              {[[I.tag, "Lot number on every label"], [I.flask, "Storage directions printed"], [I.doc, "Laboratory research use only"]].map(([d, t]) => (
                 <li key={t} className="flex items-start gap-2.5 text-[13px] font-semibold leading-snug" style={{ color: D.ink }}>
                   <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-white shadow-sm" style={{ color: D.teal }}><Icon d={d} size={16} /></span>
                   {t}
@@ -302,8 +304,10 @@ function HeroAdd({ p }: { p: Product }) {
   );
 }
 
-/* ------------------------------------------------------------------ category navigation (Grove Areas) */
+/* ------------------------------------------------------------------ category navigation: the sample rack */
 
+// Each research area is a slot in a frosted lab rack. Choosing one lifts its vial out on a spring,
+// filters the collection and scrolls to it. Replaces Grove's category circles.
 const AREAS: { id: Filter; t: string; p: Product }[] = [
   { id: "all", t: "All compounds", p: byId("bpc-157") },
   { id: "repair", t: "Tissue repair", p: byId("tb-500") },
@@ -312,30 +316,60 @@ const AREAS: { id: Filter; t: string; p: Product }[] = [
   { id: "cognitive", t: "Cognitive", p: byId("semax") },
 ];
 
-function Areas() {
+function Rack() {
   const { filter, choose } = useContext(FilterCtx);
+  const reduce = useReducedMotion();
+  const count = (id: Filter) => products.filter((p) => id === "all" || p.family === id).length;
+  const spring = reduce ? { duration: 0 } : { type: "spring" as const, stiffness: 260, damping: 18 };
   return (
-    <nav aria-label="Shop by research area" className="mx-auto mt-10 max-w-[1320px] sm:mt-14">
-      <ul className="flex snap-x gap-3 overflow-x-auto px-4 pb-2 pt-1 [scrollbar-width:none] sm:justify-center sm:gap-8">
-        {AREAS.map((x, i) => {
-          const on = filter === x.id;
-          const tile = x.id === "all" ? "linear-gradient(180deg,#F4FAF9,#D9EFEB)" : FAM[x.id as Family].tile;
-          return (
-            <motion.li key={x.t} className="snap-start" initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ duration: 0.6, delay: i * 0.06, ease: EASE }}>
-              <button onClick={() => choose(x.id, true)} className="group flex w-[76px] flex-col items-center gap-2 sm:w-[96px]" aria-pressed={on}>
-                <span className="relative grid size-[70px] place-items-center rounded-full transition-transform duration-300 group-hover:-translate-y-1 sm:size-[84px]" style={{ background: tile, boxShadow: "inset 0 1px 0 rgba(255,255,255,.9), 0 12px 24px -16px rgba(11,42,44,.4)" }}>
-                  {on && <motion.span layoutId="c5-area-ring" className="absolute -inset-[5px] rounded-full" style={{ boxShadow: `0 0 0 2.5px ${D.teal}` }} transition={{ type: "spring", stiffness: 380, damping: 30 }} />}
-                  <span className="h-[52px] w-[28px] transition-transform duration-500 ease-[cubic-bezier(.16,1,.3,1)] group-hover:-rotate-6 sm:h-[62px] sm:w-[34px]">
-                    <ProductImage p={x.p} skin={skinFor(x.p)} shadow={false} className="h-full w-full" />
-                  </span>
-                </span>
-                <span className="text-center text-[12.5px] font-semibold leading-tight sm:text-[13.5px]" style={{ color: on ? D.teal : D.ink }}>{x.t}</span>
-              </button>
-            </motion.li>
-          );
-        })}
-      </ul>
-    </nav>
+    <section className="mx-auto mt-10 max-w-[1320px] px-4 sm:mt-14" aria-labelledby="c5-rack">
+      <div className="relative overflow-hidden rounded-[30px] pt-7 sm:rounded-[34px] sm:pt-10" style={{ background: "radial-gradient(70% 90% at 50% 100%, #CFEBE5 0%, transparent 70%), linear-gradient(180deg,#FFFFFF 0%,#EEF7F5 100%)", boxShadow: "0 30px 60px -40px rgba(11,42,44,.35), inset 0 0 0 1px rgba(11,42,44,.05)" }}>
+        <div className="flex flex-col gap-1.5 px-6 sm:flex-row sm:items-end sm:justify-between sm:px-10">
+          <h2 id="c5-rack" className="text-[24px] font-extrabold tracking-[-0.035em] sm:text-[30px]" style={{ color: D.ink }}>Shop by research area</h2>
+          <p className="text-[14.5px]" style={{ color: muted }}>Pick an area to filter the collection.</p>
+        </div>
+
+        <nav aria-label="Shop by research area" className="overflow-x-auto overscroll-x-contain [scrollbar-width:none]">
+          <div className="relative mx-auto w-max px-6 pb-8 pt-4 sm:px-10 sm:pb-10">
+            {/* back board */}
+            <div aria-hidden className="absolute inset-x-6 bottom-[calc(2rem+62px)] h-[64px] rounded-t-[16px] sm:inset-x-10 sm:bottom-[calc(2.5rem+90px)] sm:h-[104px] sm:rounded-t-[20px]" style={{ background: "linear-gradient(180deg,rgba(255,255,255,.55),rgba(214,236,231,.75))", boxShadow: "inset 0 1px 0 #fff, inset 0 0 0 1px rgba(14,127,122,.10)" }} />
+            <ul className="relative flex">
+              {AREAS.map((x, i) => {
+                const on = filter === x.id;
+                const end = i === 0 ? "rounded-l-[16px] sm:rounded-l-[20px]" : i === AREAS.length - 1 ? "rounded-r-[16px] sm:rounded-r-[20px]" : "";
+                return (
+                  <li key={x.t}>
+                    <button onClick={() => choose(x.id, true)} aria-pressed={on} className="group relative block h-[196px] w-[104px] rounded-[18px] outline-offset-4 sm:h-[300px] sm:w-[156px] lg:w-[176px]">
+                      {/* top face of the rack with the slot opening */}
+                      <span aria-hidden className={`absolute inset-x-0 bottom-[60px] h-[16px] sm:bottom-[88px] sm:h-[22px] ${i === 0 ? "rounded-tl-[12px]" : i === AREAS.length - 1 ? "rounded-tr-[12px]" : ""}`} style={{ background: "linear-gradient(180deg,#F7FCFB,#DDEFEB)" }}>
+                        <span className="absolute left-1/2 top-1/2 h-[9px] w-[52px] -translate-x-1/2 -translate-y-1/2 rounded-[50%] sm:h-[13px] sm:w-[80px]" style={{ background: "radial-gradient(closest-side, rgba(11,42,44,.30), rgba(11,42,44,.12) 70%, transparent)" }} />
+                      </span>
+                      {/* glow under the lifted vial */}
+                      <motion.span aria-hidden className="absolute bottom-[60px] left-1/2 h-[90px] w-[90px] -translate-x-1/2 rounded-full blur-xl sm:bottom-[88px] sm:h-[150px] sm:w-[150px]" style={{ background: "radial-gradient(circle, rgba(143,217,207,.85), transparent 65%)" }} initial={false} animate={{ opacity: on ? 1 : 0, scale: on ? 1 : 0.6 }} transition={{ duration: reduce ? 0 : 0.5, ease: EASE }} />
+                      {/* vial: sits in the slot, lifts out when chosen */}
+                      <motion.span className="absolute bottom-[30px] left-1/2 block w-[58px] sm:bottom-[38px] sm:w-[94px]" style={{ x: "-50%" }} initial={false} animate={on ? { y: reduce ? -36 : [-4, -48, -40], rotate: -5 } : { y: 0, rotate: 0 }} transition={spring}>
+                        <span className="block transition-transform duration-300 ease-out group-hover:-translate-y-1.5">
+                          <ProductImage p={x.p} skin={skinFor(x.p)} shadow={false} className="w-full" />
+                        </span>
+                      </motion.span>
+                      {/* front face, printed with the area name */}
+                      <span className={`absolute inset-x-0 bottom-0 flex h-[62px] flex-col items-center justify-center gap-0.5 sm:h-[90px] ${end}`} style={{ background: "linear-gradient(180deg,#FFFFFF 0%,#E6F3F0 100%)", boxShadow: "inset 0 1.5px 0 rgba(143,217,207,.95), inset 0 -1px 0 rgba(14,127,122,.12)" }}>
+                        <span className="relative px-2 py-1 text-[12px] font-bold leading-tight sm:px-3.5 sm:text-[14px]" style={{ color: on ? D.teal : D.ink }}>
+                          {on && <motion.span layoutId="c5-rack-ring" className="absolute inset-0 rounded-full" style={{ boxShadow: `inset 0 0 0 1.5px ${D.teal}`, background: "rgba(143,217,207,.18)" }} transition={reduce ? { duration: 0 } : { type: "spring", stiffness: 380, damping: 30 }} />}
+                          <span className="relative whitespace-nowrap">{x.t}</span>
+                        </span>
+                        <span className="hidden text-[12px] sm:block" style={{ color: muted }}>{count(x.id)} compounds</span>
+                      </span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+            <div aria-hidden className="mx-auto -mt-2 h-6 w-[96%] rounded-[50%] sm:h-9" style={{ background: "radial-gradient(closest-side, rgba(11,42,44,.24), transparent)" }} />
+          </div>
+        </nav>
+      </div>
+    </section>
   );
 }
 
@@ -439,12 +473,12 @@ function Promotions() {
         </div>
       </Reveal>
       <Reveal delay={0.08} className="relative overflow-hidden rounded-[30px] p-7 sm:rounded-[32px] sm:p-10">
-        <div className="absolute inset-0" style={{ background: "linear-gradient(160deg,#FFF4EA 0%,#FFE4CC 100%)" }} />
+        <div className="absolute inset-0" style={{ background: "linear-gradient(160deg,#F2FAF8 0%,#CDEAE4 100%)" }} />
         <div className="pointer-events-none absolute -bottom-10 -right-6 w-[150px] rotate-[14deg] opacity-95 sm:w-[170px]"><ProductImage p={byId("nad")} skin={skinFor(byId("nad"))} className="w-full drop-shadow-2xl" /></div>
         <div className="relative flex h-full max-w-[64%] flex-col sm:max-w-[60%]">
-          <span className="w-fit rounded-full bg-white px-3 py-1 text-[12px] font-bold" style={{ color: FAM.longevity.text }}>Longevity range</span>
+          <span className="w-fit rounded-full bg-white px-3 py-1 text-[12px] font-bold" style={{ color: D.teal }}>Longevity range</span>
           <h3 className="mt-5 text-[26px] font-extrabold leading-[1.05] tracking-[-0.03em] sm:text-[30px]" style={{ color: D.ink }}>NAD+, GHK-Cu and MOTS-c in one place</h3>
-          <p className="mt-3 text-[14.5px]" style={{ color: muted }}>The longevity family wears the warm apricot band, so it is easy to spot on the shelf.</p>
+          <p className="mt-3 text-[14.5px]" style={{ color: muted }}>Browse the longevity compounds together, each with its lot number on the label.</p>
           <button onClick={() => choose("longevity", true)} className="group mt-auto flex h-11 w-fit items-center gap-2 pt-0 text-[14px] font-bold sm:mt-auto" style={{ color: D.ink }}>
             Shop longevity <Icon d={I.arrow} size={15} className="transition-transform group-hover:translate-x-1" />
           </button>
@@ -466,7 +500,7 @@ function Collection() {
       <div className="flex flex-col items-start justify-between gap-5 lg:flex-row lg:items-end">
         <div>
           <h2 id="c5-collection" className={h2} style={{ color: D.ink }}>The collection</h2>
-          <p className="mt-3 max-w-[440px] text-[15.5px]" style={{ color: muted }}>Every compound, grouped by research area. Each family has its own label colour.</p>
+          <p className="mt-3 max-w-[440px] text-[15.5px]" style={{ color: muted }}>Every compound, grouped by research area, on the same Zythex label.</p>
         </div>
         <div className="-mx-4 max-w-[calc(100%+2rem)] overflow-x-auto px-4 [scrollbar-width:none]">
           <div className="flex w-max gap-1.5" role="tablist" aria-label="Filter by research area">
@@ -476,7 +510,7 @@ function Collection() {
                 <button key={x.id} role="tab" aria-selected={on} onClick={() => choose(x.id)} className="relative h-11 whitespace-nowrap rounded-full px-4 text-[14px] font-semibold" style={{ color: on ? "#fff" : D.ink }}>
                   {on && <motion.span layoutId="c5-tab" className="absolute inset-0 rounded-full" style={{ background: D.ink }} transition={{ type: "spring", stiffness: 400, damping: 34 }} />}
                   {!on && <span className="absolute inset-0 rounded-full bg-white/75" />}
-                  <span className="relative flex items-center gap-2">{x.id !== "all" && <span className="size-2 rounded-full" style={{ background: FAM[x.id as Family].band }} />}{x.label}</span>
+                  <span className="relative flex items-center gap-2">{x.label}</span>
                 </button>
               );
             })}
@@ -534,7 +568,7 @@ function Showcase() {
         </svg>
         <div className="relative mx-auto max-w-[640px] text-center">
           <h2 id="c5-range" className={h2}>One label system across the whole range.</h2>
-          <p className="mx-auto mt-3 max-w-[460px] text-[15.5px] text-white/70">The same white label and deep-teal band on every vial, with a colour for each research area.</p>
+          <p className="mx-auto mt-3 max-w-[460px] text-[15.5px] text-white/70">The same white label, teal band and lot number on every vial, from 5 mg to 500 mg.</p>
         </div>
         <div className="relative mx-auto mt-10 max-w-[900px] sm:mt-14">
           {row(back, false)}
@@ -544,7 +578,7 @@ function Showcase() {
         </div>
         <ul className="relative mx-auto mt-6 flex max-w-[720px] flex-wrap justify-center gap-2">
           {(Object.keys(FAM) as Family[]).map((k) => (
-            <li key={k} className="flex items-center gap-2 rounded-full border border-white/15 bg-white/8 px-3.5 py-2 text-[13px] font-semibold backdrop-blur-md"><span className="size-2.5 rounded-full" style={{ background: FAM[k].band, boxShadow: `0 0 0 2px ${FAM[k].glow}40` }} />{FAM[k].label}</li>
+            <li key={k} className="flex items-center gap-2 rounded-full border border-white/15 bg-white/8 px-3.5 py-2 text-[13px] font-semibold backdrop-blur-md">{FAM[k].label}</li>
           ))}
         </ul>
       </div>
@@ -553,6 +587,13 @@ function Showcase() {
 }
 
 /* ------------------------------------------------------------------ brand introduction (Grove Story, alternating) */
+
+const LABEL_KEY = [
+  { t: "Compound and amount.", d: "The name and the mg per vial.", x: "16%", y: "47%" },
+  { t: "Lot number and storage.", d: "Use the lot to find the certificate for your vial.", x: "16%", y: "70%" },
+  { t: "Research use.", d: "Sold for laboratory research only.", x: "16%", y: "81%" },
+  { t: "The Zythex band.", d: "The same on every vial in the range.", x: "84%", y: "40%" },
+];
 
 function Story() {
   return (
@@ -590,21 +631,27 @@ function Story() {
 
       <div className="grid items-center gap-8 overflow-hidden rounded-[30px] p-5 sm:rounded-[34px] sm:p-10 lg:grid-cols-2 lg:gap-12 lg:p-14" style={{ background: "linear-gradient(160deg,#E1F2EF 0%,#CDE9E4 100%)" }}>
         <Reveal>
-          <h2 className={h2} style={{ color: D.ink }}>Find your compound by colour.</h2>
-          <p className="mt-4 max-w-[460px] text-[16px] leading-relaxed" style={{ color: muted }}>Each research area has its own cap and band colour, so a shelf of Zythex vials sorts itself at a glance.</p>
-          <ul className="mt-6 grid grid-cols-2 gap-2">
-            {(Object.keys(FAM) as Family[]).map((k) => (
-              <li key={k} className="flex items-center gap-2.5 rounded-xl bg-white/70 px-3 py-2.5 text-[13.5px] font-semibold" style={{ color: D.ink }}><span className="size-3 rounded-full" style={{ background: FAM[k].band }} />{FAM[k].label}</li>
+          <h2 className={h2} style={{ color: D.ink }}>How to read your label.</h2>
+          <p className="mt-4 max-w-[460px] text-[16px] leading-relaxed" style={{ color: muted }}>Every Zythex vial carries the same label, laid out the same way, so the details you need are always in the same place.</p>
+          <ol className="mt-6 space-y-2">
+            {LABEL_KEY.map((k, i) => (
+              <li key={k.t} className="flex items-start gap-3 rounded-2xl bg-white/70 px-4 py-3">
+                <span className="grid size-6 shrink-0 place-items-center rounded-full text-[12px] font-bold text-white" style={{ background: D.teal }}>{i + 1}</span>
+                <span className="text-[14.5px] leading-snug" style={{ color: D.ink }}><b>{k.t}</b> <span style={{ color: muted }}>{k.d}</span></span>
+              </li>
             ))}
-          </ul>
+          </ol>
         </Reveal>
-        <div className="grid grid-cols-4 gap-2 sm:gap-3">
-          {[byId("bpc-157"), byId("ipamorelin"), byId("nad"), byId("semax")].map((p, i) => (
-            <motion.div key={p.id} initial={{ opacity: 0, y: 40 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, margin: "-60px" }} transition={{ duration: 0.9, delay: i * 0.08, ease: EASE }} className="grid aspect-[1/1.9] place-items-center rounded-[18px] sm:rounded-[24px]" style={{ background: FAM[p.family].tile, boxShadow: "inset 0 1px 0 rgba(255,255,255,.9)" }}>
-              <div className="w-[72%] transition-transform duration-500 hover:-translate-y-2"><ProductImage p={p} skin={skinFor(p)} className="w-full drop-shadow-xl" /></div>
-            </motion.div>
-          ))}
-        </div>
+        <Reveal delay={0.1} className="relative mx-auto aspect-[1/1.05] w-full max-w-[460px]">
+          <div className="absolute inset-[6%] rounded-full" style={{ background: "radial-gradient(circle, #F6FCFB 0%, rgba(246,252,251,0) 70%)" }} />
+          <div className="absolute left-1/2 top-1/2 w-[50%] -translate-x-1/2 -translate-y-1/2 sm:w-[44%]">
+            <ProductImage p={byId("bpc-157")} skin={skinFor(byId("bpc-157"))} className="w-full drop-shadow-2xl" />
+            {/* numbered markers sit on the drawn label; positions follow the label layout in components/Vial.tsx */}
+            {LABEL_KEY.map((k, i) => (
+              <motion.span key={k.t} aria-hidden className="absolute grid size-6 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full text-[12px] font-bold text-white shadow-[0_0_0_3px_rgba(255,255,255,.9),0_6px_14px_-4px_rgba(11,42,44,.5)]" style={{ left: k.x, top: k.y, background: D.teal }} initial={{ scale: 0 }} whileInView={{ scale: 1 }} viewport={{ once: true }} transition={{ type: "spring", stiffness: 300, damping: 16, delay: 0.3 + i * 0.12 }}>{i + 1}</motion.span>
+            ))}
+          </div>
+        </Reveal>
       </div>
     </section>
   );
@@ -623,7 +670,7 @@ function CoaCard({ p }: { p: Product }) {
         <div className="min-w-0"><p className="truncate font-bold" style={{ color: D.ink }}>{p.name}</p><p className="truncate text-[12.5px]" style={{ color: muted }}>{p.mg} · {FAM[p.family].label}</p></div>
       </div>
       <div className="mt-5">
-        <span className="inline-block rounded-full px-2.5 py-1 text-[11.5px] font-bold" style={{ background: "#FFF1E3", color: FAM.longevity.text }}>Certificate awaiting upload</span>
+        <span className="inline-block rounded-full px-2.5 py-1 text-[11.5px] font-bold" style={{ background: D.mist, color: D.teal }}>Certificate awaiting upload</span>
         <p className="mt-2.5 whitespace-nowrap text-[22px] font-extrabold leading-none tracking-[-0.03em]" style={{ color: D.ink }}>Lot ZX-0000</p>
         <p className="mt-1.5 text-[12px]" style={{ color: muted }}>Sample lot code</p>
       </div>
@@ -824,7 +871,7 @@ export default function Signature() {
           <Nav />
           <main>
             <Hero />
-            <Areas />
+            <Rack />
             <Featured />
             <Promotions />
             <Collection />

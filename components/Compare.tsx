@@ -36,13 +36,13 @@ const concepts: Concept[] = [
   {
     n: 5, href: "/concept-5", name: "Zythex Signature",
     line: "Round 3. The original Tide storefront as the foundation, with Grove's shopping experience, mockups and motion built into it.",
-    aligned: "Tide keeps the palette, typeface, floating navigation, multi-vial hero and soft dimensional light. Grove brings the product cards on tinted tiles, mini-vial category nav, carousel, promo cards, alternating story rows, expandable certificate cards, volume tiers and the oversized footer wordmark. No WebGL.",
+    aligned: "Tide keeps the palette, typeface, floating navigation, multi-vial hero and soft dimensional light. Grove brings the product cards, carousel, promo cards, alternating story rows, expandable certificate cards, volume tiers and the oversized footer wordmark. New: a sample-rack category picker and one teal label for the whole range. No WebGL.",
     font: "Plus Jakarta Sans", fontVar: "var(--font-jakarta)",
-    palette: [["Deep teal", C.tealDeep], ["Ink", C.ink], ["Teal", C.teal], ["Aqua", C.aqua], ["Mist", C.mist], ["Apricot", "#C9773D"]],
+    palette: [["Deep teal", C.tealDeep], ["Ink", C.ink], ["Teal", C.teal], ["Aqua", C.aqua], ["Mist", C.mist], ["White", "#FFFFFF"]],
     logo: <TideLogo />, logoBg: "#fff", stage: "linear-gradient(160deg,#F7FBFB,#CFEAE5)",
     vials: trio.map(signatureSkin),
-    packaging: "Frosted glass, white label with a deep-teal Zythex band, a colour stripe and mg pill per research area, the lot number, storage and research-use lines. No test figures on the label.",
-    motion: ["Masked headline rise and three-layer pointer parallax", "Cursor spotlight and spring promo card from Grove", "Centre-out lineup with hover lift on a lit stage", "Category picker filters the collection and scrolls to it"],
+    packaging: "Frosted glass, white label with a deep-teal Zythex band, a teal stripe and mg pill, the same on every vial, the lot number, storage and research-use lines. No test figures on the label.",
+    motion: ["Masked headline rise and three-layer pointer parallax", "Cursor spotlight and spring promo card from Grove", "Centre-out lineup with hover lift on a lit stage", "Sample rack: the chosen vial lifts out, the collection filters"],
   },
   {
     n: 4, href: "/concept-4", name: "Tide Refined",
