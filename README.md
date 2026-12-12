@@ -1,6 +1,6 @@
 # Zythex Labs: brand concepts
 
-Interactive homepage directions for the new Zythex Labs identity. Round 1 explored three directions; round 2 (`/concept-4`) refines Tide; round 3 (`/concept-5`) combines the original Tide and Grove; round 4 (`/concept-5-refined`) refines Concept 5's homepage.
+Interactive homepage directions for the new Zythex Labs identity. Round 1 explored three directions; round 2 (`/concept-4`) refines Tide; round 3 (`/concept-5`) combines the original Tide and Grove; round 4 (`/concept-5-refined`) refines Concept 5's homepage; round 5 (`/concept-5-final`) is the launch candidate.
 
 | Route | Concept | Direction |
 |---|---|---|
@@ -11,6 +11,7 @@ Interactive homepage directions for the new Zythex Labs identity. Round 1 explor
 | `/concept-4` | **Tide Refined** | Round 2: Tide's aqua and teal with a new split-hex symbol and monoline wordmark, a waterline hero with a 3D vial, Grove-style cards and certificates, no test figures shown |
 | `/concept-5` | **Zythex Signature** | Round 3: the original Tide storefront (palette, type, floating nav, multi-vial hero) with Grove's cards, carousel, category nav, certificate cards, volume tiers and motion. No WebGL. Product images swap in one place, `components/c5/ProductImage.tsx` (set `image` on a product in `lib/products.ts`) |
 | `/concept-5-refined` | **Signature Refined** | Round 4: Concept 5 with a three-slot category rack (All compounds, Peptides, Lab supplies) that filters the products below it, a scroll-driven CSS 3D unboxing, a shipping section, an order journey and a reusable campaign card (`components/c5r/content.ts`). Code lives in `components/c5r/`. Final photography and packaging specs: `ZYTHEX-FINAL-ASSET-REQUIREMENTS.md` |
+| `/concept-5-final` | **Concept 5 Final** | Round 5: real product photography and the official logo, a touch-tuned category rack, featured products with strength options, the live sale (BOGO + free GHK-Cu, cart applies both), the pouch sequence with a dispatch card, real lot reports, Mix & Match, FAQ and the newsletter footer. Business facts live in `components/c5f/config.ts`; code in `components/c5f/`; image generators in `assets/` (masters in `assets/masters/`, not served). Notes: `docs/CONCEPT-5-FINAL.md` |
 
 ## Run locally
 

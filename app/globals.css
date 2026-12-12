@@ -62,3 +62,9 @@ html:has(.c5) { scrollbar-color: #0E7F7A #EEF6F5; background: #EEF6F5; }
 .c5 :focus-visible { outline: 2px solid #0E7F7A; outline-offset: 3px; }
 /* Soft studio reflection under hero vials (Chromium and Safari; other browsers simply skip it). */
 .vial-reflect { -webkit-box-reflect: below -4% linear-gradient(transparent 82%, rgba(255,255,255,.13)); }
+
+/* Concept 5 Final */
+.c5f ::selection { background: #8FD9CF; color: #0B2A2C; }
+.c5f { caret-color: #0E7F7A; }
+.c5f :focus-visible { outline: 2px solid #0E7F7A; outline-offset: 3px; }
+html:has(.c5f) { background: #EEF6F5; }
