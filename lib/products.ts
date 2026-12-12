@@ -11,6 +11,8 @@ export type Product = {
   tested: string;
   tag?: string;
   family: "repair" | "signal" | "longevity" | "cognitive";
+  /** Optional product photo. When set, Concept 5 shows it instead of the drawn vial mockup. */
+  image?: string;
 };
 
 export const products: Product[] = [

@@ -11,6 +11,7 @@ import { D, Logo as DayLogo, skin as daySkin } from "@/components/c3/Daybreak";
 import { byId } from "@/lib/products";
 import { Logo as RefinedLogo, T } from "@/components/c4/Brand";
 import { skinFor as refinedSkin } from "@/components/c4/TideRefined";
+import { signatureSkin } from "@/components/c5/Signature";
 
 type Concept = {
   n: number;
@@ -32,6 +33,17 @@ type Concept = {
 const trio = [byId("tb-500"), byId("ghk-cu"), byId("bpc-157")];
 
 const concepts: Concept[] = [
+  {
+    n: 5, href: "/concept-5", name: "Zythex Signature",
+    line: "Round 3. The original Tide storefront as the foundation, with Grove's shopping experience, mockups and motion built into it.",
+    aligned: "Tide keeps the palette, typeface, floating navigation, multi-vial hero and soft dimensional light. Grove brings the product cards on tinted tiles, mini-vial category nav, carousel, promo cards, alternating story rows, expandable certificate cards, volume tiers and the oversized footer wordmark. No WebGL.",
+    font: "Plus Jakarta Sans", fontVar: "var(--font-jakarta)",
+    palette: [["Deep teal", C.tealDeep], ["Ink", C.ink], ["Teal", C.teal], ["Aqua", C.aqua], ["Mist", C.mist], ["Apricot", "#C9773D"]],
+    logo: <TideLogo />, logoBg: "#fff", stage: "linear-gradient(160deg,#F7FBFB,#CFEAE5)",
+    vials: trio.map(signatureSkin),
+    packaging: "Frosted glass, white label with a deep-teal Zythex band, a colour stripe and mg pill per research area, the lot number, storage and research-use lines. No test figures on the label.",
+    motion: ["Masked headline rise and three-layer pointer parallax", "Cursor spotlight and spring promo card from Grove", "Centre-out lineup with hover lift on a lit stage", "Category picker filters the collection and scrolls to it"],
+  },
   {
     n: 4, href: "/concept-4", name: "Tide Refined",
     line: "Round 2, built from your pick. Tide's aqua and deep teal, cleaner and deeper, with a new symbol and lettering and a hero that is Zythex's own.",
@@ -113,8 +125,8 @@ export default function Compare() {
     <div className="min-h-screen" style={{ fontFamily: "var(--font-jakarta), system-ui", background: "radial-gradient(900px 500px at 10% -10%, #E3F1EE, transparent 60%), radial-gradient(800px 500px at 100% 0%, #FDE9DD, transparent 60%), #F5F5F2", color: "#14171A" }}>
       <header className="mx-auto max-w-[1280px] px-5 pb-10 pt-14 sm:pt-20">
         <motion.p initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease: EASE }} className="text-[14px] font-semibold text-black/50">Zythex Labs · brand and homepage concepts</motion.p>
-        <motion.h1 initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, delay: 0.05, ease: EASE }} className="mt-3 max-w-[820px] text-[42px] font-extrabold leading-[1] tracking-[-0.045em] sm:text-[64px]">Tide, refined. Plus the three round 1 directions.</motion.h1>
-        <p className="mt-5 max-w-[620px] text-[17px] leading-relaxed text-black/60">Concept 4 is the round 2 refinement of Tide. Concepts 1 to 3 stay here unchanged for comparison. Every concept is a working homepage: open one to try the cart, filters and animations.</p>
+        <motion.h1 initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, delay: 0.05, ease: EASE }} className="mt-3 max-w-[820px] text-[42px] font-extrabold leading-[1] tracking-[-0.045em] sm:text-[64px]">Zythex Signature. Plus the four earlier directions.</motion.h1>
+        <p className="mt-5 max-w-[620px] text-[17px] leading-relaxed text-black/60">Concept 5 combines the original Tide and Grove. Concepts 1 to 4 stay here unchanged for comparison. Every concept is a working homepage: open one to try the cart, filters and animations.</p>
         <nav className="mt-8 flex flex-wrap gap-2">
           {concepts.map((c) => (
             <Link key={c.n} href={c.href} className="rounded-full bg-white px-5 py-3 text-[14px] font-bold shadow-sm ring-1 ring-black/5 transition-transform hover:-translate-y-0.5">{c.n}. {c.name}</Link>
@@ -129,7 +141,7 @@ export default function Compare() {
               <Shot c={c} />
               <div className="flex flex-col">
                 <div className="flex items-center justify-between gap-4">
-                  <p className="text-[14px] font-bold text-black/40">Concept {c.n}{c.n === 4 ? " · round 2" : " · round 1"}</p>
+                  <p className="text-[14px] font-bold text-black/40">Concept {c.n}{c.n === 5 ? " · round 3" : c.n === 4 ? " · round 2" : " · round 1"}</p>
                   <Link href={c.href} className="rounded-full bg-[#14171A] px-5 py-2.5 text-[14px] font-bold text-white">Open {c.name}</Link>
                 </div>
                 <h2 id={`c${c.n}-title`} className="mt-2 text-[44px] font-extrabold leading-none tracking-[-0.045em]" style={{ fontFamily: c.fontVar }}>{c.name}</h2>
@@ -170,7 +182,7 @@ export default function Compare() {
             </section>
           </Reveal>
         ))}
-        <p className="pt-4 text-center text-[13px] text-black/45">Vials are code-drawn placeholders until the final photography. Prices, lots and test figures in concepts 1 to 3 are sample data; concept 4 shows no test results.</p>
+        <p className="pt-4 text-center text-[13px] text-black/45">Vials are code-drawn placeholders until the final photography. Prices, lots and test figures in concepts 1 to 3 are sample data; concepts 4 and 5 show no test results.</p>
       </main>
     </div>
   );

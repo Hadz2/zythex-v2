@@ -53,13 +53,17 @@ type DrawerProps = {
   thumb: (p: Product) => ReactNode;
   emptyText?: string;
   checkoutLabel?: string;
+  /** Text above the progress bar. Defaults to the original free-shipping wording. */
+  progressNote?: (remaining: number, money: (n: number) => string) => ReactNode;
+  /** Secondary line under each item name. Defaults to lot and HPLC purity. */
+  lineMeta?: (p: Product) => ReactNode;
 };
 
 /**
  * Right-side cart drawer. 260 ms ease-out slide, 180 ms backdrop fade.
  * Theme through CSS variables on an ancestor: --cart-bg, --cart-ink, --cart-muted, --cart-line, --cart-accent, --cart-accent-ink, --cart-soft.
  */
-export function CartDrawer({ title = "Your cart", thumb, emptyText = "Your cart is empty. Every compound ships with its lot report.", checkoutLabel = "Check out" }: DrawerProps) {
+export function CartDrawer({ title = "Your cart", thumb, emptyText = "Your cart is empty. Every compound ships with its lot report.", checkoutLabel = "Check out", progressNote, lineMeta }: DrawerProps) {
   const { lines, open, setOpen, setQty, subtotal, add, count } = useCart();
   const reduce = useReducedMotion();
   const panel = useRef<HTMLDivElement>(null);
@@ -129,7 +133,7 @@ export function CartDrawer({ title = "Your cart", thumb, emptyText = "Your cart 
 
             <div className="mx-6 rounded-2xl p-4" style={{ background: "var(--cart-soft)" }}>
               <p className="text-sm font-medium">
-                {remaining > 0 ? <>Add <b>{money(remaining)}</b> for free 2-day shipping</> : <>Free 2-day shipping unlocked</>}
+                {progressNote ? progressNote(remaining, money) : remaining > 0 ? <>Add <b>{money(remaining)}</b> for free 2-day shipping</> : <>Free 2-day shipping unlocked</>}
               </p>
               <div className="mt-3 h-1.5 overflow-hidden rounded-full" style={{ background: "var(--cart-line)" }}>
                 <motion.div className="h-full rounded-full" style={{ background: "var(--cart-accent)" }} animate={{ width: `${pct * 100}%` }} transition={{ duration: reduce ? 0 : 0.5, ease: [0.16, 1, 0.3, 1] }} />
@@ -153,7 +157,7 @@ export function CartDrawer({ title = "Your cart", thumb, emptyText = "Your cart 
                           </div>
                           <div className="min-w-0 flex-1">
                             <p className="font-semibold">{p.name} <span className="font-normal" style={{ color: "var(--cart-muted)" }}>{p.mg}</span></p>
-                            <p className="text-xs" style={{ color: "var(--cart-muted)" }}>Lot {p.lot} · {p.purity}% HPLC</p>
+                            <p className="text-xs" style={{ color: "var(--cart-muted)" }}>{lineMeta ? lineMeta(p) : <>Lot {p.lot} · {p.purity}% HPLC</>}</p>
                             <div className="mt-2 inline-flex items-center rounded-full border" style={{ borderColor: "var(--cart-line)" }}>
                               <button onClick={() => setQty(l.id, l.qty - 1)} aria-label={`Remove one ${p.name}`} className="grid size-8 place-items-center rounded-full hover:bg-[var(--cart-soft)]">−</button>
                               <span className="w-6 text-center text-sm tabular-nums" aria-live="polite">{l.qty}</span>

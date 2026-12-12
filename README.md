@@ -1,6 +1,6 @@
 # Zythex Labs: brand concepts
 
-Interactive homepage directions for the new Zythex Labs identity. Round 1 explored three directions; round 2 (`/concept-4`) refines the chosen one, Tide.
+Interactive homepage directions for the new Zythex Labs identity. Round 1 explored three directions; round 2 (`/concept-4`) refines Tide; round 3 (`/concept-5`) combines the original Tide and Grove.
 
 | Route | Concept | Direction |
 |---|---|---|
@@ -9,6 +9,7 @@ Interactive homepage directions for the new Zythex Labs identity. Round 1 explor
 | `/concept-2` | **Grove** | Amino's cleanliness with Refined's one-colour cohesion, in emerald and mint |
 | `/concept-3` | **Daybreak** | Own blend: smoked glass and copper under a sunrise glow, real-time 3D vial, drop energy |
 | `/concept-4` | **Tide Refined** | Round 2: Tide's aqua and teal with a new split-hex symbol and monoline wordmark, a waterline hero with a 3D vial, Grove-style cards and certificates, no test figures shown |
+| `/concept-5` | **Zythex Signature** | Round 3: the original Tide storefront (palette, type, floating nav, multi-vial hero) with Grove's cards, carousel, category nav, certificate cards, volume tiers and motion. No WebGL. Product images swap in one place, `components/c5/ProductImage.tsx` (set `image` on a product in `lib/products.ts`) |
 
 ## Run locally
 
@@ -31,4 +32,4 @@ Next.js 16 (App Router), TypeScript, Tailwind CSS 4, Motion for UI motion, Three
 - `components/c4`: Tide Refined. `Brand.tsx` holds the colour tokens, symbol and wordmark; `VialTide3D.tsx` is the cool-lit 3D vial that sits on the hero waterline
 - `public/previews`: screenshots of the concepts for the comparison board
 
-Prices, lot numbers and test figures are sample data. Concept 4 shows no test results, customer counts or certifications. Product imagery is code-drawn until final photography.
+Prices, lot numbers and test figures are sample data. Concepts 4 and 5 show no test results, customer counts or certifications; Concept 5 marks its offers, lot codes and certificate cards as placeholders. Product imagery is code-drawn until final photography.

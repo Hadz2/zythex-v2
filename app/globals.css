@@ -54,3 +54,11 @@ html:has(.c4) { scrollbar-color: #0E7F7A #EEF6F5; background: #EEF6F5; }
 }
 @keyframes water-mask { to { -webkit-mask-position: -1440px 0, 0 78px; mask-position: -1440px 0, 0 78px; } }
 @media (prefers-reduced-motion: reduce) { .c4-water { animation: none !important; } }
+
+/* Concept 5 · Zythex Signature */
+.c5 ::selection { background: #8FD9CF; color: #0B2A2C; }
+.c5 { caret-color: #0E7F7A; }
+html:has(.c5) { scrollbar-color: #0E7F7A #EEF6F5; background: #EEF6F5; }
+.c5 :focus-visible { outline: 2px solid #0E7F7A; outline-offset: 3px; }
+/* Soft studio reflection under hero vials (Chromium and Safari; other browsers simply skip it). */
+.vial-reflect { -webkit-box-reflect: below -4% linear-gradient(transparent 82%, rgba(255,255,255,.13)); }

@@ -8,7 +8,7 @@ export type VialSkin = {
   ink: string; // label text
   band: string; // accent band
   brand: string; // wordmark on the label
-  layout: "tide" | "grove" | "daybreak" | "refined";
+  layout: "tide" | "grove" | "daybreak" | "refined" | "signature";
 };
 
 type Props = {
@@ -138,6 +138,24 @@ export function Vial({ skin, name, mg, lot = "ZX-2611", className, shadow = true
             <text x="70" y="186" textAnchor="middle" fontSize="5.6" fontWeight="800" letterSpacing="1.6" fill={skin.ink} style={{ fontFamily: "var(--font-display), system-ui" }}>{skin.brand}</text>
             <text x="70" y="197" textAnchor="middle" fontSize="4.2" fill={skin.ink} opacity="0.6" style={{ fontFamily: "var(--font-display), system-ui" }}>Lot {lot}</text>
             <text x="70" y="204" textAnchor="middle" fontSize="3.8" fill={skin.ink} opacity="0.5" style={{ fontFamily: "var(--font-display), system-ui" }}>Laboratory research use only</text>
+          </g>
+        )}
+        {skin.layout === "signature" && (
+          <g>
+            {/* Grove's label architecture in Tide colours: white wrap, deep-teal vertical brand band, family accent */}
+            <rect x="30" y="104" width="80" height="112" fill={skin.label} />
+            <rect x="92" y="104" width="18" height="112" fill={skin.ink} />
+            <text x="101" y="160" textAnchor="middle" fontSize="8.5" fontWeight="800" fill="#ffffff" transform="rotate(-90 101 160)" letterSpacing="1.2" style={{ fontFamily: "var(--font-display), system-ui" }}>{skin.brand}</text>
+            <rect x="30" y="104" width="62" height="4" fill={skin.band} />
+            <text x="37" y="127" fontSize={name.length > 9 ? 8 : name.length > 7 ? 9.5 : 12.5} fontWeight="800" letterSpacing="-0.3" fill={skin.ink} style={{ fontFamily: "var(--font-display), system-ui" }}>{name}</text>
+            <rect x="37" y="134" width="30" height="11" rx="5.5" fill={skin.band} />
+            <text x="52" y="142" textAnchor="middle" fontSize="6.5" fontWeight="700" fill="#ffffff" style={{ fontFamily: "var(--font-display), system-ui" }}>{mg}</text>
+            <line x1="37" x2="86" y1="172" y2="172" stroke={skin.ink} strokeOpacity="0.14" strokeWidth="0.6" />
+            <rect x="37" y="178" width="9" height="9" rx="2.6" fill={skin.ink} />
+            <path d="M39.6 180.6h3.8l-3.8 3.8h3.8" stroke="#fff" strokeWidth="0.9" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+            <text x="49.5" y="182.2" fontSize="4.4" fontWeight="700" fill={skin.ink} style={{ fontFamily: "var(--font-display), system-ui" }}>Lot {lot}</text>
+            <text x="49.5" y="187.4" fontSize="3.7" fill={skin.ink} opacity="0.6" style={{ fontFamily: "var(--font-display), system-ui" }}>Store at -20 °C</text>
+            <text x="37" y="207" fontSize="3.8" fill={skin.ink} opacity="0.55" style={{ fontFamily: "var(--font-display), system-ui" }}>Laboratory research use only</text>
           </g>
         )}
         <rect x="30" y="100" width="80" height="120" fill={`url(#${id("label")})`} />
