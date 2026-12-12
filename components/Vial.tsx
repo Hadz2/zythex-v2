@@ -8,7 +8,7 @@ export type VialSkin = {
   ink: string; // label text
   band: string; // accent band
   brand: string; // wordmark on the label
-  layout: "tide" | "grove" | "daybreak";
+  layout: "tide" | "grove" | "daybreak" | "refined";
 };
 
 type Props = {
@@ -122,6 +122,22 @@ export function Vial({ skin, name, mg, lot = "ZX-2611", className, shadow = true
             <line x1="42" x2="98" y1="188" y2="188" stroke={skin.ink} strokeOpacity="0.2" strokeWidth="0.6" />
             <text x="70" y="198" textAnchor="middle" fontSize="6.5" fontWeight="800" fill={skin.ink} style={{ fontFamily: "var(--font-display), system-ui" }} letterSpacing="2">{skin.brand}</text>
             <text x="70" y="206" textAnchor="middle" fontSize="3.8" fill={skin.ink} opacity="0.55" style={{ fontFamily: "var(--font-display), system-ui" }}>{lot} · in vitro research only</text>
+          </g>
+        )}
+        {skin.layout === "refined" && (
+          <g>
+            <rect x="30" y="104" width="80" height="112" fill={skin.label} />
+            <rect x="30" y="104" width="80" height="5" fill={skin.band} />
+            <g transform="translate(62.5 117) scale(0.375)">
+              <path d="M10 2H30C16 12 24 28 10 38L0 20Z" fill={skin.ink} transform="translate(-1.4 0)" stroke={skin.ink} strokeWidth="3" strokeLinejoin="round" />
+              <path d="M30 2L40 20L30 38H10C24 28 16 12 30 2Z" fill={skin.band} transform="translate(1.4 0)" stroke={skin.band} strokeWidth="3" strokeLinejoin="round" />
+            </g>
+            <text x="70" y="150" textAnchor="middle" fontSize={name.length > 8 ? 10.5 : name.length > 6 ? 12.5 : 14.5} fontWeight="800" letterSpacing="-0.4" fill={skin.ink} style={{ fontFamily: "var(--font-display), system-ui" }}>{name}</text>
+            <text x="70" y="163" textAnchor="middle" fontSize="7" fontWeight="700" fill={skin.band} style={{ fontFamily: "var(--font-display), system-ui" }}>{mg}</text>
+            <line x1="44" x2="96" y1="174" y2="174" stroke={skin.ink} strokeOpacity="0.14" strokeWidth="0.6" />
+            <text x="70" y="186" textAnchor="middle" fontSize="5.6" fontWeight="800" letterSpacing="1.6" fill={skin.ink} style={{ fontFamily: "var(--font-display), system-ui" }}>{skin.brand}</text>
+            <text x="70" y="197" textAnchor="middle" fontSize="4.2" fill={skin.ink} opacity="0.6" style={{ fontFamily: "var(--font-display), system-ui" }}>Lot {lot}</text>
+            <text x="70" y="204" textAnchor="middle" fontSize="3.8" fill={skin.ink} opacity="0.5" style={{ fontFamily: "var(--font-display), system-ui" }}>Laboratory research use only</text>
           </g>
         )}
         <rect x="30" y="100" width="80" height="120" fill={`url(#${id("label")})`} />
