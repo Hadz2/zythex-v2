@@ -1,0 +1,164 @@
+"use client";
+
+import Link from "next/link";
+import { motion } from "motion/react";
+import { useState, type ReactNode } from "react";
+import { EASE, Reveal } from "@/components/fx";
+import { Vial, type VialSkin } from "@/components/Vial";
+import { C, Logo as TideLogo, skinFor as tideSkin } from "@/components/c1/Tide";
+import { G, Logo as GroveLogo, skinFor as groveSkin } from "@/components/c2/Grove";
+import { D, Logo as DayLogo, skin as daySkin } from "@/components/c3/Daybreak";
+import { byId } from "@/lib/products";
+
+type Concept = {
+  n: number;
+  href: string;
+  name: string;
+  line: string;
+  aligned: string;
+  font: string;
+  fontVar: string;
+  palette: [string, string][];
+  logo: ReactNode;
+  logoBg: string;
+  stage: string;
+  vials: VialSkin[];
+  motion: string[];
+  packaging: string;
+};
+
+const trio = [byId("tb-500"), byId("ghk-cu"), byId("bpc-157")];
+
+const concepts: Concept[] = [
+  {
+    n: 1, href: "/concept-1", name: "Tide",
+    line: "Clear, cool and confident. A floating-glass storefront in aqua and deep teal, with apricot reserved for promotions.",
+    aligned: "Closest to Ascend Research: floating pill navigation, a vial cluster on a lit disc with ring text, a trust card pinned to the product and a polished promotion bar.",
+    font: "Plus Jakarta Sans", fontVar: "var(--font-jakarta)",
+    palette: [["Deep teal", C.tealDeep], ["Ink", C.ink], ["Teal", C.teal], ["Aqua", C.aqua], ["Mist", C.mist], ["Apricot", C.apricot]],
+    logo: <TideLogo />, logoBg: "#fff", stage: "linear-gradient(160deg,#F7FBFB,#D3ECE8)",
+    vials: trio.map(tideSkin),
+    packaging: "Frosted glass, white wrap label with a colour band and pill per research family. Cap colour codes the family.",
+    motion: ["Masked line-by-line headline rise", "Pointer parallax across three depth layers", "Magnetic CTA, spring tab indicator", "Card tilt with a cursor glare"],
+  },
+  {
+    n: 2, href: "/concept-2", name: "Grove",
+    line: "Calm, botanical and exacting. One emerald world from banner to footer, with every compound labelled in a related green.",
+    aligned: "Amino Club's spacing and clean cards, combined with Refined Biolabs' single-colour cohesion and campaign-led hero.",
+    font: "Manrope", fontVar: "var(--font-manrope)",
+    palette: [["Deep", G.deep], ["Emerald", G.emerald], ["Leaf", G.leaf], ["Mint", G.mint], ["Gold", G.gold], ["Ink", G.ink]],
+    logo: <GroveLogo />, logoBg: "#fff", stage: "linear-gradient(160deg,#F4FAF6,#D6EBDD)",
+    vials: trio.map(groveSkin),
+    packaging: "Clear glass with a tinted label per research family and a vertical brand band. A purity seal and lot number sit on the front face.",
+    motion: ["Hanging promo ticket drops in on a spring", "Cursor spotlight across the campaign card", "Blur-in headline, word by word", "Expandable assay list on every report card"],
+  },
+  {
+    n: 3, href: "/concept-3", name: "Daybreak",
+    line: "Warm, energetic and premium. Smoked glass and copper under a sunrise glow, with the drop culture of a modern product brand.",
+    aligned: "My own blend: Void's energy (ticker, countdown, social proof), Refined's atmosphere, Ascend's depth and Amino's restraint, plus a real-time 3D vial and a scroll-driven window reveal.",
+    font: "Bricolage Grotesque", fontVar: "var(--font-bricolage)",
+    palette: [["Ink", D.ink], ["Sun", D.sun], ["Amber", D.amber], ["Copper", D.copper], ["Peach", D.peach], ["Porcelain", D.porcelain]],
+    logo: <DayLogo />, logoBg: D.ink, stage: `radial-gradient(80% 90% at 50% 110%, ${D.amber}, ${D.sun} 30%, #5a2418 65%, ${D.ink})`,
+    vials: [daySkin, daySkin, daySkin],
+    packaging: "UV-blocking smoked glass, copper flip-off seal, cream label with the sunrise mark. Lot and storage details print on the back panel.",
+    motion: ["WebGL vial you can turn by hand", "Sunrise rises behind the hero on load", "Window expands to full bleed as you scroll", "Chromatogram draws itself on entry"],
+  },
+];
+
+function Shot({ c }: { c: Concept }) {
+  const [view, setView] = useState<"desktop" | "mobile">("desktop");
+  return (
+    <div>
+      <div className="mb-3 flex gap-1 rounded-full bg-black/5 p-1 text-[13px] font-semibold w-fit" role="tablist" aria-label={`${c.name} preview size`}>
+        {(["desktop", "mobile"] as const).map((v) => (
+          <button key={v} role="tab" aria-selected={view === v} onClick={() => setView(v)} className="relative rounded-full px-4 py-1.5 capitalize">
+            {view === v && <motion.span layoutId={`view-${c.n}`} className="absolute inset-0 rounded-full bg-white shadow-sm" transition={{ type: "spring", stiffness: 400, damping: 34 }} />}
+            <span className="relative">{v}</span>
+          </button>
+        ))}
+      </div>
+      <Link href={c.href} className="group relative block overflow-hidden rounded-[26px] bg-white shadow-[0_30px_80px_-40px_rgba(0,0,0,.45)] ring-1 ring-black/5" aria-label={`Open ${c.name}`}>
+        <div className="relative h-[420px] overflow-hidden sm:h-[520px]" style={{ background: view === "mobile" ? c.stage : "#fff" }}>
+          {view === "desktop" ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={`/previews/c${c.n}-desktop.jpg`} alt={`${c.name} desktop homepage`} className="w-full transition-transform duration-[2400ms] ease-[cubic-bezier(.16,1,.3,1)] group-hover:-translate-y-[38%]" />
+          ) : (
+            <div className="flex h-full items-start justify-center gap-5 pt-8">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={`/previews/c${c.n}-mobile.jpg`} alt={`${c.name} mobile homepage`} className="w-[230px] rounded-[30px] shadow-2xl ring-[6px] ring-black transition-transform duration-[2400ms] ease-[cubic-bezier(.16,1,.3,1)] group-hover:-translate-y-[30%]" />
+            </div>
+          )}
+          <span className="absolute bottom-4 right-4 rounded-full bg-black px-4 py-2 text-[13px] font-semibold text-white opacity-0 transition-opacity group-hover:opacity-100">Open live concept</span>
+        </div>
+      </Link>
+    </div>
+  );
+}
+
+export default function Compare() {
+  return (
+    <div className="min-h-screen" style={{ fontFamily: "var(--font-jakarta), system-ui", background: "radial-gradient(900px 500px at 10% -10%, #E3F1EE, transparent 60%), radial-gradient(800px 500px at 100% 0%, #FDE9DD, transparent 60%), #F5F5F2", color: "#14171A" }}>
+      <header className="mx-auto max-w-[1280px] px-5 pb-10 pt-14 sm:pt-20">
+        <motion.p initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, ease: EASE }} className="text-[14px] font-semibold text-black/50">Zythex Labs · brand and homepage concepts · round 1</motion.p>
+        <motion.h1 initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, delay: 0.05, ease: EASE }} className="mt-3 max-w-[820px] text-[42px] font-extrabold leading-[1] tracking-[-0.045em] sm:text-[64px]">Three directions for Zythex. Pick one to build out.</motion.h1>
+        <p className="mt-5 max-w-[620px] text-[17px] leading-relaxed text-black/60">Each concept is a working homepage with its own logo, palette, type, packaging and motion. All three stay in the clean, product-led peptide storefront style of your references. Open any of them to try the cart, filters and animations.</p>
+        <nav className="mt-8 flex flex-wrap gap-2">
+          {concepts.map((c) => (
+            <Link key={c.n} href={c.href} className="rounded-full bg-white px-5 py-3 text-[14px] font-bold shadow-sm ring-1 ring-black/5 transition-transform hover:-translate-y-0.5">{c.n}. {c.name}</Link>
+          ))}
+        </nav>
+      </header>
+
+      <main className="mx-auto max-w-[1280px] space-y-8 px-5 pb-24">
+        {concepts.map((c) => (
+          <Reveal key={c.n}>
+            <section className="grid gap-8 rounded-[36px] bg-white/70 p-5 ring-1 ring-black/5 backdrop-blur sm:p-8 lg:grid-cols-[1.25fr_1fr] lg:p-10" aria-labelledby={`c${c.n}-title`}>
+              <Shot c={c} />
+              <div className="flex flex-col">
+                <div className="flex items-center justify-between gap-4">
+                  <p className="text-[14px] font-bold text-black/40">Concept {c.n}</p>
+                  <Link href={c.href} className="rounded-full bg-[#14171A] px-5 py-2.5 text-[14px] font-bold text-white">Open {c.name}</Link>
+                </div>
+                <h2 id={`c${c.n}-title`} className="mt-2 text-[44px] font-extrabold leading-none tracking-[-0.045em]" style={{ fontFamily: c.fontVar }}>{c.name}</h2>
+                <p className="mt-3 text-[16px] leading-relaxed text-black/70">{c.line}</p>
+                <p className="mt-3 rounded-2xl bg-black/[.04] px-4 py-3 text-[13.5px] leading-relaxed text-black/60">{c.aligned}</p>
+
+                <div className="mt-6 grid grid-cols-[auto_1fr] items-stretch gap-3">
+                  <div className="grid h-[88px] w-[150px] place-items-center rounded-2xl ring-1 ring-black/5" style={{ background: c.logoBg }}>{c.logo}</div>
+                  <div className="rounded-2xl px-4 py-3 ring-1 ring-black/5" style={{ fontFamily: c.fontVar }}>
+                    <p className="text-[34px] font-extrabold leading-none tracking-[-0.04em]">Aa</p>
+                    <p className="mt-1 text-[13px] text-black/55">{c.font}, 400 to 800</p>
+                  </div>
+                </div>
+
+                <ul className="mt-3 grid grid-cols-6 gap-1.5" aria-label={`${c.name} palette`}>
+                  {c.palette.map(([n, hex]) => (
+                    <li key={n}>
+                      <span className="block h-12 rounded-xl ring-1 ring-black/5" style={{ background: hex }} />
+                      <span className="mt-1 block text-[10.5px] font-semibold leading-tight">{n}</span>
+                      <span className="block text-[10px] uppercase text-black/45">{hex}</span>
+                    </li>
+                  ))}
+                </ul>
+
+                <div className="mt-4 flex items-center gap-4 rounded-2xl p-3 ring-1 ring-black/5" style={{ background: c.stage }}>
+                  <div className="flex w-[150px] shrink-0 items-end justify-center" style={{ ["--font-display" as string]: c.fontVar }}>
+                    {c.vials.map((s, i) => (
+                      <div key={i} className={i === 1 ? "z-10 -mx-2 w-[58px]" : "w-[46px]"}><Vial skin={s} name={trio[i].name} mg={trio[i].mg} className="w-full" /></div>
+                    ))}
+                  </div>
+                  <p className={`text-[12.5px] leading-relaxed ${c.n === 3 ? "text-white/85" : "text-black/65"}`}><b className={c.n === 3 ? "text-white" : "text-black"}>Packaging. </b>{c.packaging}</p>
+                </div>
+
+                <ul className="mt-4 grid grid-cols-2 gap-2 text-[12.5px]">
+                  {c.motion.map((m) => <li key={m} className="rounded-xl bg-black/[.04] px-3 py-2 leading-snug">{m}</li>)}
+                </ul>
+              </div>
+            </section>
+          </Reveal>
+        ))}
+        <p className="pt-4 text-center text-[13px] text-black/45">Vials are code-drawn placeholders until the final photography. Prices, lots and test figures are sample data.</p>
+      </main>
+    </div>
+  );
+}
