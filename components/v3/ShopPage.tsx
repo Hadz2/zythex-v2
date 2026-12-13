@@ -30,7 +30,9 @@ export function ShopPage() {
     if (!ready) return;
     const p = new URLSearchParams();
     if (q.trim()) p.set("q", q.trim()); if (cat !== "all") p.set("cat", cat); if (sort !== "featured") p.set("sort", sort);
-    history.replaceState(null, "", `${location.pathname}${p.size ? `?${p}` : ""}`);
+    const url = `${location.pathname}${p.size ? `?${p}` : ""}`;
+    // keep the router's history state: replacing it with null breaks in-flight navigations (e.g. the gate redirect)
+    if (url !== location.pathname + location.search) history.replaceState(history.state, "", url);
   }, [q, cat, sort, ready]);
 
   const list = useMemo(() => {

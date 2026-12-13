@@ -48,7 +48,7 @@ export function FaqList({ items, query = "", first = 0, links = false }: { items
   const copy = (i: number) => {
     const url = `${location.origin}${location.pathname}#${faqSlug(i)}`;
     navigator.clipboard?.writeText(url).then(() => { setCopied(i); setTimeout(() => setCopied(null), 1600); }, () => {});
-    history.replaceState(null, "", `#${faqSlug(i)}`);
+    history.replaceState(history.state, "", `#${faqSlug(i)}`);
   };
   const reduce = useSafeReduce();
   const uid = useId();

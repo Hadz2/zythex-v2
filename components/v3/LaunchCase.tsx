@@ -153,7 +153,7 @@ function CaseStage({ onState, sound, onLater }: { onState: (n: number, phase: Ph
 
   useEffect(() => {
     const W = wrap.current!, S = stage.current!, A = art.current!, M = model.current!, O = outer.current!, L = inner.current!;
-    const edge = edgeRef.current!.getContext("2d")!, ctx = fx.current!.getContext("2d")!;
+    const edge = edgeRef.current!.getContext("2d")!, cv = fx.current!, ctx = cv.getContext("2d")!;
     const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
     let width = M.offsetWidth, angle = 0;
     let n = 0, id: number | null = null, last: { x: number; y: number; t: number; first?: boolean } = { x: 0, y: 0, t: 0 };
@@ -199,7 +199,7 @@ function CaseStage({ onState, sound, onLater }: { onState: (n: number, phase: Ph
     const resize = () => {
       box = W.getBoundingClientRect();
       const sc = Math.min(2, devicePixelRatio);
-      fx.current!.width = box.width * sc; fx.current!.height = box.height * sc; ctx.setTransform(sc, 0, 0, sc, 0, 0);
+      cv.width = box.width * sc; cv.height = box.height * sc; ctx.setTransform(sc, 0, 0, sc, 0, 0);
       width = M.offsetWidth; textures(); lid(angle);
     };
     const ro = new ResizeObserver(resize); ro.observe(W); resize();
@@ -401,7 +401,8 @@ function Odds() {
 
 // Three.js only downloads when the dialog opens with the 3D view. The image-based stage above stays
 // as the fallback for no WebGL, reduced motion, or when the visitor switches to the classic view.
-const CaseStage3D = dynamic(() => import("./Case3D"), {
+const load3D = () => import("./Case3D");
+const CaseStage3D = dynamic(load3D, {
   ssr: false,
   loading: () => <div className="mx-auto grid aspect-[1/0.92] w-full max-w-[520px] place-items-center text-[13px] font-semibold" style={{ color: T.muted }}>Loading the case…</div>,
 });
@@ -450,6 +451,8 @@ export function LaunchCase({ floating = true, invite = false }: { floating?: boo
       markInvited(); opener.current = null; setOpen(true);
     };
     t = setTimeout(tryOpen, FLOW.inviteDelayMs);
+    // fetch the 3D stage while the visitor looks at the hero, so the invitation opens ready
+    if (canRun3D()) load3D();
     return () => clearTimeout(t);
   }, [invite]);
 
@@ -499,6 +502,8 @@ export function LaunchCase({ floating = true, invite = false }: { floating?: boo
     <>
       {floating && <button
         onClick={(e) => { opener.current = e.currentTarget; setOpen(true); }}
+        onPointerEnter={() => canRun3D() && load3D()}
+        onFocus={() => canRun3D() && load3D()}
         aria-label="Open the Launch Case preview"
         tabIndex={blocked || open || nearFaq ? -1 : 0}
         aria-hidden={blocked || open || nearFaq || undefined}

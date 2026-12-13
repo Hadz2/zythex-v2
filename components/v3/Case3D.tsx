@@ -336,12 +336,12 @@ export default function CaseStage3D({ onState, sound, onLater }: { onState: (n: 
   }, [tone]);
 
   useEffect(() => {
-    const Wr = wrap.current!, St = stage.current!, ctx = fx.current!.getContext("2d")!;
+    const Wr = wrap.current!, St = stage.current!, cv = fx.current!, ctx = cv.getContext("2d")!;
     let id: number | null = null, raf = 0, alive = true, beat = 0;
     let last = { x: 0, y: 0, t: 0 };
     let path: { x: number; y: number; t: number; first?: boolean; arc?: boolean }[] = [], dust: { x: number; y: number; vx: number; vy: number; t: number; life: number }[] = [];
     let box = Wr.getBoundingClientRect();
-    const resize = () => { box = Wr.getBoundingClientRect(); const sc = Math.min(2, devicePixelRatio); fx.current!.width = box.width * sc; fx.current!.height = box.height * sc; ctx.setTransform(sc, 0, 0, sc, 0, 0); };
+    const resize = () => { box = Wr.getBoundingClientRect(); const sc = Math.min(2, devicePixelRatio); cv.width = box.width * sc; cv.height = box.height * sc; ctx.setTransform(sc, 0, 0, sc, 0, 0); };
     const ro = new ResizeObserver(resize); ro.observe(Wr); resize();
     const spark = (x: number, y: number, num: number, sp: number) => { for (let i = 0; i < num; i++) { const a = Math.random() * 6.28, v = Math.random() * sp; dust.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 26, t: performance.now(), life: 280 + Math.random() * 500 }); } };
     const run = () => { if (!raf && alive) raf = requestAnimationFrame(draw); };

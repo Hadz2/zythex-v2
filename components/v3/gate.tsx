@@ -29,7 +29,11 @@ export function Gate({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (free || isVerified()) { setOk(true); return; }
     const next = path + window.location.search + window.location.hash;
-    router.replace(`${FLOW.open[0]}?next=${encodeURIComponent(next)}`);
+    const to = `${FLOW.open[0]}?next=${encodeURIComponent(next)}`;
+    router.replace(to);
+    // safety net: if a client-side redirect is ever interrupted, fall back to a full navigation
+    const t = setTimeout(() => { if (!location.pathname.startsWith(FLOW.open[0])) location.replace(to); }, 1500);
+    return () => clearTimeout(t);
   }, [free, path, router]);
 
   return (

@@ -265,7 +265,7 @@ export function SearchPage() {
   return (
     <>
       <PageHeader icon={I.search} eyebrow="Search" title={s ? <>Results for “{q.trim()}”</> : "Search Zythex"} compact>
-        <form onSubmit={(e) => { e.preventDefault(); history.replaceState(null, "", `?q=${encodeURIComponent(q.trim())}`); }} className="relative mx-auto max-w-[520px]" role="search">
+        <form onSubmit={(e) => { e.preventDefault(); history.replaceState(history.state, "", `?q=${encodeURIComponent(q.trim())}`); }} className="relative mx-auto max-w-[520px]" role="search">
           <label htmlFor="v3-search" className="sr-only">Search compounds, lots and questions</label>
           <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2" style={{ color: T.muted }}><Icon d={I.search} size={18} /></span>
           <input id="v3-search" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Compound, lot number or question" className="h-14 w-full rounded-full bg-white pl-12 pr-5 text-[16px] shadow-sm outline-none ring-1 ring-[rgba(11,42,44,.08)] focus:ring-2 focus:ring-[#0E7F7A]" style={{ color: T.ink }} />
