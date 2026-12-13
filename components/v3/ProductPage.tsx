@@ -8,6 +8,7 @@ import { CATALOG, LINKS, REPORTS, SALE, SHIPPING, byCompound, money } from "./co
 import { WP } from "./site";
 import { saleLive, useCart } from "./cart";
 import { Card } from "./Final";
+import { LotReport, liveLot } from "./LotReport";
 import { I, Icon, T, VialImg, h2 } from "./ui";
 
 export function ProductPage({ id }: { id: string }) {
@@ -97,14 +98,38 @@ export function ProductPage({ id }: { id: string }) {
               </div>
             </fieldset>
           )}
-          <div className="mt-6 flex gap-2.5">
+          <fieldset className="mt-6">
+            <legend className="text-[14px] font-bold" style={{ color: T.ink }}>{bogo ? "Buy one, get one free" : "Quantity"}</legend>
+            <div className="mt-2 grid grid-cols-3 gap-2" role="radiogroup" aria-label="How many vials">
+              {[1, 2, 3].map((k) => {
+                const on = qty === k || (k === 3 && qty > 3);
+                const free = bogo ? Math.floor(k / 2) : 0;
+                return (
+                  <button key={k} role="radio" aria-checked={on} onClick={() => setQty(k)}
+                    className="relative flex flex-col items-center rounded-[22px] px-1 pb-3 pt-2 transition-[box-shadow,background,transform] duration-200 active:scale-[.97]"
+                    style={on ? { background: "#fff", boxShadow: `0 0 0 2px ${T.teal}, 0 14px 30px -18px rgba(11,42,44,.45)` } : { background: "rgba(255,255,255,.6)", boxShadow: "inset 0 0 0 1px rgba(11,42,44,.1)" }}>
+                    {free > 0 && <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-bold text-white" style={{ background: T.teal }}>{free} free</span>}
+                    <span className="flex h-[76px] items-end justify-center" aria-hidden>
+                      {Array.from({ length: k }, (_, j) => (
+                        <VialImg key={j} src={v.image} alt="" sizes="48px" className="h-[70px] w-auto drop-shadow-[0_8px_8px_rgba(11,42,44,.22)] transition-transform duration-300"
+                          style={{ marginLeft: j ? -14 : 0, zIndex: k - Math.abs(j - (k - 1) / 2), transform: on ? `translateY(${j % 2 ? -2 : 0}px)` : undefined }} />
+                      ))}
+                    </span>
+                    <b className="mt-1 text-[14px]" style={{ color: T.ink }}>{k === 3 ? "3+" : k} {k === 1 ? "vial" : "vials"}</b>
+                    <span className="text-[12.5px] tabular-nums" style={{ color: free ? T.teal : T.muted }}>{money(v.price * (k - free))}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </fieldset>
+          <div className="mt-4 flex gap-2.5">
             <div className="flex h-14 items-center rounded-full bg-white px-1.5 ring-1 ring-[rgba(11,42,44,.1)]">
               <button onClick={() => setQty((n) => Math.max(1, n - 1))} aria-label="Decrease quantity" className="grid size-11 place-items-center rounded-full" style={{ color: T.ink }}><Icon d="M5 12h14" size={16} /></button>
               <span className="w-8 text-center text-[16px] font-bold tabular-nums" aria-live="polite" aria-label={`Quantity ${qty}`}>{qty}</span>
               <button onClick={() => setQty((n) => Math.min(20, n + 1))} aria-label="Increase quantity" className="grid size-11 place-items-center rounded-full" style={{ color: T.ink }}><Icon d={I.plus} size={16} /></button>
             </div>
             <button ref={buy} disabled={!c.inStock} onClick={doAdd} className="flex h-14 flex-1 items-center justify-center gap-2 rounded-full text-[15.5px] font-bold text-white transition-colors disabled:cursor-not-allowed" style={{ background: !c.inStock ? "#B9CBC8" : added ? T.teal : T.ink }}>
-              {!c.inStock ? "Sold out" : added ? <><Icon d={I.check} size={18} />Added to cart</> : <>Add to cart · {money(v.price * qty)}</>}
+              {!c.inStock ? "Sold out" : added ? <><Icon d={I.check} size={18} />Added to cart</> : <>Add to cart · {money(v.price * (qty - (bogo ? Math.floor(qty / 2) : 0)))}</>}
             </button>
           </div>
           {bogo && (
@@ -118,8 +143,8 @@ export function ProductPage({ id }: { id: string }) {
             <li className="flex items-center gap-3"><Icon d={I.box} size={18} className="shrink-0 text-[#0E7F7A]" />Sealed in a Zythex pouch, packed in a plain mailer.</li>
           </ul>
 
-          {/* lot + report */}
-          <div className="mt-6 rounded-[24px] bg-white p-5" style={{ boxShadow: "inset 0 0 0 1px rgba(11,42,44,.06)" }}>
+          {/* lot + report: the animated Axiom certificate where the live report is known, else the lot card */}
+          {liveLot(r.lot) ? <LotReport lot={r.lot} href={r.pdf} /> : <div className="mt-6 rounded-[24px] bg-white p-5" style={{ boxShadow: "inset 0 0 0 1px rgba(11,42,44,.06)" }}>
             <div className="flex items-center justify-between gap-3">
               <p className="text-[15px] font-bold" style={{ color: T.ink }}>Current lot</p>
               <span className="rounded-full px-2.5 py-1 text-[11.5px] font-bold" style={r.pdf ? { background: "#DDF5EF", color: T.teal } : { background: "#FFF4E5", color: "#8A4B00" }}>{r.pdf ? "Report available" : "Report pending"}</span>
@@ -129,7 +154,7 @@ export function ProductPage({ id }: { id: string }) {
               <div><dt style={{ color: T.muted }}>Report date</dt><dd className="font-semibold" style={{ color: T.ink }}>{r.tested}</dd></div>
             </dl>
             <a href={`${LINKS.labResults}?q=${encodeURIComponent(r.lot)}#library`} className="mt-4 inline-flex h-11 items-center gap-2 rounded-full px-5 text-[13.5px] font-bold text-white" style={{ background: T.ink }}><Icon d={I.doc} size={15} />View report</a>
-          </div>
+          </div>}
 
           <div className="mt-4 grid gap-2">
             {[["Research use", "For laboratory research use only. Not for human or veterinary use, and not a drug, food or cosmetic. Buyers must be 21 or older."],

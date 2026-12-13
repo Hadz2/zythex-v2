@@ -156,3 +156,20 @@ html:has(.v3),body:has(.v3){overflow-x:clip}
 .scan .scan-frame{animation:scan-frame .4s 2.6s ease forwards}
 @keyframes scan-frame{to{opacity:.35}}
 @media (prefers-reduced-motion:reduce){.scan *{animation:none!important}.scan .scan-corner,.scan .scan-lot,.scan .scan-sleeve{opacity:1}.scan .scan-cert{transform:none}.scan .scan-chroma{stroke-dashoffset:0}.scan .scan-laser{display:none}}
+/* v3 product page: animated lot report (LotReport.tsx) */
+.lr .lr-line{stroke-dasharray:1;stroke-dashoffset:1}
+.lr .lr-fill{opacity:0;transition:opacity .9s ease 1.5s}
+.lr .lr-mark{opacity:0;transform:translateY(6px);transition:opacity .4s ease,transform .4s ease}
+.lr .lr-row{opacity:0;transform:translateY(8px);transition:opacity .45s ease,transform .45s cubic-bezier(.2,.8,.2,1)}
+.lr .lr-pass{transform:scale(.4);opacity:0;transition:transform .45s cubic-bezier(.3,1.6,.5,1),opacity .3s ease}
+.lr .lr-stamp{opacity:0;transform:scale(1.6) rotate(-8deg);transition:opacity .35s ease 3.3s,transform .5s cubic-bezier(.3,1.5,.5,1) 3.3s}
+.lr-go .lr-line{animation:lr-draw 1.6s cubic-bezier(.45,0,.25,1) .5s forwards}
+.lr-go .lr-fill,.lr-go .lr-mark,.lr-go .lr-row,.lr-go .lr-stamp{opacity:1;transform:none}
+.lr-go .lr-pass{opacity:1;transform:none}
+@keyframes lr-draw{to{stroke-dashoffset:0}}
+.lr-scan{position:absolute;left:0;right:0;top:-30%;height:30%;pointer-events:none;z-index:2;opacity:0;background:linear-gradient(180deg,transparent 0%,rgba(69,255,230,.16) 70%,rgba(14,127,122,.55) 98%,transparent 100%)}
+.lr-go .lr-scan{animation:lr-scan 1.9s cubic-bezier(.5,0,.5,1) .1s 1 forwards}
+@keyframes lr-scan{0%{top:-30%;opacity:1}90%{opacity:1}100%{top:100%;opacity:0}}
+.lr-still .lr-line{stroke-dashoffset:0;animation:none}
+.lr-still *{transition:none!important}
+@media (prefers-reduced-motion:reduce){.lr .lr-line{stroke-dashoffset:0;animation:none}.lr *{transition:none!important}}

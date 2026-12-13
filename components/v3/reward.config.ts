@@ -1,10 +1,12 @@
 /**
- * Launch Case reward pool. DEMO ONLY: no reward is issued, saved, claimed or redeemed.
- *
- * The outcome is chosen (weighted) BEFORE the reveal animation starts; the cycling is presentation.
- * Weights are placeholders pending the owner's decision and a legal review of promotional rules.
- * Gold is reserved for the legendary voucher.
+ * Launch Case reward pool.
+ * Preview build: DEMO ONLY, no reward is issued, saved, claimed or redeemed; weights are placeholders.
+ * WordPress build (WP): the pool is the store's live prize draw (see liveRewards below); the server picks
+ * and issues the prize, and the case reveals it.
+ * Either way the outcome is fixed BEFORE the reveal animation starts; the cycling is presentation.
  */
+
+import { WP } from "./site";
 
 export type Rarity = "common" | "uncommon" | "rare" | "epic" | "legendary";
 
@@ -25,7 +27,7 @@ export type Reward = {
 
 export const RARITY_LABEL: Record<Rarity, string> = { common: "Common", uncommon: "Uncommon", rare: "Rare", epic: "Epic", legendary: "Legendary" };
 
-export const REWARDS: Reward[] = [
+const PREVIEW_REWARDS: Reward[] = [
   {
     id: "bogo", rarity: "common", title: "BOGO", sub: "Buy one, get one free", weight: 62,
     image: "/c5f/vials/bpc-157-10mg-sm.webp",
@@ -57,19 +59,59 @@ export const REWARDS: Reward[] = [
   },
 ];
 
+/* ------------------------------------------------------------------ live (WordPress) prize pool */
+
+/** The live case uses the store's existing prize draw (the Holiday Wheel, inc/leads.php in the parent theme):
+ *  the server picks the prize with the published odds when the visitor enters their email, issues a real
+ *  single-use coupon and puts it on their cart. The case only reveals that result. One per email. */
+export type LivePrize = { n: string; t: string; v: number; w: number };
+/** Copy of zx_prizes() for the static build; the page gets the server's current list in window.ZXWP.prizes. */
+const LIVE_FALLBACK: LivePrize[] = [
+  { n: "Buy 1 Get 1 Free", t: "bogo", v: 1, w: 3 }, { n: "20% Off", t: "pct", v: 20, w: 12 }, { n: "Free Shipping", t: "ship", v: 0, w: 30 },
+  { n: "$10 Off", t: "amt", v: 10, w: 25 }, { n: "25% Off", t: "pct", v: 25, w: 1.5 }, { n: "15% Off", t: "pct", v: 15, w: 22 },
+  { n: "Mystery Gift", t: "gift", v: 15, w: 6 }, { n: "Buy 1 Get 2 Free", t: "b1g2", v: 2, w: 0.5 },
+];
+const SUB: Record<string, (p: LivePrize) => string> = {
+  bogo: () => "Add 2+ vials, the cheapest is free", b1g2: () => "Add 3+ vials, the 2 cheapest are free",
+  ship: () => "Free shipping on your order", amt: (p) => `$${p.v} off your order`, pct: (p) => `${p.v}% off your order`,
+  gift: (p) => `Your cheapest item free, up to $${p.v}`,
+};
+const IMG: Record<string, string | undefined> = { bogo: "/c5f/vials/bpc-157-10mg-sm.webp", b1g2: "/c5f/vials/ghk-cu-50mg-sm.webp", ship: "/c5f/pouch/final-sm.webp", gift: "/c5f/vials/zythex-h2o-10ml-sm.webp" };
+const tier = (w: number, total: number): Rarity => { const pc = (w / total) * 100; return pc >= 20 ? "common" : pc >= 10 ? "uncommon" : pc >= 5 ? "rare" : pc >= 1 ? "epic" : "legendary"; };
+const looks = Object.fromEntries(PREVIEW_REWARDS.map((r) => [r.rarity, r])) as Record<Rarity, Reward>;
+
+function liveRewards(): Reward[] {
+  const w = typeof window !== "undefined" ? (window as unknown as { ZXWP?: { prizes?: LivePrize[] } }).ZXWP?.prizes : undefined;
+  const list = w && w.length ? w : LIVE_FALLBACK;
+  const total = list.reduce((a, p) => a + p.w, 0);
+  return list.map((p, i) => {
+    const rarity = tier(p.w, total), look = looks[rarity];
+    return { id: `p${i}`, rarity, title: p.n, sub: (SUB[p.t] ?? (() => ""))(p), weight: p.w, image: IMG[p.t], finish: look.finish, tex: look.tex };
+  });
+}
+
+export const REWARDS: Reward[] = WP ? liveRewards() : PREVIEW_REWARDS;
+export const LIVE_CASE = WP;
+export const oddsPct = (r: Reward) => { const t = REWARDS.reduce((a, x) => a + x.weight, 0); return `${Number(((r.weight / t) * 100).toFixed(1))}%`; };
+
+/** Live mode: the result comes from the server. While set, every pick returns it. */
+let forced: Reward | null = null;
+export function forceReward(r: Reward | null) { forced = r; }
+
 export const CAMPAIGN = {
   id: "launch",
   name: "Zythex Launch Case",
   /** Demo mode is forced on: there is no issuing, claiming or redemption code anywhere. */
-  demo: true,
+  demo: !WP,
   /** Shown in the disclosure until real odds are approved. */
-  oddsPending: true,
+  oddsPending: !WP,
   /** Reveal length (ms) and number of swaps. Brief: 4–6 s, slowing down. */
   cycleMs: 5200,
   swaps: 26,
 };
 
 export function pickReward(rand = Math.random): Reward {
+  if (forced) return forced;
   const total = REWARDS.reduce((s, r) => s + r.weight, 0);
   let x = rand() * total;
   for (const r of REWARDS) { if ((x -= r.weight) < 0) return r; }

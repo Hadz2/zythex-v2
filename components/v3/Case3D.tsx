@@ -16,7 +16,7 @@ import { ContactShadows, Environment, Lightformer, RoundedBox } from "@react-thr
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { LAUNCH_CASE as C } from "./case.config";
-import { RARITY_LABEL, pickReward, revealSequence, revealTimings, type Reward } from "./reward.config";
+import { LIVE_CASE, RARITY_LABEL, pickReward, revealSequence, revealTimings, type Reward } from "./reward.config";
 import { Icon, T } from "./ui";
 import { useTone } from "./LaunchCase";
 
@@ -85,7 +85,7 @@ function useCardTexture(r: Reward) {
       if (prod) { const h = r.rarity === "epic" ? 330 : 470, w = (prod.width / prod.height) * h; g.drawImage(prod, 960 - w, r.rarity === "epic" ? 260 : 210, w, h); }
       // title + sub, wrapped to the left 62%
       g.fillStyle = r.finish.ink;
-      const size = r.rarity === "legendary" ? 260 : r.title.length > 16 ? 92 : r.title.length > 12 ? 108 : 150;
+      const size = r.rarity === "legendary" && r.title.length <= 5 ? 260 : r.title.length > 16 ? 92 : r.title.length > 12 ? 108 : 150;
       g.font = `800 ${size}px ${f}, system-ui`;
       const words = r.title.split(" "), lines: string[] = []; let cur = "";
       for (const w of words) { const t = cur ? `${cur} ${w}` : w; if (g.measureText(t).width > 620 && cur) { lines.push(cur); cur = w; } else cur = t; }
@@ -448,7 +448,7 @@ export default function CaseStage3D({ onState, sound, onLater }: { onState: (n: 
       <div className="mt-4 flex flex-wrap items-center justify-center gap-x-2">
         {!done && n === 0 && onLater && <button onClick={onLater} className="h-11 px-3 text-[14px] font-semibold underline underline-offset-4" style={{ color: T.muted }}>Maybe later</button>}
         {phase === "cycling" ? <p className="h-12 text-[14px] font-semibold leading-[48px]" style={{ color: T.muted }} aria-hidden>Revealing…</p>
-          : phase === "landed" ? <button onClick={replay} className="h-12 rounded-full px-7 text-[15px] font-bold text-white" style={{ background: T.ink }}>Replay case</button>
+          : phase === "landed" ? <button onClick={replay} className="h-12 rounded-full px-7 text-[15px] font-bold text-white" style={{ background: T.ink }}>{LIVE_CASE ? "Watch again" : "Replay case"}</button>
           : <button onClick={skip} disabled={n === 3} className="h-11 px-3 text-[14px] font-semibold underline underline-offset-4" style={{ color: T.ink }}>Skip animation</button>}
       </div>
     </div>

@@ -11,7 +11,9 @@
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { LAUNCH_CASE as C } from "./case.config";
-import { CAMPAIGN, RARITY_LABEL, REWARDS, pickReward, revealSequence, revealTimings, type Reward } from "./reward.config";
+import { CAMPAIGN, LIVE_CASE, RARITY_LABEL, REWARDS, forceReward, oddsPct, pickReward, revealSequence, revealTimings, type Reward } from "./reward.config";
+import { LINKS } from "./config";
+import { wpData } from "./site";
 import { FLOW } from "./config";
 import { markInvited, isVerified, overlayOpen, wasInvited } from "./gate";
 import { Particles } from "./Particles";
@@ -83,7 +85,7 @@ export function RewardFace({ r }: { r: Reward }) {
         <img src={r.image} alt="" className={`absolute right-[4%] w-auto object-contain drop-shadow-[0_6px_6px_rgba(0,0,0,.25)] ${r.rarity === "epic" ? "bottom-[6%] h-[52%]" : "bottom-[-6%] h-[72%]"}`} />
       )}
       <p className="absolute bottom-[11%] left-[8%] max-w-[62%] font-extrabold leading-[.95]" style={{ color: r.finish.ink }}>
-        <span className={`block tracking-[-0.05em] ${r.rarity === "legendary" ? "text-[30cqw]" : r.title.length > 16 ? "text-[9cqw]" : long ? "text-[10.5cqw]" : "text-[14cqw]"}`}>{r.title}</span>
+        <span className={`block tracking-[-0.05em] ${r.rarity === "legendary" && r.title.length <= 5 ? "text-[30cqw]" : r.title.length > 16 ? "text-[9cqw]" : long ? "text-[10.5cqw]" : "text-[14cqw]"}`}>{r.title}</span>
         <span className="mt-[2.5cqw] block text-[5.4cqw] font-semibold leading-tight tracking-[-0.01em]" style={{ color: r.finish.soft }}>{r.sub}</span>
       </p>
     </div>
@@ -369,7 +371,7 @@ function CaseStage({ onState, sound, onLater }: { onState: (n: number, phase: Ph
       <div className="mt-4 flex flex-wrap items-center justify-center gap-x-2">
         {!done && n === 0 && onLater && <button onClick={onLater} className="h-11 px-3 text-[14px] font-semibold underline underline-offset-4" style={{ color: T.muted }}>Maybe later</button>}
         {done && !landed ? <p className="h-12 text-[14px] font-semibold leading-[48px]" style={{ color: T.muted }} aria-hidden>Revealing…</p> : done
-          ? <button onClick={() => api.current.replay()} className="h-12 rounded-full px-7 text-[15px] font-bold text-white" style={{ background: T.ink }}>Replay case</button>
+          ? <button onClick={() => api.current.replay()} className="h-12 rounded-full px-7 text-[15px] font-bold text-white" style={{ background: T.ink }}>{LIVE_CASE ? "Watch again" : "Replay case"}</button>
           : <button onClick={() => api.current.skip()} disabled={n === 3} className="h-11 px-3 text-[14px] font-semibold underline underline-offset-4" style={{ color: T.ink }}>Skip animation</button>}
       </div>
     </div>
@@ -381,19 +383,80 @@ function Odds() {
   return (
     <details className="group mx-auto mt-3 max-w-[420px] rounded-2xl bg-white/60 px-4 text-[13px]" style={{ color: T.muted }}>
       <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between font-semibold" style={{ color: T.ink }}>
-        Rewards &amp; odds<Icon d={I.chev} size={15} className="transition-transform group-open:rotate-90" />
+        {LIVE_CASE ? "Prizes, odds & rules" : <>Rewards &amp; odds</>}<Icon d={I.chev} size={15} className="transition-transform group-open:rotate-90" />
       </summary>
       <ul className="space-y-1.5 pb-3">
         {REWARDS.map((r) => (
           <li key={r.id} className="flex items-center gap-2.5">
             <span className="size-3.5 shrink-0 rounded-full" style={{ background: r.finish.bg, boxShadow: `0 0 0 1px ${r.finish.glow}` }} />
             <span className="flex-1"><b style={{ color: T.ink }}>{r.title}</b> · {RARITY_LABEL[r.rarity]}</span>
-            <span>{CAMPAIGN.oddsPending ? "Odds pending" : ""}</span>
+            <span className="tabular-nums">{CAMPAIGN.oddsPending ? "Odds pending" : oddsPct(r)}</span>
           </li>
         ))}
       </ul>
-      <p className="border-t pb-3 pt-2 leading-snug" style={{ borderColor: T.line }}>Preview only. The result is decided before the reveal starts, and no reward is issued, saved or redeemable. Final odds and rules will be published before any live campaign.</p>
+      <p className="border-t pb-3 pt-2 leading-snug" style={{ borderColor: T.line }}>{LIVE_CASE
+        ? "One case per email. The prize is drawn with the odds above when you enter your email, before the case opens; the animation only reveals it. Prize codes are single use, valid for 30 days, applied to your cart automatically, cannot be combined with other offers (including the launch BOGO while it runs), have no cash value and are not transferable. Buy 1 Get 1 Free needs 2+ vials in the cart (cheapest free); Buy 1 Get 2 Free needs 3+ (two cheapest free); Mystery Gift makes your cheapest item free up to $15. Zythex Labs may end or change this offer at any time."
+        : "Preview only. The result is decided before the reveal starts, and no reward is issued, saved or redeemable. Final odds and rules will be published before any live campaign."}</p>
     </details>
+  );
+}
+
+/* ------------------------------------------------------------------ live entry (WordPress) */
+
+export type Win = { idx: number; name: string; hint?: string; code?: string };
+const WIN_KEY = "zx_welcome_res"; // shared with the parent theme's Holiday Wheel: one prize per visitor
+export function savedWin(): Win | null {
+  try { const j = JSON.parse(localStorage.getItem(WIN_KEY) || "null"); return j && j.code && typeof j.idx === "number" ? j : null; } catch { return null; }
+}
+
+/** Email step: the server draws the prize, issues the coupon and puts it on the cart, then the case reveals it. */
+function Entry({ onWin, onLater }: { onWin: (w: Win) => void; onLater?: () => void }) {
+  const [email, setEmail] = useState("");
+  const [msg, setMsg] = useState("");
+  const [busy, setBusy] = useState(false);
+  const go = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const v = email.trim();
+    if (!/^\S+@\S+\.\S+$/.test(v)) { setMsg("Enter a valid email address."); return; }
+    const d = wpData(); if (!d) { setMsg("Something went wrong. Please try again."); return; }
+    setBusy(true); setMsg("");
+    try {
+      const fd = new FormData(); fd.append("action", "zx_welcome"); fd.append("email", v);
+      const j = await (await fetch(d.ajax, { method: "POST", body: fd, credentials: "same-origin" })).json();
+      if (!j || !j.ok) { setMsg(j?.msg || "Something went wrong. Please try again."); setBusy(false); return; }
+      try { localStorage.setItem(WIN_KEY, JSON.stringify(j)); } catch {}
+      onWin(j);
+    } catch { setMsg("Could not reach the server. Please try again."); setBusy(false); }
+  };
+  return (
+    <form onSubmit={go} noValidate className="relative mx-auto mt-5 w-full max-w-[400px]">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={C.closed} alt="" className="mx-auto w-[78%] drop-shadow-[0_24px_30px_rgba(0,56,52,.35)]" draggable={false} />
+      <label htmlFor="lc-email" className="mt-4 block text-[14px] font-bold" style={{ color: T.ink }}>Your email</label>
+      <input id="lc-email" type="email" inputMode="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@email.com"
+        aria-describedby="lc-emsg lc-fine" aria-invalid={!!msg || undefined}
+        className="mt-1.5 h-13 w-full rounded-2xl bg-white px-4 text-[16px] outline-none ring-1 ring-[rgba(11,42,44,.14)] focus:ring-2 focus:ring-[#0E7F7A]" style={{ color: T.ink, height: 52 }} />
+      <p id="lc-emsg" role="status" aria-live="polite" className="mt-1.5 min-h-5 text-[13px] font-semibold" style={{ color: "#B42318" }}>{msg}</p>
+      <button type="submit" disabled={busy} className="mt-1 h-13 w-full rounded-full text-[15.5px] font-bold text-white disabled:opacity-70" style={{ background: T.ink, height: 52 }}>{busy ? "Drawing your prize…" : "Open my case"}</button>
+      {onLater && <button type="button" onClick={onLater} className="mx-auto mt-1 block h-11 px-3 text-[14px] font-semibold underline underline-offset-4" style={{ color: T.muted }}>Maybe later</button>}
+      <p id="lc-fine" className="mt-1 text-center text-[12px] leading-snug" style={{ color: T.muted }}>One case per email. By opening, you agree to receive your code and occasional emails from Zythex Labs about new lots and offers. You can unsubscribe at any time.</p>
+    </form>
+  );
+}
+
+/** After the reveal: the real code, already on the cart. */
+function Claim({ w }: { w: Win }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <div className="relative mx-auto mt-3 max-w-[400px] rounded-[22px] bg-white p-4 text-center" style={{ boxShadow: "inset 0 0 0 1px rgba(11,42,44,.08)" }}>
+      <p className="text-[13px] font-semibold" style={{ color: T.muted }}>Your code (single use, valid 30 days)</p>
+      <button onClick={() => { navigator.clipboard?.writeText(w.code || "").then(() => { setCopied(true); setTimeout(() => setCopied(false), 1400); }); }}
+        className="mt-1 inline-flex h-11 items-center gap-2 rounded-full px-4 font-mono text-[17px] font-bold tracking-[.04em]" style={{ background: "#DDF5EF", color: T.deep }} aria-label={`Copy code ${w.code}`}>
+        {w.code}<Icon d={copied ? I.check : I.doc} size={15} />
+      </button>
+      <p className="mt-2 text-[13.5px] leading-snug" style={{ color: T.ink }}>It goes on your cart automatically when you add something.</p>
+      <a href={LINKS.shop} className="mt-3 flex h-12 items-center justify-center rounded-full text-[15px] font-bold text-white" style={{ background: T.ink }}>Shop now</a>
+    </div>
   );
 }
 
@@ -431,6 +494,11 @@ export function LaunchCase({ floating = true, invite = false }: { floating?: boo
   const opener = useRef<HTMLElement | null>(null);
   const onState = useCallback((n: number, phase: Phase, r: Reward) => setState({ n, phase, r }), []);
   const landed = state.phase === "landed" && state.r;
+  // live build: the prize already drawn for this visitor (here or on the Holiday Wheel), if any
+  const [win, setWin] = useState<Win | null>(null);
+  useEffect(() => { if (!LIVE_CASE) return; const w = savedWin(); if (w && REWARDS[w.idx]) { forceReward(REWARDS[w.idx]); setWin(w); } }, []);
+  const onWin = useCallback((w: Win) => { if (REWARDS[w.idx]) forceReward(REWARDS[w.idx]); setWin(w); }, []);
+  const needEntry = LIVE_CASE && !win;
 
   // close = minimise: the dialog shrinks into the floating button, which then pulses once
   useEffect(() => { if (open && view === null) setView(canRun3D() ? "3d" : "2d"); }, [open, view]);
@@ -444,7 +512,7 @@ export function LaunchCase({ floating = true, invite = false }: { floating?: boo
   // entrance sequence: verification → hero → invitation after FLOW.inviteDelayMs, once per session.
   // If another overlay is open at that moment, the invitation waits until it closes (overlays never stack).
   useEffect(() => {
-    if (!invite || !isVerified() || wasInvited()) return;
+    if (!invite || !isVerified() || wasInvited() || (LIVE_CASE && savedWin())) return;
     let t: ReturnType<typeof setTimeout>;
     const tryOpen = () => {
       if (overlayOpen()) { t = setTimeout(tryOpen, 1000); return; }
@@ -504,7 +572,7 @@ export function LaunchCase({ floating = true, invite = false }: { floating?: boo
         onClick={(e) => { opener.current = e.currentTarget; setOpen(true); }}
         onPointerEnter={() => canRun3D() && load3D()}
         onFocus={() => canRun3D() && load3D()}
-        aria-label="Open the Launch Case preview"
+        aria-label={LIVE_CASE ? "Open the Launch Case" : "Open the Launch Case preview"}
         tabIndex={blocked || open || nearFaq ? -1 : 0}
         aria-hidden={blocked || open || nearFaq || undefined}
         className={`fixed bottom-[max(16px,env(safe-area-inset-bottom))] right-4 z-[80] flex h-12 items-center gap-2 rounded-full pl-2 pr-4 text-[13.5px] font-bold text-white shadow-[0_16px_40px_-14px_rgba(11,42,44,.6)] transition-[opacity,transform] duration-300 sm:right-6 ${blocked || open || nearFaq ? "pointer-events-none translate-y-3 opacity-0" : ""} ${pulse ? "lc-pulse" : ""}`}
@@ -529,11 +597,13 @@ export function LaunchCase({ floating = true, invite = false }: { floating?: boo
             <h2 id="lc-title" className="mt-2 text-center text-[clamp(30px,9vw,46px)] font-extrabold leading-[1.02] tracking-[-0.055em]" style={{ color: T.ink }}>
               {landed ? <>{state.r!.title}<span style={{ color: T.teal }}>.</span></> : state.phase === "cycling" ? <>Revealing your <span style={{ color: T.teal }}>reward…</span></> : <>{C.copy.title[0]} <span style={{ color: T.teal }}>{C.copy.title[1]}</span></>}
             </h2>
-            <p id="lc-desc" aria-live="polite" className="mx-auto mt-2 max-w-[330px] text-center text-[14.5px] leading-snug" style={{ color: T.muted }}>{landed ? `${state.r!.sub}. ${C.copy.doneDesc}` : state.phase === "cycling" ? "Watch the case." : C.copy.desc}</p>
-            {view === "3d" ? <CaseStage3D key="3d" onState={onState} sound={sound} onLater={floating ? close : undefined} />
+            <p id="lc-desc" aria-live="polite" className="mx-auto mt-2 max-w-[330px] text-center text-[14.5px] leading-snug" style={{ color: T.muted }}>{landed ? (LIVE_CASE ? `${state.r!.sub}.` : `${state.r!.sub}. ${C.copy.doneDesc}`) : state.phase === "cycling" ? "Watch the case." : needEntry ? "Enter your email to open your case. Every case holds a real prize." : C.copy.desc}</p>
+            {needEntry ? <Entry onWin={onWin} onLater={floating ? close : undefined} />
+              : view === "3d" ? <CaseStage3D key="3d" onState={onState} sound={sound} onLater={floating ? close : undefined} />
               : view === "2d" ? <CaseStage key="2d" onState={onState} sound={sound} onLater={floating ? close : undefined} />
               : <div className="mx-auto aspect-[1/0.92] w-full max-w-[520px]" />}
-            {view && state.phase === "closed" && state.n === 0 && canRun3D() && (
+            {LIVE_CASE && landed && win && <Claim w={win} />}
+            {!needEntry && view && state.phase === "closed" && state.n === 0 && canRun3D() && (
               <p className="relative mt-1 text-center text-[12.5px]" style={{ color: T.muted }}>
                 <button onClick={() => setView(view === "3d" ? "2d" : "3d")} className="h-9 px-2 font-semibold underline underline-offset-4">{view === "3d" ? "Use the classic view" : "Use the 3D view"}</button>
               </p>

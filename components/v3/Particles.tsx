@@ -13,9 +13,9 @@ function rand(seed: number) {
   return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
 }
 
-function make(mobile: boolean): Dot[] {
-  const c = mobile ? P.mobile : P.desktop;
-  const r = rand(P.seed + (mobile ? 1 : 0));
+function make(mobile: boolean, global = false): Dot[] {
+  const c = global ? (mobile ? P.site.mobile : P.site.desktop) : mobile ? P.mobile : P.desktop;
+  const r = rand(P.seed + (mobile ? 1 : 0) + (global ? 7 : 0));
   const lerp = ([a, b]: readonly number[], t: number) => a + (b - a) * t;
   return Array.from({ length: c.count }, () => {
     const speck = r() < P.speckShare;
@@ -33,7 +33,8 @@ function make(mobile: boolean): Dot[] {
   });
 }
 
-export function Particles() {
+/** `global`: one fixed layer over the whole page (under the header, menus and dialogs), so particles fall everywhere. */
+export function Particles({ global = false }: { global?: boolean }) {
   const box = useRef<HTMLDivElement>(null);
   const [dots, setDots] = useState<Dot[] | null>(null);
   const [run, setRun] = useState(true);
@@ -41,11 +42,11 @@ export function Particles() {
   useEffect(() => {
     if (!P.enabled || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const mq = matchMedia(`(max-width: ${P.mobileBelow - 1}px)`);
-    const set = () => setDots(make(mq.matches));
+    const set = () => setDots(make(mq.matches, global));
     set();
     mq.addEventListener("change", set);
     return () => mq.removeEventListener("change", set);
-  }, []);
+  }, [global]);
 
   useEffect(() => {
     const el = box.current;
@@ -60,7 +61,7 @@ export function Particles() {
 
   if (!dots) return null;
   return (
-    <div ref={box} aria-hidden className="v3-particles pointer-events-none absolute inset-0 overflow-hidden" data-run={run ? "1" : "0"}>
+    <div ref={box} aria-hidden className={`v3-particles pointer-events-none inset-0 overflow-hidden ${global ? "fixed z-[35]" : "absolute"}`} data-run={run ? "1" : "0"}>
       {dots.map((d, i) => (
         <span
           key={i}

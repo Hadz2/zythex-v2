@@ -47,8 +47,8 @@ export function MobileMenu({ open, onClose }: { open: boolean; onClose: () => vo
     { label: "Lab Results", href: LINKS.labResults, icon: I.doc },
     { label: "Mix & Match", href: LINKS.mixMatch, icon: I.mix },
     { label: "Membership", href: LINKS.membership, icon: I.star },
-    { label: "Zythex Launch Case", icon: I.case, note: "Preview", onClick: () => { onClose(); setTimeout(openLaunchCase, 220); } },
-  ].filter((it) => (WP ? it.href : true));
+    { label: "Zythex Launch Case", icon: I.case, note: WP ? "Win a prize" : "Preview", onClick: () => { onClose(); setTimeout(openLaunchCase, 220); } },
+  ].filter((it) => (WP ? it.href || it.onClick : true));
   const support: Item[] = [
     { label: "FAQ", href: LINKS.faq, icon: I.help },
     { label: "Contact Us", href: LINKS.contact, icon: I.mail },

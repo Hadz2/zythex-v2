@@ -225,6 +225,23 @@ FAQ.push(
   ["Which carriers do you use?", "Orders ship by USPS or UPS within the United States only. A tracking link is emailed when the label is created."],
 );
 
+// Live (WordPress) build: answers that differ on the real store, matching the parent theme's rules.
+if (WP) {
+  const live: Record<string, string> = {
+    "Where do I find the certificate for my vial?": "Every compound has a lot report from Axiom Analytics on the Lab Results page and on its product page. Match the lot number on your vial and open the certificate.",
+    "When will my order ship?": "We ship 7 days a week. Orders placed before 2 PM Central ship the same day; later orders ship the next day, by USPS Priority Mail with tracking.",
+    "How much is shipping?": "Shipping is a flat $9.99, and free on orders of $120 or more. We ship within the United States only.",
+    "How does the BOGO offer work?": "During the Site Opening Sale (until Dec 25, Central), buy one, get one free: the cheaper vial of every pair in your cart is free, worked out automatically. Discount codes can't be combined with it.",
+    "How do I get the free GHK-Cu?": "Gifts are added to your cart automatically: a free BAC Water at $100 and a free GHK-Cu 50 mg at $200, counted on what you pay after BOGO. If the total drops, the gift is removed.",
+    "How do I pay?": "Payment options are shown at checkout. You must be 21 or older to order.",
+    "What is the Zythex Launch Case?": "Enter your email and open the case to win a real prize: a discount code, free shipping or free vials. One case per email; the prizes and odds are listed under the case. Codes are single use, valid 30 days and can't be combined with other offers.",
+    "Do offers combine with each other?": "No. One offer per order: while the launch BOGO runs, discount codes can't be added on top of it.",
+    "What if a report says pending?": "Every compound in the shop has its current lot report posted on the Lab Results page. If a certificate ever isn\u2019t showing, contact us before you order.",
+    "Which carriers do you use?": "Orders ship by USPS Priority Mail within the United States. A tracking link is emailed when the label is created.",
+  };
+  for (const f of FAQ) if (live[f[0]]) f[1] = live[f[0]];
+}
+
 /** FAQ categories (master brief). Answers stay in FAQ above, word for word; this only groups them. */
 export const FAQ_CATS = [
   { id: "general", label: "General", icon: "help", qs: [0, 9, 10] },

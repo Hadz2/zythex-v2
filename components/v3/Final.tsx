@@ -414,8 +414,9 @@ export function Shell({ children, floatingCase = true }: { children: React.React
         <Nav />
         <main>{children}</main>
         <Footer />
+        <Particles global />
         <CartDrawer />
-        {!WP && <LaunchCase floating={floatingCase} />}
+        <LaunchCase floating={floatingCase} />
       </div>
     </CartProvider>
   );
@@ -440,8 +441,9 @@ export default function Final() {
           <FaqSection />
         </main>
         <Footer />
+        <Particles global />
         <CartDrawer />
-        {!WP && <LaunchCase invite />}
+        <LaunchCase invite />
       </div>
     </CartProvider>
   );
