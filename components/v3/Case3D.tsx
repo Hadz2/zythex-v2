@@ -104,7 +104,8 @@ function usePlateTexture() {
 
 function useLogoTexture(color: "white" | "teal") {
   return useMemo(() => {
-    const t = new THREE.TextureLoader().load(`/c5v/logo/zythex-${color}.svg`);
+    // PNG, not SVG: Safari can upload an SVG image to WebGL as a blank texture
+    const t = new THREE.TextureLoader().load(`/c5v/logo/zythex-${color}.png`);
     t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
     return t;
   }, [color]);
