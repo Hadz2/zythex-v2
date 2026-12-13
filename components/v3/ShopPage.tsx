@@ -2,22 +2,41 @@
 
 // /shop: search, category filter and sort over the catalogue. State lives in the URL (?q, ?cat, ?sort).
 
-import { useEffect, useMemo, useState } from "react";
-import { CATALOG, SALE } from "./config";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { CATALOG, SALE, byCompound } from "./config";
 import { Card } from "./Final";
 import { PageHeader } from "./PageHeader";
 import { inCat, type Cat } from "./Rack";
-import { I, Icon, T } from "./ui";
+import { I, Icon, T, VialImg } from "./ui";
 
 const SORTS = [["featured", "Featured"], ["price-asc", "Price: low to high"], ["price-desc", "Price: high to low"], ["name", "Name: A to Z"]] as const;
 type Sort = (typeof SORTS)[number][0];
-const CATS: [Cat, string][] = [["all", "All compounds"], ["peptides", "Peptides"], ["supplies", "Lab supplies"]];
+const CATS: [Cat, string][] = [["all", "All"], ["peptides", "Peptides"], ["supplies", "Lab supplies"]];
+const img = (id: string) => byCompound(id).variants[0].image;
+
+/** Small product art for each category: three vials, one tilted vial, the BAC water vial. */
+function CatArt({ id }: { id: Cat }) {
+  const cls = "h-auto drop-shadow-[0_6px_6px_rgba(11,42,44,.25)]";
+  if (id === "all") return (
+    <span className="flex h-[52px] items-end justify-center sm:h-[60px]" aria-hidden>
+      <VialImg src={img("ghk-cu")} alt="" sizes="40px" className={`${cls} -mr-2 w-[24px] sm:w-[28px]`} />
+      <VialImg src={img("bpc-157")} alt="" sizes="40px" className={`${cls} relative z-[1] w-[30px] sm:w-[34px]`} />
+      <VialImg src={img("zl-r3")} alt="" sizes="40px" className={`${cls} -ml-2 w-[24px] sm:w-[28px]`} />
+    </span>
+  );
+  return (
+    <span className="flex h-[52px] items-end justify-center sm:h-[60px]" aria-hidden>
+      <VialImg src={img(id === "peptides" ? "tb-500" : "zythex-h2o")} alt="" sizes="40px" className={`${cls} w-[30px] sm:w-[34px]`} style={id === "peptides" ? { rotate: "14deg" } : undefined} />
+    </span>
+  );
+}
 
 export function ShopPage() {
   const [q, setQ] = useState("");
   const [cat, setCat] = useState<Cat>("all");
   const [sort, setSort] = useState<Sort>("featured");
   const [ready, setReady] = useState(false);
+  const sortRef = useRef<HTMLSelectElement>(null);
 
   useEffect(() => {
     const p = new URLSearchParams(location.search);
@@ -49,29 +68,43 @@ export function ShopPage() {
     <>
       <PageHeader icon={I.grid} eyebrow="Shop" title="All compounds" sub={SALE.active ? `Buy one, get one free: ${SALE.rule}. Ends ${SALE.endsLabel}.` : "Research compounds with a lab report for every lot."} compact />
       <section className="mx-auto mt-6 max-w-[1320px] px-4" aria-label="Products">
-        <div className="sticky top-[84px] z-20 -mx-4 bg-[#EEF6F5]/85 px-4 py-3 backdrop-blur-xl sm:static sm:mx-0 sm:bg-transparent sm:px-0 sm:backdrop-blur-none">
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
-            <div className="relative flex-1">
-              <label htmlFor="v3-shop-q" className="sr-only">Search compounds</label>
-              <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2" style={{ color: T.muted }}><Icon d={I.search} size={18} /></span>
-              <input id="v3-shop-q" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search compounds" className="h-12 w-full rounded-full bg-white pl-12 pr-5 text-[16px] shadow-sm outline-none ring-1 ring-[rgba(11,42,44,.08)] focus:ring-2 focus:ring-[#0E7F7A]" style={{ color: T.ink }} />
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="-mx-1 flex min-w-0 max-w-full gap-1.5 overflow-x-auto px-1 [scrollbar-width:none]" role="group" aria-label="Category">
-                {CATS.map(([id, l]) => (
-                  <button key={id} onClick={() => setCat(id)} aria-pressed={cat === id} className="h-11 shrink-0 rounded-full px-4 text-[13.5px] font-semibold transition-colors" style={cat === id ? { background: T.ink, color: "#fff" } : { background: "#fff", color: T.ink, boxShadow: "inset 0 0 0 1px rgba(11,42,44,.1)" }}>{l}</button>
-                ))}
-              </div>
-              <label htmlFor="v3-shop-sort" className="sr-only">Sort</label>
-              <select id="v3-shop-sort" value={sort} onChange={(e) => setSort(e.target.value as Sort)} className="h-11 shrink-0 rounded-full bg-white px-4 text-[13.5px] font-semibold ring-1 ring-[rgba(11,42,44,.1)]" style={{ color: T.ink }}>
-                {SORTS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
-              </select>
-            </div>
+        <div className="relative flex h-14 items-center rounded-full bg-white/90 shadow-[0_10px_30px_-20px_rgba(11,42,44,.5)] ring-1 ring-[rgba(11,42,44,.08)] backdrop-blur focus-within:ring-2 focus-within:ring-[#0E7F7A]">
+          <label htmlFor="v3-shop-q" className="sr-only">Search compounds</label>
+          <span className="pointer-events-none absolute left-5" style={{ color: T.muted }}><Icon d={I.search} size={19} /></span>
+          <input id="v3-shop-q" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search compounds" className="h-full min-w-0 flex-1 rounded-full bg-transparent pl-[52px] pr-3 text-[16px] outline-none" style={{ color: T.ink }} />
+          <span className="h-7 w-px" style={{ background: T.line }} aria-hidden />
+          <button type="button" onClick={() => sortRef.current?.focus()} aria-label="Sort and filter" className="grid size-12 shrink-0 place-items-center rounded-full" style={{ color: T.ink }}>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden><path d="M4 7h10M18 7h2M4 17h4M12 17h8" /><circle cx="16" cy="7" r="2" /><circle cx="10" cy="17" r="2" /></svg>
+          </button>
+        </div>
+
+        {/* frosted category selector with a sliding pill */}
+        <div className="relative mt-4 grid grid-cols-3 rounded-[26px] p-1.5 shadow-[0_18px_40px_-30px_rgba(11,42,44,.55)] sm:mx-auto sm:max-w-[560px]" role="group" aria-label="Category"
+          style={{ background: "linear-gradient(160deg,rgba(255,255,255,.8),rgba(214,240,236,.6))", boxShadow: "inset 0 0 0 1px rgba(255,255,255,.9), 0 18px 40px -30px rgba(11,42,44,.55)", backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)" }}>
+          <span aria-hidden className="absolute bottom-1.5 left-1.5 top-1.5 w-[calc((100%-12px)/3)] rounded-[21px] transition-transform duration-[320ms] ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:transition-none"
+            style={{ background: "linear-gradient(160deg,#0E5553,#0A3D3E)", boxShadow: "0 12px 24px -12px rgba(10,61,62,.7)", transform: `translateX(${CATS.findIndex(([k]) => k === cat) * 100}%)` }} />
+          {CATS.map(([id, l], i) => (
+            <button key={id} onClick={() => setCat(id)} aria-pressed={cat === id}
+              className={`relative z-[1] flex flex-col items-center gap-1 rounded-[21px] px-1 pb-2.5 pt-2 text-[13.5px] font-semibold transition-[transform,color] duration-[320ms] ease-[cubic-bezier(.2,.8,.2,1)] sm:text-[14.5px] ${i ? "before:absolute before:left-0 before:top-1/4 before:h-1/2 before:w-px before:bg-[rgba(11,42,44,.08)]" : ""}`}
+              style={{ color: cat === id ? "#fff" : T.ink, transform: cat === id ? "translateY(-2px) scale(1.05)" : undefined }}>
+              <CatArt id={id} />
+              {l}
+            </button>
+          ))}
+        </div>
+
+        <div className="mt-5 flex items-center justify-between gap-3">
+          <p className="text-[14px]" aria-live="polite" style={{ color: T.muted }}>{list.length} {list.length === 1 ? "product" : "products"}</p>
+          <div className="relative">
+            <label htmlFor="v3-shop-sort" className="sr-only">Sort</label>
+            <select ref={sortRef} id="v3-shop-sort" value={sort} onChange={(e) => setSort(e.target.value as Sort)} className="h-11 appearance-none rounded-full bg-white pl-4 pr-9 text-[16px] font-semibold shadow-sm ring-1 ring-[rgba(11,42,44,.1)] sm:text-[14px]" style={{ color: T.ink }}>
+              {SORTS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+            </select>
+            <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 rotate-90" style={{ color: T.ink }}><Icon d={I.chev} size={14} /></span>
           </div>
         </div>
-        <p className="mt-3 text-[13px]" aria-live="polite" style={{ color: T.muted }}>{list.length} {list.length === 1 ? "product" : "products"}</p>
         {list.length ? (
-          <div className="mt-4 grid grid-cols-2 gap-x-3 gap-y-8 sm:grid-cols-3 sm:gap-x-5 lg:grid-cols-4">
+          <div key={`${cat}-${sort}`} className="v3-xfade mt-4 grid grid-cols-2 gap-x-3 gap-y-8 sm:grid-cols-3 sm:gap-x-5 lg:grid-cols-4">
             {list.map((c) => <Card key={c.id} c={c} grid />)}
           </div>
         ) : (

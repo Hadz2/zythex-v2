@@ -9,10 +9,11 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { CATALOG, LINKS, SALE, SHIPPING, bySku, money } from "./config";
 import { WP, sizeKey, wcSlug, wpData } from "./site";
 import { dollars, wc, type WCCart } from "./wc";
+import { lockScroll } from "./scrollLock";
 import { useSafeReduce } from "./useSafeReduce";
 
 type Line = { sku: string; qty: number };
-export type Priced = Line & { name: string; strength: string; image: string; unit: number; free: number; total: number };
+export type Priced = Line & { name: string; strength: string; image: string; unit: number; free: number; total: number; key?: string; set?: boolean };
 type Totals = {
   lines: Priced[]; count: number; subtotal: number; discount: number; net: number; gift: boolean; shipping: number; total: number;
   /** free items WooCommerce added (WordPress build) */
@@ -25,7 +26,8 @@ type Totals = {
 type CartCtx = Totals & {
   open: boolean;
   setOpen: (v: boolean) => void;
-  add: (skus: string | string[]) => void;
+  /** opts.set: a Mix & Match set id; each sku is added as its own set line (one unit) */
+  add: (skus: string | string[], opts?: { set?: string }) => void;
   setQty: (sku: string, qty: number) => void;
   notice: string | null;
 };
@@ -87,6 +89,7 @@ function fromWoo(c: WCCart): Totals {
     return {
       sku, qty: it.quantity, name: known?.c.name ?? it.name, strength: known?.v.strength ?? it.variation.map((v) => v.value).join(" "),
       image: known?.v.image ?? "/c5f/pouch/final", unit, free: 0, total: dollars(it.totals.line_total, it.totals.currency_minor_unit) ?? 0,
+      key: it.key, set: (it.item_data ?? []).some((d) => /mix\s*&(amp;)?\s*match/i.test(d.name ?? d.key ?? "")),
     };
   });
   const lines = all.filter((l) => l.unit > 0);
@@ -133,12 +136,19 @@ function WooCartProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => { run(wc.cart); }, [run]);
 
-  const add = useCallback((skus: string | string[]) => {
+  const add = useCallback((skus: string | string[], opts?: { set?: string }) => {
     const list = Array.isArray(skus) ? skus : [skus];
     const ids = wooIds();
     setOpen(true);
     run(async () => {
       let c: WCCart | null = null;
+      if (opts?.set) {
+        for (const sku of list) {
+          if (!ids[sku]) throw new Error("This item can’t be added right now. Please try again later.");
+          c = await wc.add(ids[sku], 1, { zx_mm: opts.set });
+        }
+        return c ?? wc.cart();
+      }
       const n = new Map<string, number>();
       for (const sku of list) n.set(sku, (n.get(sku) ?? 0) + 1);
       for (const [sku, q] of n) {
@@ -150,7 +160,7 @@ function WooCartProvider({ children }: { children: ReactNode }) {
   }, [run]);
   const setQty = useCallback((sku: string, qty: number) => {
     const ids = wooIds();
-    const item = raw.current?.items.find((it) => it.id === ids[sku] || `wc-${it.id}` === sku);
+    const item = raw.current?.items.find((it) => it.key === sku) ?? raw.current?.items.find((it) => it.id === ids[sku] || `wc-${it.id}` === sku);
     if (!item) return;
     run(() => (qty <= 0 ? wc.remove(item.key) : wc.update(item.key, qty)));
   }, [run]);
@@ -166,7 +176,7 @@ function LocalCartProvider({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
 
-  const add = useCallback((skus: string | string[]) => {
+  const add = useCallback((skus: string | string[], _opts?: { set?: string }) => {
     const list = Array.isArray(skus) ? skus : [skus];
     setLines((ls) => {
       let next = ls;
@@ -272,9 +282,9 @@ function Tracker({ net, live }: { net: number; live: boolean }) {
 function Qty({ l, setQty, busy = false }: { l: Priced; setQty: (sku: string, q: number) => void; busy?: boolean }) {
   return (
     <div className="inline-flex h-10 items-center rounded-full bg-white" style={{ boxShadow: `inset 0 0 0 1px ${LINE}` }}>
-      <button disabled={busy} onClick={() => setQty(l.sku, l.qty - 1)} aria-label={`Remove one ${l.name} ${l.strength}`} className="grid size-10 place-items-center rounded-full text-lg active:bg-[#EEF6F5]">−</button>
+      <button disabled={busy} onClick={() => setQty(l.key ?? l.sku, l.qty - 1)} aria-label={`Remove one ${l.name} ${l.strength}`} className="grid size-10 place-items-center rounded-full text-lg active:bg-[#EEF6F5]">−</button>
       <span className="w-6 text-center text-[14px] font-semibold tabular-nums" aria-live="polite">{l.qty}</span>
-      <button disabled={busy} onClick={() => setQty(l.sku, l.qty + 1)} aria-label={`Add one ${l.name} ${l.strength}`} className="grid size-10 place-items-center rounded-full text-lg active:bg-[#EEF6F5]">+</button>
+      <button disabled={busy || l.set} onClick={() => setQty(l.key ?? l.sku, l.qty + 1)} aria-label={`Add one ${l.name} ${l.strength}`} className="grid size-10 place-items-center rounded-full text-lg active:bg-[#EEF6F5]">+</button>
     </div>
   );
 }
@@ -301,12 +311,12 @@ export function CartDrawer() {
       }
     };
     document.addEventListener("keydown", onKey);
-    document.documentElement.style.overflow = "hidden";
+    const unlock = lockScroll();
     return () => {
       clearTimeout(t);
       document.removeEventListener("keydown", onKey);
-      document.documentElement.style.overflow = "";
-      returnFocus.current?.focus?.();
+      unlock();
+      returnFocus.current?.focus?.({ preventScroll: true });
     };
   }, [open, setOpen]);
 
@@ -356,7 +366,7 @@ export function CartDrawer() {
                     {/* the empty pouch floats, waiting to be filled */}
                     <div className="v3-float" style={{ ["--amp" as string]: "6px", ["--dur" as string]: "4.6s", ["--delay" as string]: "0s" }}>
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src="/c5f/pouch/front-open-sm.webp" alt="" width={140} height={140} className="h-[124px] w-auto drop-shadow-[0_16px_14px_rgba(11,42,44,.28)]" />
+                      <img src="/c5v/pouch/closed-empty-sm.webp" alt="" width={320} height={428} className="h-[124px] w-auto drop-shadow-[0_16px_14px_rgba(11,42,44,.28)]" />
                     </div>
                     <div aria-hidden className="v3-shadow absolute bottom-4 left-1/2 h-3 w-20 -translate-x-1/2 rounded-[50%]" style={{ ["--dur" as string]: "4.6s", ["--delay" as string]: "0s", background: "radial-gradient(closest-side, rgba(10,61,62,.3), transparent)" }} />
                   </div>
@@ -372,13 +382,14 @@ export function CartDrawer() {
                     <ul className="grid gap-2.5">
                       <AnimatePresence initial={false}>
                         {lines.map((l) => (
-                          <motion.li key={l.sku} layout={!reduce} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: 30 }} transition={{ duration: reduce ? 0 : 0.25 }} className="flex gap-3.5 rounded-[20px] bg-white p-3" style={{ boxShadow: "0 1px 0 rgba(255,255,255,.9), 0 10px 26px -20px rgba(11,42,44,.5)" }}>
+                          <motion.li key={l.key ?? l.sku} layout={!reduce} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: 30 }} transition={{ duration: reduce ? 0 : 0.25 }} className="flex gap-3.5 rounded-[20px] bg-white p-3" style={{ boxShadow: "0 1px 0 rgba(255,255,255,.9), 0 10px 26px -20px rgba(11,42,44,.5)" }}>
                             <Thumb src={l.image} alt={`${l.name} ${l.strength}`} />
                             <div className="min-w-0 flex-1">
                               <div className="flex items-start gap-2">
                                 <p className="min-w-0 flex-1 text-[15px] font-bold leading-snug">{l.name}<span className="block text-[13px] font-medium" style={{ color: MUTED }}>{l.strength}</span></p>
-                                <button onClick={() => setQty(l.sku, 0)} aria-label={`Remove ${l.name} ${l.strength}`} className="-mr-1 -mt-1 grid size-9 shrink-0 place-items-center rounded-full opacity-55 transition-opacity hover:opacity-100"><Svg d={P.trash} size={16} /></button>
+                                <button onClick={() => setQty(l.key ?? l.sku, 0)} aria-label={`Remove ${l.name} ${l.strength}`} className="-mr-1 -mt-1 grid size-9 shrink-0 place-items-center rounded-full opacity-55 transition-opacity hover:opacity-100"><Svg d={P.trash} size={16} /></button>
                               </div>
+                              {l.set && <p className="mt-1 inline-flex items-center rounded-full px-2 py-0.5 text-[11.5px] font-bold" style={{ background: MINT, color: TEAL }}>Mix &amp; Match set</p>}
                               {l.free > 0 && <p className="mt-1 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11.5px] font-bold" style={{ background: MINT, color: TEAL }}>BOGO: {l.free} of {l.qty} free · save {money(l.free * l.unit)}</p>}
                               {!WP && l.free === 0 && live && bySku(l.sku).c.kind === "peptide" && <p className="mt-1 text-[11.5px] font-semibold" style={{ color: TEAL }}>Add one more for 1 free</p>}
                               <div className="mt-2 flex items-end justify-between gap-2">

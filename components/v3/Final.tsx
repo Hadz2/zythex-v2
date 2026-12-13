@@ -18,6 +18,7 @@ import { Particles } from "./Particles";
 import { MobileMenu } from "./MobileMenu";
 import { FaqSection, FaqPage } from "./Faq";
 import { LaunchCase } from "./LaunchCase";
+import { Footer } from "./Footer";
 import { CertificateScan } from "./LabResults";
 import { I, Icon, Logo, T, VialImg, h2 } from "./ui";
 
@@ -58,8 +59,17 @@ function Nav() {
   const { count, setOpen } = useCart();
   const [menu, setMenu] = useState(false);
   const closeMenu = useCallback(() => setMenu(false), []);
+  // slide the floating nav away once the footer reaches the top, so no glass pill floats over it
+  const [overFooter, setOverFooter] = useState(false);
+  useEffect(() => {
+    const f = document.querySelector("footer"); if (!f) return;
+    const on = () => setOverFooter(f.getBoundingClientRect().top < 96);
+    on(); addEventListener("scroll", on, { passive: true }); addEventListener("resize", on);
+    return () => { removeEventListener("scroll", on); removeEventListener("resize", on); };
+  }, []);
+  const hide = overFooter && !menu;
   return (
-    <header className="sticky top-3 z-40 mx-auto mt-4 max-w-[1320px] px-3 sm:px-4">
+    <header className={`sticky top-3 z-40 mx-auto mt-4 max-w-[1320px] px-3 transition-[transform,opacity] duration-300 sm:px-4 ${hide ? "pointer-events-none -translate-y-[130%] opacity-0" : ""}`} inert={hide}>
       <nav aria-label="Main" className="flex items-center justify-between gap-3 rounded-full border border-white/70 bg-white/80 py-2 pl-5 pr-2 shadow-[0_10px_40px_-12px_rgba(11,42,44,.18)] backdrop-blur-xl">
         <a href={LINKS.home} className="flex h-11 shrink-0 items-center" aria-label="Zythex Labs home"><Logo className="h-[22px] w-auto sm:h-[26px]" /></a>
         <ul className="hidden items-center gap-1 rounded-full p-1 lg:flex" style={{ background: "rgba(11,42,44,.05)" }}>
@@ -69,7 +79,7 @@ function Nav() {
         </ul>
         <div className="flex items-center gap-1">
           <a href={LINKS.account} className="hidden size-11 place-items-center rounded-full transition-colors hover:bg-white sm:grid" aria-label="My account" style={{ color: T.ink }}><Icon d={I.user} size={19} /></a>
-          <button onClick={() => setOpen(true)} className="flex h-11 items-center gap-2 rounded-full pl-4 pr-2 text-[14px] font-semibold text-white transition-transform active:scale-[.97]" style={{ background: T.ink }} aria-label={`Open cart, ${count} items`}>
+          <button data-cart-target onClick={() => setOpen(true)} className="flex h-11 items-center gap-2 rounded-full pl-4 pr-2 text-[14px] font-semibold text-white transition-transform active:scale-[.97]" style={{ background: T.ink }} aria-label={`Open cart, ${count} items`}>
             <Icon d={I.bag} size={16} />
             <span className="hidden min-[360px]:inline">Cart</span>
             <motion.span key={count} initial={{ scale: 0.6 }} animate={{ scale: 1 }} transition={{ type: "spring", stiffness: 500, damping: 20 }} className="grid h-7 min-w-7 place-items-center rounded-full px-1 text-[12px] font-bold tabular-nums" style={{ background: T.aqua, color: T.ink }}>{count}</motion.span>
@@ -252,7 +262,15 @@ export const Card = memo(function Card({ c, grid = false }: { c: Compound; grid?
           <h3 className="min-w-0 text-[15.5px] font-bold leading-snug sm:text-[17px]" style={{ color: T.ink }}><a href={productHref(c.id)} className="hover:underline">{c.name}</a></h3>
           <span className="shrink-0 text-[15px] font-bold tabular-nums" style={{ color: T.ink }}>{money(v.price)}</span>
         </div>
-        {c.variants.length > 1 ? (
+        {c.variants.length > 1 && grid ? (
+          <div className="relative mt-2">
+            <label htmlFor={`v3-str-${c.id}`} className="sr-only">{c.name} strength</label>
+            <select id={`v3-str-${c.id}`} value={sku} onChange={(e) => setSku(e.target.value)} className="h-9 w-full appearance-none rounded-full bg-white pl-3.5 pr-8 text-[16px] sm:text-[13px] font-semibold shadow-[0_6px_16px_-12px_rgba(11,42,44,.5)] ring-1 ring-[rgba(11,42,44,.1)] focus:outline-none focus:ring-2 focus:ring-[#0E7F7A]" style={{ color: T.ink }}>
+              {c.variants.map((x) => <option key={x.sku} value={x.sku}>{x.strength} · {money(x.price)}</option>)}
+            </select>
+            <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 rotate-90" style={{ color: T.ink }}><Icon d={I.chev} size={13} /></span>
+          </div>
+        ) : c.variants.length > 1 ? (
           <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label={`${c.name} strength`}>
             {c.variants.map((x) => (
               <button key={x.sku} onClick={() => setSku(x.sku)} aria-pressed={x.sku === sku} className="h-8 rounded-full px-3 text-[12.5px] font-semibold transition-colors" style={x.sku === sku ? { background: T.ink, color: "#fff" } : { background: "#fff", color: T.ink, boxShadow: "inset 0 0 0 1px rgba(11,42,44,.14)" }}>{x.strength}</button>
@@ -332,77 +350,6 @@ function Featured({ cat }: { cat: Cat }) {
   );
 }
 
-/* ------------------------------------------------------------------ footer with newsletter */
-
-const COLS: [string, [string, string][]][] = [
-  ["Shop", [["All products", LINKS.shop], ["Lab results", LINKS.labResults], ["Mix & Match", LINKS.mixMatch], ["Membership", LINKS.membership]]],
-  ["Company", [["About", LINKS.about], ["Quality standards", LINKS.quality], ["Research notes", LINKS.research], ["Partner program", LINKS.partner], ["Contact", LINKS.contact]]],
-  ["Help", [["FAQ", LINKS.faq], ["Shipping and handling", LINKS.shipping], ["Returns and refunds", LINKS.returns], ["Order status", LINKS.orderStatus], ["My account", LINKS.account]]],
-  ["Policies", [["Terms of service", LINKS.terms], ["Privacy policy", LINKS.privacy], ["Research use policy", LINKS.researchUse]]],
-];
-
-function Newsletter() {
-  const [sent, setSent] = useState(false);
-  return (
-    <div className="grid gap-6 border-b border-white/10 pb-10 lg:grid-cols-[1fr_1.1fr] lg:items-end">
-      <div>
-        <p className="text-[14px] font-semibold text-[#8FD9CF]">{BRAND.newsletter.name}</p>
-        <h2 className="mt-2 text-[30px] font-extrabold leading-[1.05] tracking-[-0.04em] sm:text-[40px]">{BRAND.newsletter.title}</h2>
-        <p className="mt-2 max-w-[420px] text-[15px] text-white/65">New compounds, restocks and lab report updates, by email.</p>
-      </div>
-      <form onSubmit={(e) => { e.preventDefault(); setSent(true); }} className="w-full">
-        <label htmlFor="v3-email" className="sr-only">Email address</label>
-        <div className="flex flex-col gap-2 rounded-[22px] bg-white/8 p-2 ring-1 ring-white/12 min-[480px]:flex-row min-[480px]:rounded-full">
-          <input id="v3-email" type="email" required autoComplete="email" placeholder="you@lab.com" className="h-12 min-w-0 flex-1 rounded-full bg-transparent px-4 text-[15px] text-white placeholder:text-white/40 focus:outline-none" />
-          <button className="h-12 shrink-0 rounded-full px-6 text-[14.5px] font-bold transition-transform active:scale-[.97]" style={{ background: T.aqua, color: T.deep }}>{BRAND.newsletter.cta}</button>
-        </div>
-        <p className="mt-2 min-h-5 px-2 text-[12.5px] text-white/55" aria-live="polite">{sent ? "Design preview: sign-up is not connected yet, so nothing was sent." : "Unsubscribe anytime."}</p>
-      </form>
-    </div>
-  );
-}
-
-function Footer() {
-  return (
-    <footer className="relative mt-24 overflow-hidden text-white sm:mt-32" style={{ background: `linear-gradient(180deg, ${T.deep} 0%, #072A2B 100%)` }}>
-      <div className="mx-auto max-w-[1320px] px-5 pt-14 sm:px-8 sm:pt-16">
-        <Newsletter />
-        <div className="grid gap-10 pt-10 lg:grid-cols-[1fr_2fr]">
-          <div className="text-[14px] leading-relaxed text-white/70">
-            <Logo light className="h-[26px] w-auto" />
-            <address className="mt-5 not-italic">
-              {BRAND.legal}<br />{BRAND.address}<br />
-              <a href={`mailto:${BRAND.email}`} className="text-white hover:underline">{BRAND.email}</a><br />
-              <a href={`tel:+1${BRAND.phone.replace(/\D/g, "")}`} className="text-white hover:underline">{BRAND.phone}</a>
-            </address>
-            <p className="mt-4">Payment by {BRAND.payment}. Shipping to the United States by {SHIPPING.carriers.join(" and ")}.</p>
-          </div>
-          <nav aria-label="Footer" className="grid grid-cols-2 gap-8 sm:grid-cols-4">
-            {COLS.map(([h, links]) => (
-              <div key={h}>
-                <p className="text-[13px] font-bold text-[#8FD9CF]">{h}</p>
-                <ul className="mt-3 grid gap-1">
-                  {links.filter(([, href]) => href).map(([l, href]) => <li key={l}><a href={href} className="inline-block py-1.5 text-[14px] text-white/75 transition-colors hover:text-white">{l}</a></li>)}
-                </ul>
-              </div>
-            ))}
-          </nav>
-        </div>
-        <div className="mt-10 grid gap-2 border-t border-white/10 pt-6 text-[12px] leading-relaxed text-white/50">
-          <p>All products are sold for laboratory research use only. Not for human or veterinary use. Buyers must be 21 or older.</p>
-          <p>These statements have not been evaluated by the Food and Drug Administration. These products are not intended to diagnose, treat, cure or prevent any disease.</p>
-          <p>© 2026 {BRAND.legal}. All rights reserved.</p>
-        </div>
-      </div>
-      {/* oversized wordmark: the official logo, fading into the footer */}
-      <div aria-hidden className="mx-auto mt-8 max-w-[1500px] px-3 sm:px-6">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/c5f/logo/logo-white-1800.png" alt="" width={1800} height={372} loading="lazy" className="block h-auto w-full opacity-[.14]" style={{ WebkitMaskImage: "linear-gradient(180deg,#000 30%,transparent 100%)", maskImage: "linear-gradient(180deg,#000 30%,transparent 100%)" }} />
-      </div>
-    </footer>
-  );
-}
-
 /* ------------------------------------------------------------------ page */
 
 /** Every v3 page: announcement bar, nav, cart, footer and the Launch Case button around the content. */
@@ -410,11 +357,11 @@ export function Shell({ children, floatingCase = true }: { children: React.React
   return (
     <CartProvider>
       <div className="c5f v3 min-h-screen overflow-x-clip pb-0 font-[family-name:var(--font-jakarta)]" style={{ background: T.mist, color: T.ink }}>
+        <Particles global />
         <PromoBar />
         <Nav />
-        <main>{children}</main>
+        <main className="relative z-[1]">{children}</main>
         <Footer />
-        <Particles global />
         <CartDrawer />
         <LaunchCase floating={floatingCase} />
       </div>
@@ -430,9 +377,10 @@ export default function Final() {
   return (
     <CartProvider>
       <div className="c5f v3 min-h-screen overflow-x-clip pb-0 font-[family-name:var(--font-jakarta)]" style={{ background: T.mist, color: T.ink }}>
+        <Particles global />
         <PromoBar />
         <Nav />
-        <main>
+        <main className="relative z-[1]">
           <Hero />
           <Shop />
           <Pouch />
@@ -441,7 +389,6 @@ export default function Final() {
           <FaqSection />
         </main>
         <Footer />
-        <Particles global />
         <CartDrawer />
         <LaunchCase invite />
       </div>

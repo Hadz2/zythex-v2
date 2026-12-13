@@ -33,3 +33,13 @@ export type WPData = {
 export const wpData = (): WPData | null => (typeof window === "undefined" ? null : ((window as unknown as { ZXWP?: WPData }).ZXWP ?? null));
 /** "10 mL" and "10 ml" are the same size. */
 export const sizeKey = (s: string) => s.toLowerCase().replace(/\s+/g, "");
+
+/** Live WooCommerce price and stock for one variant (WordPress build), or null in the preview. Call after mount. */
+export function liveVariant(id: string, strength: string, single: boolean): { price: number; stock: boolean } | null {
+  const list = wpData()?.products;
+  if (!list?.length) return null;
+  const slug = wcSlug(id);
+  const rows = list.filter((p) => p.slug === slug);
+  const hit = rows.find((p) => sizeKey(p.size) === sizeKey(strength)) ?? (single ? rows[0] : undefined);
+  return hit ? { price: hit.price, stock: hit.stock } : { price: 0, stock: false };
+}

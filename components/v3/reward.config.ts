@@ -106,8 +106,8 @@ export const CAMPAIGN = {
   /** Shown in the disclosure until real odds are approved. */
   oddsPending: !WP,
   /** Reveal length (ms) and number of swaps. Brief: 4–6 s, slowing down. */
-  cycleMs: 5200,
-  swaps: 26,
+  cycleMs: 3400,
+  swaps: 18,
 };
 
 export function pickReward(rand = Math.random): Reward {

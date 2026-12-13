@@ -20,7 +20,7 @@ tar -C "$ROOT" --exclude=./node_modules --exclude=./.next --exclude=./.git --exc
 # app/: root layout + the live routes in a route group at "/"
 cd "$WORK/app"
 mkdir "(site)"
-for r in page.tsx layout.tsx error.tsx shop product mix-match lab-results verify; do cp -r "v3/$r" "(site)/$r"; done
+for r in page.tsx layout.tsx error.tsx shop product mix-match lab-results verify page-shell; do cp -r "v3/$r" "(site)/$r"; done
 find . -mindepth 1 -maxdepth 1 ! -name "(site)" ! -name globals.css -exec rm -rf {} +
 cat > layout.tsx <<'TSX'
 import { Plus_Jakarta_Sans } from "next/font/google";

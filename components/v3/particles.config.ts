@@ -7,7 +7,7 @@ export const PARTICLES = {
   desktop: { count: 46, size: [1, 4], duration: [12, 30], opacity: [0.1, 0.4] },
   mobile: { count: 20, size: [1, 3], duration: [15, 30], opacity: [0.1, 0.3] },
   /** The site-wide layer (every page): fewer and fainter, since it sits over content. */
-  site: { desktop: { count: 30, size: [1, 3.5], duration: [16, 34], opacity: [0.12, 0.38] }, mobile: { count: 14, size: [1, 3], duration: [18, 34], opacity: [0.12, 0.32] } },
+  site: { desktop: { count: 44, size: [1, 4], duration: [8, 20], opacity: [0.18, 0.5] }, mobile: { count: 22, size: [1, 3.5], duration: [9, 20], opacity: [0.18, 0.45] } },
   /** Viewport width below which the mobile settings apply. */
   mobileBelow: 768,
   /** Colours: white, aqua, teal, plus the dark label-speckle tone used for a share of them. */

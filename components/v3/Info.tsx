@@ -32,7 +32,7 @@ function Tile({ icon, title, children }: { icon: string; title: string; children
 export function MixMatchPage() {
   return (
     <>
-      <PageHeader icon={I.mix} eyebrow="Mix & Match" title="Build your own set" sub="Fill the tray with any three peptides and add them together. Volume pricing for larger orders is a separate offer." vials={["tb-500", "bpc-157", "mots-c", "ghk-cu"]} compact />
+      <PageHeader icon={I.mix} eyebrow="Mix & Match" title="Build your own set" sub="Choose three different compounds and save 15%." vials={["tb-500", "bpc-157", "mots-c", "ghk-cu"]} compact />
       <MixMatch />
       <section className={`${wrap} mt-20`} aria-labelledby="v3-volume">
         <div className="grid gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:gap-14">

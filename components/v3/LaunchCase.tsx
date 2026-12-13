@@ -13,6 +13,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { LAUNCH_CASE as C } from "./case.config";
 import { CAMPAIGN, LIVE_CASE, RARITY_LABEL, REWARDS, forceReward, oddsPct, pickReward, revealSequence, revealTimings, type Reward } from "./reward.config";
 import { LINKS } from "./config";
+import { lockScroll } from "./scrollLock";
 import { wpData } from "./site";
 import { FLOW } from "./config";
 import { markInvited, isVerified, overlayOpen, wasInvited } from "./gate";
@@ -104,9 +105,9 @@ function Cycler({ seq, onTick, onLanded }: { seq: Reward[]; onTick: (k: number) 
       i++;
       setK(i); onTick(i);
       if (i < seq.length - 1) t = setTimeout(step, times.current[i]);
-      else t = setTimeout(onLanded, 420);
+      else t = setTimeout(onLanded, 300);
     };
-    t = setTimeout(step, times.current[0] + 650); // let the first card finish rising
+    t = setTimeout(step, times.current[0] + 420); // let the first card finish rising
     return () => clearTimeout(t);
   }, [seq, onTick, onLanded]);
   const d = (i: number) => `${Math.round(Math.min(420, Math.max(70, (times.current[i] ?? 400) * 0.85)))}ms`;
@@ -409,11 +410,18 @@ export function savedWin(): Win | null {
   try { const j = JSON.parse(localStorage.getItem(WIN_KEY) || "null"); return j && j.code && typeof j.idx === "number" ? j : null; } catch { return null; }
 }
 
-/** Email step: the server draws the prize, issues the coupon and puts it on the cart, then the case reveals it. */
-function Entry({ onWin, onLater }: { onWin: (w: Win) => void; onLater?: () => void }) {
+/** Email step, under the locked case: the server draws the prize, issues the coupon and puts it on the cart;
+ *  the case then unlocks and only reveals it. `flash` changes when the visitor touches the locked case. */
+function Entry({ onWin, onLater, flash, done }: { onWin: (w: Win) => void; onLater?: () => void; flash: number; done: boolean }) {
   const [email, setEmail] = useState("");
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
+  const field = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (!flash || !field.current) return;
+    field.current.animate([{ boxShadow: "0 0 0 2px #0E7F7A, 0 0 0 0 rgba(69,255,230,.6)" }, { boxShadow: "0 0 0 2px #0E7F7A, 0 0 0 10px rgba(69,255,230,0)" }], { duration: 700, iterations: 2 });
+    field.current.animate([{ transform: "translateX(0)" }, { transform: "translateX(-5px)" }, { transform: "translateX(5px)" }, { transform: "translateX(0)" }], { duration: 260 });
+  }, [flash]);
   const go = async (e: React.FormEvent) => {
     e.preventDefault();
     const v = email.trim();
@@ -429,18 +437,20 @@ function Entry({ onWin, onLater }: { onWin: (w: Win) => void; onLater?: () => vo
     } catch { setMsg("Could not reach the server. Please try again."); setBusy(false); }
   };
   return (
-    <form onSubmit={go} noValidate className="relative mx-auto mt-5 w-full max-w-[400px]">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={C.closed} alt="" className="mx-auto w-[78%] drop-shadow-[0_24px_30px_rgba(0,56,52,.35)]" draggable={false} />
-      <label htmlFor="lc-email" className="mt-4 block text-[14px] font-bold" style={{ color: T.ink }}>Your email</label>
-      <input id="lc-email" type="email" inputMode="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@email.com"
-        aria-describedby="lc-emsg lc-fine" aria-invalid={!!msg || undefined}
-        className="mt-1.5 h-13 w-full rounded-2xl bg-white px-4 text-[16px] outline-none ring-1 ring-[rgba(11,42,44,.14)] focus:ring-2 focus:ring-[#0E7F7A]" style={{ color: T.ink, height: 52 }} />
-      <p id="lc-emsg" role="status" aria-live="polite" className="mt-1.5 min-h-5 text-[13px] font-semibold" style={{ color: "#B42318" }}>{msg}</p>
-      <button type="submit" disabled={busy} className="mt-1 h-13 w-full rounded-full text-[15.5px] font-bold text-white disabled:opacity-70" style={{ background: T.ink, height: 52 }}>{busy ? "Drawing your prize…" : "Open my case"}</button>
-      {onLater && <button type="button" onClick={onLater} className="mx-auto mt-1 block h-11 px-3 text-[14px] font-semibold underline underline-offset-4" style={{ color: T.muted }}>Maybe later</button>}
-      <p id="lc-fine" className="mt-1 text-center text-[12px] leading-snug" style={{ color: T.muted }}>One case per email. By opening, you agree to receive your code and occasional emails from Zythex Labs about new lots and offers. You can unsubscribe at any time.</p>
-    </form>
+    <div className="grid transition-[grid-template-rows,opacity] duration-[380ms] ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:transition-none" style={{ gridTemplateRows: done ? "0fr" : "1fr", opacity: done ? 0 : 1 }} aria-hidden={done || undefined}>
+      <div className="overflow-hidden">
+        <form onSubmit={go} noValidate className="relative mx-auto w-full max-w-[400px] px-0.5 pb-1 pt-1">
+          <label htmlFor="lc-email" className="sr-only">Email address</label>
+          <input ref={field} id="lc-email" type="email" inputMode="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email address" tabIndex={done ? -1 : 0}
+            aria-describedby="lc-emsg lc-fine" aria-invalid={!!msg || undefined}
+            className="w-full rounded-2xl bg-white px-4 text-[16px] outline-none ring-1 ring-[rgba(11,42,44,.14)] focus:ring-2 focus:ring-[#0E7F7A]" style={{ color: T.ink, height: 52 }} />
+          <p id="lc-emsg" role="status" aria-live="polite" className="mt-1 min-h-5 text-[13px] font-semibold" style={{ color: "#B42318" }}>{msg}</p>
+          <button type="submit" disabled={busy} tabIndex={done ? -1 : 0} className="w-full rounded-full text-[15.5px] font-bold text-white disabled:opacity-70" style={{ background: T.ink, height: 52 }}>{busy ? "Unlocking…" : "Unlock my case →"}</button>
+          {onLater && <button type="button" onClick={onLater} tabIndex={done ? -1 : 0} className="mx-auto mt-1 block h-11 px-3 text-[14px] font-semibold underline underline-offset-4" style={{ color: T.muted }}>Maybe later</button>}
+          <p id="lc-fine" className="mt-1 text-center text-[12px] leading-snug" style={{ color: T.muted }}>One case per email. By unlocking, you agree to receive your code and occasional emails from Zythex Labs about new lots and offers. You can unsubscribe at any time.</p>
+        </form>
+      </div>
+    </div>
   );
 }
 
@@ -463,7 +473,7 @@ function Claim({ w }: { w: Win }) {
 /* ------------------------------------------------------------------ 3D stage (lazy) */
 
 // Three.js only downloads when the dialog opens with the 3D view. The image-based stage above stays
-// as the fallback for no WebGL, reduced motion, or when the visitor switches to the classic view.
+// as the fallback for no WebGL or reduced motion.
 const load3D = () => import("./Case3D");
 const CaseStage3D = dynamic(load3D, {
   ssr: false,
@@ -499,6 +509,9 @@ export function LaunchCase({ floating = true, invite = false }: { floating?: boo
   useEffect(() => { if (!LIVE_CASE) return; const w = savedWin(); if (w && REWARDS[w.idx]) { forceReward(REWARDS[w.idx]); setWin(w); } }, []);
   const onWin = useCallback((w: Win) => { if (REWARDS[w.idx]) forceReward(REWARDS[w.idx]); setWin(w); }, []);
   const needEntry = LIVE_CASE && !win;
+  // the case stays mounted through the unlock; the form collapses under it
+  const [flash, setFlash] = useState(0);
+  const onLockedTouch = useCallback(() => setFlash((k) => k + 1), []);
 
   // close = minimise: the dialog shrinks into the floating button, which then pulses once
   useEffect(() => { if (open && view === null) setView(canRun3D() ? "3d" : "2d"); }, [open, view]);
@@ -539,6 +552,15 @@ export function LaunchCase({ floating = true, invite = false }: { floating?: boo
     return () => mo.disconnect();
   }, [open]);
 
+  // shrink the floating button to its icon while the page scrolls, so it never sits on top of content for long
+  const [mini, setMini] = useState(false);
+  useEffect(() => {
+    let t: ReturnType<typeof setTimeout>; let y = scrollY;
+    const on = () => { if (Math.abs(scrollY - y) < 6) return; y = scrollY; setMini(true); clearTimeout(t); t = setTimeout(() => setMini(false), 900); };
+    addEventListener("scroll", on, { passive: true });
+    return () => { removeEventListener("scroll", on); clearTimeout(t); };
+  }, []);
+
   // keep the button clear of the FAQ controls: hide it while the FAQ section is on screen
   useEffect(() => {
     const faq = document.getElementById("faq");
@@ -550,8 +572,7 @@ export function LaunchCase({ floating = true, invite = false }: { floating?: boo
 
   useEffect(() => {
     if (!open) return;
-    const html = document.documentElement, prev = html.style.overflow;
-    html.style.overflow = "hidden";
+    const unlock = lockScroll();
     const t = setTimeout(() => dialog.current?.querySelector<HTMLElement>("[data-autofocus]")?.focus(), 40);
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") close();
@@ -563,7 +584,7 @@ export function LaunchCase({ floating = true, invite = false }: { floating?: boo
       else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
     };
     document.addEventListener("keydown", onKey);
-    return () => { clearTimeout(t); document.removeEventListener("keydown", onKey); html.style.overflow = prev; opener.current?.focus?.(); };
+    return () => { clearTimeout(t); document.removeEventListener("keydown", onKey); unlock(); opener.current?.focus?.(); };
   }, [open, close]);
 
   return (
@@ -575,11 +596,11 @@ export function LaunchCase({ floating = true, invite = false }: { floating?: boo
         aria-label={LIVE_CASE ? "Open the Launch Case" : "Open the Launch Case preview"}
         tabIndex={blocked || open || nearFaq ? -1 : 0}
         aria-hidden={blocked || open || nearFaq || undefined}
-        className={`fixed bottom-[max(16px,env(safe-area-inset-bottom))] right-4 z-[80] flex h-12 items-center gap-2 rounded-full pl-2 pr-4 text-[13.5px] font-bold text-white shadow-[0_16px_40px_-14px_rgba(11,42,44,.6)] transition-[opacity,transform] duration-300 sm:right-6 ${blocked || open || nearFaq ? "pointer-events-none translate-y-3 opacity-0" : ""} ${pulse ? "lc-pulse" : ""}`}
+        className={`fixed bottom-[max(16px,env(safe-area-inset-bottom))] right-4 z-[80] flex h-12 items-center rounded-full pl-2 text-[13.5px] font-bold text-white shadow-[0_16px_40px_-14px_rgba(11,42,44,.6)] transition-[opacity,transform,padding] duration-300 sm:right-6 ${mini ? "pr-2" : "pr-4"} ${blocked || open || nearFaq ? "pointer-events-none translate-y-3 opacity-0" : ""} ${pulse ? "lc-pulse" : ""}`}
         style={{ background: T.ink }}
       >
         <span className="grid size-8 place-items-center rounded-full" style={{ background: T.aqua, color: T.deep }}><Icon d={I.case} size={16} /></span>
-        Launch Case
+        <span className={`overflow-hidden whitespace-nowrap transition-[max-width,opacity,margin] duration-300 ${mini ? "ml-0 max-w-0 opacity-0" : "ml-2 max-w-[120px] opacity-100"}`}>Launch Case</span>
       </button>}
 
       {open && (
@@ -595,19 +616,18 @@ export function LaunchCase({ floating = true, invite = false }: { floating?: boo
               </div>
             </div>
             <h2 id="lc-title" className="mt-2 text-center text-[clamp(30px,9vw,46px)] font-extrabold leading-[1.02] tracking-[-0.055em]" style={{ color: T.ink }}>
-              {landed ? <>{state.r!.title}<span style={{ color: T.teal }}>.</span></> : state.phase === "cycling" ? <>Revealing your <span style={{ color: T.teal }}>reward…</span></> : <>{C.copy.title[0]} <span style={{ color: T.teal }}>{C.copy.title[1]}</span></>}
+              {landed ? <>{state.r!.title}<span style={{ color: T.teal }}>.</span></> : state.phase === "cycling" ? <>Revealing your <span style={{ color: T.teal }}>reward…</span></> : needEntry ? <>Unlock your <span style={{ color: T.teal }}>Zythex Case.</span></> : <>{C.copy.title[0]} <span style={{ color: T.teal }}>{C.copy.title[1]}</span></>}
             </h2>
-            <p id="lc-desc" aria-live="polite" className="mx-auto mt-2 max-w-[330px] text-center text-[14.5px] leading-snug" style={{ color: T.muted }}>{landed ? (LIVE_CASE ? `${state.r!.sub}.` : `${state.r!.sub}. ${C.copy.doneDesc}`) : state.phase === "cycling" ? "Watch the case." : needEntry ? "Enter your email to open your case. Every case holds a real prize." : C.copy.desc}</p>
-            {needEntry ? <Entry onWin={onWin} onLater={floating ? close : undefined} />
-              : view === "3d" ? <CaseStage3D key="3d" onState={onState} sound={sound} onLater={floating ? close : undefined} />
-              : view === "2d" ? <CaseStage key="2d" onState={onState} sound={sound} onLater={floating ? close : undefined} />
+            <p id="lc-desc" aria-live="polite" className="mx-auto mt-2 max-w-[330px] text-center text-[14.5px] leading-snug" style={{ color: T.muted }}>{landed ? (LIVE_CASE ? `${state.r!.sub}.` : `${state.r!.sub}. ${C.copy.doneDesc}`) : state.phase === "cycling" ? "Watch the case." : needEntry ? "Enter your email to reveal your reward." : C.copy.desc}</p>
+            {view === "3d" ? <CaseStage3D key="3d" onState={onState} sound={sound} onLater={floating ? close : undefined} locked={needEntry} onLockedTouch={onLockedTouch} />
+              : view === "2d" && needEntry ? (
+                // no WebGL or reduced motion: the classic render, locked, until the email step is done
+                // eslint-disable-next-line @next/next/no-img-element
+                <button type="button" onClick={onLockedTouch} aria-label="The case is locked. Enter your email below." className="mx-auto mt-3 block w-[78%] max-w-[380px]"><img src={C.closed} alt="" className="w-full drop-shadow-[0_24px_30px_rgba(0,56,52,.35)]" draggable={false} /></button>
+              ) : view === "2d" ? <CaseStage key="2d" onState={onState} sound={sound} onLater={floating ? close : undefined} />
               : <div className="mx-auto aspect-[1/0.92] w-full max-w-[520px]" />}
+            {LIVE_CASE && <Entry onWin={onWin} onLater={floating ? close : undefined} flash={flash} done={!needEntry} />}
             {LIVE_CASE && landed && win && <Claim w={win} />}
-            {!needEntry && view && state.phase === "closed" && state.n === 0 && canRun3D() && (
-              <p className="relative mt-1 text-center text-[12.5px]" style={{ color: T.muted }}>
-                <button onClick={() => setView(view === "3d" ? "2d" : "3d")} className="h-9 px-2 font-semibold underline underline-offset-4">{view === "3d" ? "Use the classic view" : "Use the 3D view"}</button>
-              </p>
-            )}
             <Odds />
           </div>
         </div>

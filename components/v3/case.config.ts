@@ -36,10 +36,10 @@ export const LAUNCH_CASE: CaseTheme = {
   card: { value: "$25", label: "Store credit" },
   copy: {
     title: ["Unlock your", "Launch Case."],
-    hint: ["Swipe back and forth", "Keep swiping", "Almost open", "Opening…"],
+    hint: ["Swipe to open", "Keep swiping", "Almost open", "Opening…"],
     desc: "Swipe back and forth without lifting your finger to open the case.",
     doneTag: "Case unlocked",
     doneDesc: "Demo only: nothing has been issued.",
   },
-  feel: { travel: 2.25, travelCap: 1125, latches: [0.32, 0.68], swingMs: 1050, riseMs: 760, bobS: 3 },
+  feel: { travel: 1.5, travelCap: 1125, latches: [0.32, 0.68], swingMs: 700, riseMs: 500, bobS: 3 },
 };

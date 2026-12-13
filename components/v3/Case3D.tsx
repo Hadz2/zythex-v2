@@ -27,6 +27,8 @@ type S = {
   charge: number; n: number; impulse: number; kick: number;
   angle: number; swingAt: number | null; revealAt: number | null; skip: boolean;
   seq: Reward[]; times: number[]; k: number; landed: boolean; landAt: number;
+  /** locked until the email step is done (live build); the case idles and ignores swipes */
+  locked: boolean; unlockAt: number | null;
 };
 
 /* ------------------------------------------------------------------ dimensions (scene units) */
@@ -38,6 +40,8 @@ const SLOT_Z = 0.18;
 const CARD_W = 1.86, CARD_H = 1.18;
 
 const ease = (t: number) => (1 - Math.cos(Math.PI * t)) / 2;
+/** wait after the first card rises before the swaps start, and before the last card counts as landed */
+const RISE_GAP = 420, LAND_GAP = 300;
 
 /* ------------------------------------------------------------------ textures */
 
@@ -102,6 +106,24 @@ function useCardTexture(r: Reward) {
   }, [r]);
 }
 
+/** Brushed-metal "Launch Edition" plate for the lid. */
+function usePlateTexture() {
+  return useMemo(() => {
+    const c = document.createElement("canvas"); c.width = 640; c.height = 112;
+    const g = c.getContext("2d")!;
+    const grad = g.createLinearGradient(0, 0, 0, 112);
+    grad.addColorStop(0, "#f1f4f5"); grad.addColorStop(0.5, "#c3cbcd"); grad.addColorStop(1, "#e3e8e9");
+    rr(g, 0, 0, 640, 112, 18); g.fillStyle = grad; g.fill();
+    g.globalAlpha = 0.18; for (let x = 0; x < 640; x += 2) { g.fillStyle = x % 4 ? "#fff" : "#8a979a"; g.fillRect(x, 0, 1, 112); } g.globalAlpha = 1;
+    g.strokeStyle = "rgba(60,72,75,.45)"; g.lineWidth = 3; rr(g, 2, 2, 636, 108, 16); g.stroke();
+    g.fillStyle = "#6f7c7f"; for (const x of [26, 614]) { g.beginPath(); g.arc(x, 56, 7, 0, Math.PI * 2); g.fill(); }
+    g.fillStyle = "#2f3b3d"; g.font = `600 40px ${fontFamily()}, system-ui`; g.fillText("LAUNCH EDITION", 56, 70);
+    g.strokeStyle = "#4c595c"; g.lineWidth = 2; for (let i = 0; i < 14; i++) { const x = 440 + i * 10, h = i % 3 ? 12 : 26; g.beginPath(); g.moveTo(x, 56 - h / 2); g.lineTo(x, 56 + h / 2); g.stroke(); }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+    return t;
+  }, []);
+}
+
 function useLogoTexture(color: "white" | "teal") {
   return useMemo(() => {
     const t = new THREE.TextureLoader().load(`/c5v/logo/zythex-${color}.svg`);
@@ -159,8 +181,8 @@ function Card({ r, s, i }: { r: Reward; s: React.RefObject<S>; i: number }) {
     if (rel > 0 || rel < -1) { mesh.visible = false; return; }
     mesh.visible = true;
     const swapDur = Math.min(420, Math.max(90, (S.times[Math.max(k, 0)] ?? 400) * 0.85));
-    const since = now - (S.revealAt + S.times.slice(0, k).reduce((a, b) => a + b, 0) + (k > 0 ? 650 : 0));
-    const t = Math.max(0, Math.min(1, since / (k === 0 ? 760 : swapDur)));
+    const since = now - (S.revealAt + S.times.slice(0, k).reduce((a, b) => a + b, 0) + (k > 0 ? RISE_GAP : 0));
+    const t = Math.max(0, Math.min(1, since / (k === 0 ? C.feel.riseMs : swapDur)));
     const up = FOAM + 0.8;
     if (rel === 0) {
       const e = 1 - Math.pow(1 - t, 3);
@@ -170,8 +192,9 @@ function Card({ r, s, i }: { r: Reward; s: React.RefObject<S>; i: number }) {
       if (S.landed) {
         const lt = (now - S.landAt) / 1000;
         sc = 1 + 0.07 * Math.exp(-lt * 3) * Math.sin(Math.min(lt, 1) * Math.PI);
-        mesh.position.y = up + Math.sin(lt * (Math.PI * 2) / 3) * 0.04;
-        mesh.rotation.z = Math.sin(lt * (Math.PI * 2) / 3) * 0.02;
+        // gentle float of the final reward
+        mesh.position.y = up + 0.05 + Math.sin(lt * (Math.PI * 2) / C.feel.bobS) * 0.05;
+        mesh.rotation.z = Math.sin(lt * (Math.PI * 2) / C.feel.bobS) * 0.025;
       } else mesh.rotation.z = 0;
       mesh.scale.setScalar(sc);
     } else {
@@ -189,16 +212,19 @@ function Card({ r, s, i }: { r: Reward; s: React.RefObject<S>; i: number }) {
   );
 }
 
-function CaseModel({ s, onSwingDone, onTick, onLanded }: { s: React.RefObject<S>; onSwingDone: () => void; onTick: (k: number) => void; onLanded: () => void }) {
+function CaseModel({ s, seq, onSwingDone, onTick, onLanded }: { s: React.RefObject<S>; seq: Reward[]; onSwingDone: () => void; onTick: (k: number) => void; onLanded: () => void }) {
   const root = useRef<THREE.Group>(null);
   const lid = useRef<THREE.Group>(null);
   const slot = useRef<THREE.MeshStandardMaterial>(null);
   const glow = useRef<THREE.PointLight>(null);
   const grain = useGrain(0.18), foamGrain = useGrain(0.5);
   const logoW = useLogoTexture("white");
-  const shell = useMemo(() => new THREE.MeshPhysicalMaterial({ color: "#0b5856", roughness: 0.38, clearcoat: 0.7, clearcoatRoughness: 0.25, bumpMap: grain, bumpScale: 0.6, sheen: 0.3, sheenColor: new THREE.Color("#5fd7c9") }), [grain]);
+  const plate = usePlateTexture();
+  const runner = useRef<THREE.Mesh>(null);
+  // classic finish: deep teal, matte moulded plastic with a soft satin sheen
+  const shell = useMemo(() => new THREE.MeshPhysicalMaterial({ color: "#073b3b", roughness: 0.62, clearcoat: 0.2, clearcoatRoughness: 0.55, bumpMap: grain, bumpScale: 0.45, sheen: 0.2, sheenColor: new THREE.Color("#3f9e95") }), [grain]);
   const foam = useMemo(() => new THREE.MeshStandardMaterial({ color: "#0a3a3a", roughness: 1, bumpMap: foamGrain, bumpScale: 2 }), [foamGrain]);
-  const metal = useMemo(() => new THREE.MeshStandardMaterial({ color: "#cfd6d8", metalness: 1, roughness: 0.25 }), []);
+  const metal = useMemo(() => new THREE.MeshStandardMaterial({ color: "#d4dadb", metalness: 1, roughness: 0.3 }), []);
   const seam = useMemo(() => new THREE.MeshStandardMaterial({ color: "#45ffe6", emissive: "#45ffe6", emissiveIntensity: 1.6, toneMapped: false }), []);
   const done = useRef({ swing: false, k: -1, landed: false });
 
@@ -211,9 +237,14 @@ function CaseModel({ s, onSwingDone, onTick, onLanded }: { s: React.RefObject<S>
         const p = strength * (1 + S.charge * 4) * 0.006;
         root.current.position.x = S.kick * strength * 0.004 + p * Math.sin(now * 0.095);
         root.current.position.y = p * Math.cos(now * 0.14);
-        root.current.rotation.z = p * 0.9 * Math.sin(now * 0.088);
+        root.current.rotation.set(0, 0, p * 0.9 * Math.sin(now * 0.088));
         root.current.scale.setScalar(1 + strength * S.charge * 0.02);
-      } else { root.current.position.set(0, 0, 0); root.current.rotation.z = 0; root.current.scale.setScalar(1); }
+      } else if (S.swingAt === null && S.charge === 0) {
+        // idle: a slow float and sway while it waits (locked or not yet swiped)
+        root.current.position.set(0, Math.sin(now * 0.0016) * 0.05, 0);
+        root.current.rotation.set(0, Math.sin(now * 0.0009) * 0.09, Math.sin(now * 0.0012) * 0.008);
+        root.current.scale.setScalar(1);
+      } else { root.current.position.set(0, 0, 0); root.current.rotation.set(0, 0, 0); root.current.scale.setScalar(1); }
     }
     // lid: 0 → 99° → settles at 96°
     if (S.swingAt === null && !S.skip) S.angle = 0;
@@ -225,16 +256,20 @@ function CaseModel({ s, onSwingDone, onTick, onLanded }: { s: React.RefObject<S>
     if (lid.current) lid.current.rotation.x = -THREE.MathUtils.degToRad(S.angle);
     // reveal clock: which card is showing
     if (S.revealAt !== null && !S.landed) {
-      const el = now - S.revealAt - 650;
+      const el = now - S.revealAt - RISE_GAP;
       let k = 0, acc = 0;
       while (k < S.seq.length - 1 && el > acc + S.times[k]) { acc += S.times[k]; k++; }
       if (el < 0) k = 0;
       if (k !== done.current.k) { done.current.k = k; S.k = k; if (k > 0) onTick(k); }
-      if (k === S.seq.length - 1 && el > acc + 420 && !S.landed) { S.landed = true; S.landAt = now; onLanded(); }
+      if (k === S.seq.length - 1 && el > acc + LAND_GAP && !S.landed) { S.landed = true; S.landAt = now; onLanded(); }
     }
     if (S.revealAt === null) { done.current.k = -1; done.current.swing = S.swingAt !== null && done.current.swing; }
     // slot glow brightens as the case charges and when the result lands
     const cur = S.seq[S.k];
+    // seam: dim while locked; on unlock a bright light runs across the front seam and both locks
+    const u = S.unlockAt === null ? 1 : Math.min(1, (now - S.unlockAt) / 750);
+    seam.emissiveIntensity = S.locked ? 0.35 + 0.15 * Math.sin(now * 0.003) : 0.6 + 1.0 * Math.min(1, u * 1.4) + (S.unlockAt !== null && u < 1 ? 1.2 * Math.sin(u * Math.PI) : 0);
+    if (runner.current) { runner.current.visible = S.unlockAt !== null && u < 1; runner.current.position.x = -W / 2 + W * ease(u); }
     if (slot.current) slot.current.emissiveIntensity = 0.8 + S.charge * 1.6 + (S.revealAt !== null ? 1.2 : 0);
     if (glow.current) {
       glow.current.intensity = S.landed ? 3 + 2 * Math.exp(-(now - S.landAt) / 500) : S.revealAt !== null ? 2 : 0;
@@ -257,11 +292,18 @@ function CaseModel({ s, onSwingDone, onTick, onLanded }: { s: React.RefObject<S>
         <meshStandardMaterial ref={slot} color="#45ffe6" emissive="#45ffe6" emissiveIntensity={1} toneMapped={false} />
       </mesh>
       <mesh position={[0, BODY - 0.005, D / 2 + 0.002]} material={seam}><boxGeometry args={[W - 0.2, 0.018, 0.01]} /></mesh>
+      <mesh position={[0, BODY - 0.005, -D / 2 - 0.002]} material={seam}><boxGeometry args={[W - 0.2, 0.018, 0.01]} /></mesh>
+      {[-1, 1].map((k) => <mesh key={k} position={[k * (W / 2 + 0.002), BODY - 0.005, 0]} material={seam}><boxGeometry args={[0.01, 0.018, D - 0.2]} /></mesh>)}
+      <mesh ref={runner} position={[0, BODY - 0.005, D / 2 + 0.012]} visible={false}>
+        <boxGeometry args={[0.5, 0.05, 0.02]} />
+        <meshBasicMaterial color="#c9fff7" toneMapped={false} transparent opacity={0.95} />
+      </mesh>
       {/* handle */}
       <group position={[0, BODY * 0.42, D / 2 + 0.02]}>
         <RoundedBox args={[0.9, 0.12, 0.16]} radius={0.05} position={[0, -0.22, 0.12]} material={shell} />
         <RoundedBox args={[0.12, 0.3, 0.14]} radius={0.05} position={[-0.42, -0.1, 0.06]} material={shell} />
         <RoundedBox args={[0.12, 0.3, 0.14]} radius={0.05} position={[0.42, -0.1, 0.06]} material={shell} />
+        {[-0.42, 0.42].map((x) => <mesh key={x} position={[x, 0.02, 0.06]} rotation={[0, 0, Math.PI / 2]} material={metal}><cylinderGeometry args={[0.055, 0.055, 0.17, 20]} /></mesh>)}
       </group>
       <Latch x={-1.0} idx={0} s={s} />
       <Latch x={1.0} idx={1} s={s} />
@@ -278,9 +320,20 @@ function CaseModel({ s, onSwingDone, onTick, onLanded }: { s: React.RefObject<S>
             <planeGeometry args={[1.5, 1.5 * (510 / 2160)]} />
             <meshBasicMaterial map={logoW} transparent opacity={0.9} toneMapped={false} />
           </mesh>
+          {/* moulded corner bumpers and side ribs, as on the classic case */}
+          {[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([x, z]) => (
+            <RoundedBox key={`${x}${z}`} args={[0.42, 0.08, 0.36]} radius={0.04} position={[x * (W / 2 - 0.2), LID + 0.012, z * (D / 2 - 0.17)]} material={shell} />
+          ))}
+          {[-1, 1].flatMap((x) => [0, 1].map((j) => (
+            <RoundedBox key={`r${x}${j}`} args={[0.05, 0.04, 0.62]} radius={0.018} position={[x * (W / 2 - 0.2 - j * 0.1), LID + 0.01, 0]} material={shell} />
+          )))}
+          <mesh position={[0.72, LID + 0.004, 0.66]} rotation={[-Math.PI / 2, 0, 0]}>
+            <planeGeometry args={[1.0, 0.175]} />
+            <meshStandardMaterial map={plate} metalness={0.85} roughness={0.32} />
+          </mesh>
           {/* top logo */}
-          <mesh position={[0, LID + 0.003, 0.05]} rotation={[-Math.PI / 2, 0, 0]}>
-            <planeGeometry args={[2.1, 2.1 * (510 / 2160)]} />
+          <mesh position={[0, LID + 0.003, -0.12]} rotation={[-Math.PI / 2, 0, 0]}>
+            <planeGeometry args={[1.95, 1.95 * (510 / 2160)]} />
             <meshStandardMaterial map={logoW} transparent roughness={0.4} metalness={0.2} />
           </mesh>
           <mesh position={[0, 0.012, D / 2 + 0.002]} material={seam}><boxGeometry args={[W - 0.2, 0.018, 0.01]} /></mesh>
@@ -288,7 +341,7 @@ function CaseModel({ s, onSwingDone, onTick, onLanded }: { s: React.RefObject<S>
       </group>
 
       {/* rewards rise out of the slot */}
-      {s.current!.seq.map((r, i) => <Card key={`${i}-${r.id}`} r={r} s={s} i={i} />)}
+      {seq.map((r, i) => <Card key={`${i}-${r.id}`} r={r} s={s} i={i} />)}
       <pointLight ref={glow} position={[0, FOAM + 0.8, SLOT_Z + 0.9]} distance={4} intensity={0} />
     </group>
   );
@@ -307,7 +360,7 @@ function Rig() {
 
 /* ------------------------------------------------------------------ stage: pointer charge + effects */
 
-export default function CaseStage3D({ onState, sound, onLater }: { onState: (n: number, phase: Phase, r: Reward) => void; sound: boolean; onLater?: () => void }) {
+export default function CaseStage3D({ onState, sound, onLater, locked = false, onLockedTouch }: { onState: (n: number, phase: Phase, r: Reward) => void; sound: boolean; onLater?: () => void; locked?: boolean; onLockedTouch?: () => void }) {
   const wrap = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const fx = useRef<HTMLCanvasElement>(null);
@@ -317,13 +370,26 @@ export default function CaseStage3D({ onState, sound, onLater }: { onState: (n: 
   on.current = sound;
   const init = () => { const r = pickReward(); const seq = revealSequence(r); return { r, seq }; };
   const [{ r: result, seq }, setRun] = useState(init);
-  const s = useRef<S>({ charge: 0, n: 0, impulse: 0, kick: 0, angle: 0, swingAt: null, revealAt: null, skip: false, seq, times: revealTimings(seq.length), k: 0, landed: false, landAt: 0 });
+  const s = useRef<S>({ charge: 0, n: 0, impulse: 0, kick: 0, angle: 0, swingAt: null, revealAt: null, skip: false, seq, times: revealTimings(seq.length), k: 0, landed: false, landAt: 0, locked, unlockAt: null });
   const [n, setN] = useState(0);
   const [phase, setPhase] = useState<Phase>("closed");
   const [ready, setReady] = useState(false);
   const clock = useRef<() => number>(() => performance.now());
 
   useEffect(() => { onState(n, phase, result); }, [n, phase, result, onState]);
+  // unlock: the prize was just drawn on the server, so pick the sequence again (it now ends on that prize)
+  const lockedRef = useRef(locked);
+  const touchLocked = useRef(onLockedTouch); touchLocked.current = onLockedTouch;
+  useEffect(() => {
+    s.current.locked = locked;
+    if (lockedRef.current && !locked) {
+      const { r, seq } = init();
+      Object.assign(s.current, { seq, times: revealTimings(seq.length), unlockAt: clock.current() });
+      setRun({ r, seq });
+      tone(660, 990, 0.25, 0, 0.05); navigator.vibrate?.(20);
+    }
+    lockedRef.current = locked;
+  }, [locked, tone]);
   // dev-only hook for the QA scripts (reads which card is showing); stripped from production builds
   useEffect(() => { if (process.env.NODE_ENV !== "production") (window as unknown as { __case3d?: S }).__case3d = s.current; });
 
@@ -379,6 +445,7 @@ export default function CaseStage3D({ onState, sound, onLater }: { onState: (n: 
 
     const down = (e: PointerEvent) => {
       if (s.current.n === 3 || id !== null || e.button !== 0) return;
+      if (s.current.locked) { touchLocked.current?.(); return; }
       box = Wr.getBoundingClientRect(); id = e.pointerId; St.setPointerCapture(id); last = point(e, true);
     };
     const move = (e: PointerEvent) => {
@@ -413,7 +480,7 @@ export default function CaseStage3D({ onState, sound, onLater }: { onState: (n: 
   };
   const replay = () => {
     const { r, seq } = init();
-    Object.assign(s.current, { charge: 0, n: 0, impulse: 0, kick: 0, angle: 0, swingAt: null, revealAt: null, skip: false, seq, times: revealTimings(seq.length), k: 0, landed: false, landAt: 0 });
+    Object.assign(s.current, { charge: 0, n: 0, impulse: 0, kick: 0, angle: 0, swingAt: null, revealAt: null, skip: false, seq, times: revealTimings(seq.length), k: 0, landed: false, landAt: 0, locked: false, unlockAt: null });
     fill.current!.style.transform = "scaleX(0)";
     setN(0); setPhase("closed"); setRun({ r, seq });
   };
@@ -433,19 +500,19 @@ export default function CaseStage3D({ onState, sound, onLater }: { onState: (n: 
             <Lightformer form="rect" intensity={1.2} position={[5, 2, -1]} scale={[3, 6, 1]} rotation-y={-Math.PI / 2} />
             <Lightformer form="circle" intensity={2} color="#45ffe6" position={[0, -1, 4]} scale={2} />
           </Environment>
-          <CaseModel key={seq.map((x) => x.id).join() + result.id} s={s} onSwingDone={onSwingDone} onTick={onTick} onLanded={onLanded} />
+          <CaseModel s={s} seq={seq} onSwingDone={onSwingDone} onTick={onTick} onLanded={onLanded} />
           <ContactShadows position={[0, -0.001, 0]} opacity={0.45} scale={8} blur={2.4} far={3} color="#003834" />
         </Canvas>
         {!ready && <div className="absolute inset-0 grid place-items-center text-[13px] font-semibold" style={{ color: T.muted }}>Loading the case…</div>}
-        {!done && <div className="lc-hint"><Icon d="M7 14V7a1.5 1.5 0 0 1 3 0v6-2q2-2 3 0q2-1 3 1q3-1 3 2v4l-2 4H9l-6-7q0-3 4-1M3 5Q10 0 19 4" size={18} />{C.copy.hint[n]}</div>}
+        {!done && <div className="lc-hint">{locked ? <><Icon d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z" size={17} />Locked</> : <><Icon d="M7 14V7a1.5 1.5 0 0 1 3 0v6-2q2-2 3 0q2-1 3 1q3-1 3 2v4l-2 4H9l-6-7q0-3 4-1M3 5Q10 0 19 4" size={18} />{C.copy.hint[n]}</>}</div>}
       </div>
       <canvas ref={fx} className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden />
-      <div ref={meter} className={`mx-auto mt-3 w-[220px] ${done ? "invisible" : ""}`} role="progressbar" aria-label="Case charge" aria-valuemin={0} aria-valuemax={100} aria-valuenow={0}>
+      <div ref={meter} className={`mx-auto mt-3 w-[220px] ${done || locked ? "invisible" : ""}`} role="progressbar" aria-label="Case charge" aria-valuemin={0} aria-valuemax={100} aria-valuenow={0}>
         <span className="block h-1.5 overflow-hidden rounded-full" style={{ background: "rgba(9,60,59,.11)" }}>
           <span ref={fill} className="block h-full w-full origin-left rounded-full" style={{ background: "linear-gradient(90deg,#076664,#00b4a6)", transform: "scaleX(0)" }} />
         </span>
       </div>
-      <div className="mt-4 flex flex-wrap items-center justify-center gap-x-2">
+      <div className={`mt-4 flex flex-wrap items-center justify-center gap-x-2 ${locked ? "hidden" : ""}`}>
         {!done && n === 0 && onLater && <button onClick={onLater} className="h-11 px-3 text-[14px] font-semibold underline underline-offset-4" style={{ color: T.muted }}>Maybe later</button>}
         {phase === "cycling" ? <p className="h-12 text-[14px] font-semibold leading-[48px]" style={{ color: T.muted }} aria-hidden>Revealing…</p>
           : phase === "landed" ? <button onClick={replay} className="h-12 rounded-full px-7 text-[15px] font-bold text-white" style={{ background: T.ink }}>{LIVE_CASE ? "Watch again" : "Replay case"}</button>

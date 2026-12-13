@@ -19,7 +19,7 @@ const CHROMA = "M0 86 L40 86 Q52 85 58 80 Q62 76 66 84 L96 86 Q108 86 112 70 Q11
 export function ScanVisual({ id, run }: { id: string; run: number }) {
   const r = REPORTS.find((x) => x.id === id)!;
   return (
-    <div key={`${id}-${run}`} className="scan relative mx-auto aspect-[1.18/1] w-full max-w-[620px]" data-run={run > 0 || undefined}>
+    <div key={`${id}-${run}`} className="scan relative mx-auto aspect-[1.18/1] w-full max-w-[540px]" data-run={run > 0 || undefined}>
       {/* vial + scanner */}
       <div className="absolute left-[4%] top-[8%] h-[84%] w-[36%]">
         <div className="scan-frame absolute inset-[-2%_-6%]">
@@ -73,7 +73,7 @@ export function CertificateScan({ heading = true, id: forced, onPick }: { headin
   const pick = (v: string) => { setOwn(v); onPick?.(v); setRun((n) => n + 1); };
   const r = REPORTS.find((x) => x.id === id)!;
   return (
-    <section id="certificates" className="mx-auto mt-20 max-w-[1320px] scroll-mt-24 px-4 sm:mt-28" aria-labelledby={heading ? "v3-coa" : undefined} aria-label={heading ? undefined : "Certificate scan"}>
+    <section id="certificates" className="mx-auto mt-16 max-w-[1320px] scroll-mt-24 px-4 sm:mt-24" aria-labelledby={heading ? "v3-coa" : undefined} aria-label={heading ? undefined : "Certificate scan"}>
       <div className="grid items-center gap-8 lg:grid-cols-[0.85fr_1.15fr] lg:gap-14">
         <div>
           {heading && <h2 id="v3-coa" className={h2} style={{ color: T.ink }}>The certificate behind your vial</h2>}
@@ -88,7 +88,7 @@ export function CertificateScan({ heading = true, id: forced, onPick }: { headin
           </div>
           <p className="mt-4 text-[12.5px]" style={{ color: T.muted }}>The certificate shown is a sample layout. {r.pdf ? "" : "This lot's PDF is pending publication."}</p>
         </div>
-        <div ref={box} className="relative overflow-hidden rounded-[30px] px-3 py-6 sm:px-8 sm:py-10" style={{ background: "radial-gradient(70% 70% at 30% 60%, #CFEDE7 0%, transparent 70%), linear-gradient(180deg,#F4FBFA 0%,#E2F2EF 100%)", boxShadow: "inset 0 0 0 1px rgba(11,42,44,.05)" }}>
+        <div ref={box} className="relative overflow-hidden rounded-[30px] px-3 py-4 sm:px-7 sm:py-7" style={{ background: "radial-gradient(70% 70% at 30% 60%, #CFEDE7 0%, transparent 70%), linear-gradient(180deg,#F4FBFA 0%,#E2F2EF 100%)", boxShadow: "inset 0 0 0 1px rgba(11,42,44,.05)" }}>
           <Particles />
           <button onClick={() => setRun((n) => n + 1)} aria-label={`Replay the scan of ${r.compound}`} className="relative block w-full cursor-pointer">
             {seen ? <ScanVisual id={id} run={run} /> : <div className="aspect-[1.18/1]" />}

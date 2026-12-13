@@ -11,6 +11,7 @@ export type WCItem = {
   quantity: number;
   name: string;
   variation: { attribute: string; value: string }[];
+  item_data?: { name?: string; key?: string; value: string }[];
   prices: { price: string; regular_price: string; currency_minor_unit: number };
   totals: { line_subtotal: string; line_total: string; currency_minor_unit: number };
 };
@@ -51,7 +52,7 @@ function plain(s?: string) {
 
 export const wc = {
   cart: () => call("/cart"),
-  add: (id: number, quantity = 1) => call("/cart/add-item", { id, quantity }),
+  add: (id: number, quantity = 1, extra: Record<string, string> = {}) => call("/cart/add-item", { id, quantity, ...extra }),
   update: (key: string, quantity: number) => call("/cart/update-item", { key, quantity }),
   remove: (key: string) => call("/cart/remove-item", { key }),
 };

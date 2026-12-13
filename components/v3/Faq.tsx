@@ -4,7 +4,8 @@
 // a compact homepage section, and the full /faq page with search and category filters.
 
 import { AnimatePresence, motion } from "motion/react";
-import { useDeferredValue, useEffect, useId, useMemo, useState } from "react";
+import { useDeferredValue, useEffect, useId, useRef, useState } from "react";
+import { Contours } from "./Footer";
 import { BRAND, FAQ, FAQ_CATS, LINKS, faqSlug } from "./config";
 import { useSafeReduce } from "./useSafeReduce";
 import { I, Icon, T, VialImg, h2 } from "./ui";
@@ -120,26 +121,70 @@ export function ContactBlock() {
   );
 }
 
-/** Homepage section: category chips, five questions at a time, a link to the full page. */
-export function FaqSection() {
-  const [cat, setCat] = useState<CatId>("all");
-  const items = useMemo(() => (cat === "all" ? FAQ.map((_, i) => i) : [...FAQ_CATS.find((c) => c.id === cat)!.qs]), [cat]);
+/** Support card: deep teal with slow flowing contour lines and a clickable address. */
+export function SupportCard() {
   return (
-    <section id="faq" className="mx-auto mt-20 max-w-[1320px] scroll-mt-24 px-4 sm:mt-28" aria-labelledby="v3-faq">
-      <div className="grid gap-8 lg:grid-cols-[0.8fr_1.2fr] lg:gap-14 [&>*]:min-w-0">
-        <div className="lg:sticky lg:top-28 lg:self-start">
-          <h2 id="v3-faq" className={h2} style={{ color: T.ink }}>Questions, <span style={{ color: T.teal }}>answered.</span></h2>
-          <p className="mt-3 max-w-[380px] text-[15.5px] leading-relaxed" style={{ color: T.muted }}>Testing, shipping, offers, ordering and returns.</p>
-          <div className="mt-6 hidden lg:block"><Visual /></div>
-          <div className="mt-6 hidden lg:block"><ContactBlock /></div>
-        </div>
-        <div>
-          <Chips cat={cat} setCat={setCat} />
-          <div className="mt-4"><FaqList key={cat} items={items.slice(0, cat === "all" ? 6 : undefined)} /></div>
-          <a href={LINKS.faq} className="mt-5 inline-flex h-12 items-center gap-2 rounded-full bg-white px-6 text-[14.5px] font-bold shadow-sm" style={{ color: T.ink }}>See all questions <Icon d={I.arrow} size={15} /></a>
-          <div className="mt-6 lg:hidden"><ContactBlock /></div>
+    <a href={`mailto:${BRAND.email}`} className="group relative block overflow-hidden rounded-[28px] px-6 py-7 text-white transition-transform duration-200 hover:-translate-y-0.5 active:scale-[.985] sm:px-8"
+      style={{ background: "radial-gradient(90% 120% at 100% 100%, rgba(70,220,196,.35) 0%, transparent 55%), linear-gradient(135deg,#0B4B49 0%,#07393A 60%,#062F30 100%)", boxShadow: "0 24px 50px -28px rgba(6,47,48,.7), inset 0 1px 0 rgba(255,255,255,.12)" }}>
+      <Contours className="-bottom-6 right-[-12%] h-[200px] w-[70%] opacity-90" count={10} />
+      <p className="relative text-[clamp(24px,6.5vw,32px)] font-extrabold tracking-[-0.035em]">Still have questions?</p>
+      <p className="relative mt-3 inline-flex items-center gap-3 text-[clamp(17px,4.6vw,21px)] font-semibold text-[#8FF0DD]">
+        <Icon d={I.mail} size={22} className="text-white" />{BRAND.email}
+        <span className="transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"><Icon d="M7 17 17 7M8 7h9v9" size={18} /></span>
+      </p>
+    </a>
+  );
+}
+
+/** Homepage section: six questions in one frosted panel, then the support card. */
+export function FaqSection() {
+  const items = FAQ.slice(0, 6).map((_, i) => i);
+  const [open, setOpen] = useState<number | null>(0);
+  const uid = useId();
+  const ref = useRef<HTMLElement>(null);
+  const [seen, setSeen] = useState(false);
+  useEffect(() => {
+    const el = ref.current; if (!el) return;
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setSeen(true); io.disconnect(); } }, { threshold: 0.15 });
+    io.observe(el); return () => io.disconnect();
+  }, []);
+  return (
+    <section ref={ref} id="faq" className={`v3-faqh relative mx-auto mt-20 max-w-[860px] scroll-mt-24 px-4 sm:mt-28 ${seen ? "is-in" : ""}`} aria-labelledby="v3-faq">
+      <div aria-hidden className="pointer-events-none absolute -right-10 -top-16 size-[320px] rounded-full opacity-70 blur-3xl" style={{ background: "radial-gradient(circle,#BFF0E8 0%,transparent 70%)" }} />
+      <h2 id="v3-faq" className={`${h2} relative v3-rv`} style={{ color: T.ink }}>Questions, <span style={{ color: T.teal }}>answered.</span></h2>
+      <div className="v3-rv relative mt-7 rounded-[30px] p-2.5 sm:p-3" style={{ ["--i" as string]: 1, background: "rgba(255,255,255,.62)", boxShadow: "0 30px 60px -40px rgba(11,42,44,.45), inset 0 1px 0 rgba(255,255,255,.95), inset 0 0 0 1px rgba(255,255,255,.7)", backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)" }}>
+        <ul>
+          {items.map((i, k) => {
+            const [q, a] = FAQ[i], on = open === i;
+            return (
+              <li key={i} className="v3-rv" style={{ ["--i" as string]: k + 2 }}>
+                <div className={`rounded-[22px] transition-colors duration-300 ${on ? "bg-[#E3F5F1]" : ""}`}>
+                <h3>
+                  <button onClick={() => setOpen(on ? null : i)} aria-expanded={on} aria-controls={`${uid}-a${i}`} id={`${uid}-q${i}`}
+                    className={`flex min-h-[68px] w-full items-center gap-4 px-4 text-left sm:px-6 ${!on && k < items.length - 1 && open !== items[k + 1] ? "" : ""}`}>
+                    <span className="flex-1 text-[16.5px] font-bold leading-snug tracking-[-0.015em] sm:text-[18px]" style={{ color: T.ink }}>{q}</span>
+                    <span className="relative size-5 shrink-0" style={{ color: T.teal }} aria-hidden>
+                      <span className="absolute left-0 top-1/2 h-[2px] w-5 -translate-y-1/2 rounded bg-current" />
+                      <span className="absolute left-1/2 top-0 h-5 w-[2px] -translate-x-1/2 rounded bg-current transition-transform duration-300 ease-[cubic-bezier(.22,1,.36,1)]" style={{ transform: on ? "scaleY(0)" : "scaleY(1)" }} />
+                    </span>
+                  </button>
+                </h3>
+                <div id={`${uid}-a${i}`} role="region" aria-labelledby={`${uid}-q${i}`} className="grid transition-[grid-template-rows] duration-300 ease-[cubic-bezier(.22,1,.36,1)] motion-reduce:transition-none" style={{ gridTemplateRows: on ? "1fr" : "0fr" }}>
+                  <div className="overflow-hidden" inert={!on || undefined}>
+                    <p className={`px-4 pb-5 text-[15.5px] leading-relaxed transition-opacity duration-300 sm:px-6 ${on ? "opacity-100" : "opacity-0"}`} style={{ color: "#3D5759" }}>{a}</p>
+                  </div>
+                </div>
+                </div>
+                {k < items.length - 1 && <div aria-hidden className={`mx-4 h-px transition-opacity duration-300 sm:mx-6 ${on || open === items[k + 1] ? "opacity-0" : ""}`} style={{ background: "rgba(11,42,44,.1)" }} />}
+              </li>
+            );
+          })}
+        </ul>
+        <div className="flex justify-center pb-3 pt-4">
+          <a href={LINKS.faq} className="group inline-flex h-14 items-center gap-2.5 rounded-full px-8 text-[16px] font-bold transition-[transform,background] duration-200 hover:-translate-y-0.5 active:scale-[.98]" style={{ background: "#DDF3EF", color: T.deep }}>View all FAQs <span className="transition-transform duration-200 group-hover:translate-x-1"><Icon d={I.arrow} size={17} /></span></a>
         </div>
       </div>
+      <div className="v3-rv mt-8" style={{ ["--i" as string]: 9 }}><SupportCard /></div>
     </section>
   );
 }
@@ -174,7 +219,7 @@ export function FaqPage() {
               <div className="rounded-[22px] bg-white p-6 text-[15px]" style={{ color: T.muted }}>No questions match &ldquo;{q}&rdquo;. Try another word, or email <a className="font-semibold underline" style={{ color: T.teal }} href={`mailto:${BRAND.email}`}>{BRAND.email}</a>.</div>
             )}
           </div>
-          <div className="mt-8"><ContactBlock /></div>
+          <div className="mt-8"><SupportCard /></div>
         </div>
       </div>
     </section>

@@ -8,6 +8,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { LINKS, byCompound, money } from "./config";
 import { WP, productHref } from "./site";
+import { lockScroll } from "./scrollLock";
 import { useSafeReduce } from "./useSafeReduce";
 import { I, Icon, Logo, T, VialImg } from "./ui";
 
@@ -36,9 +37,8 @@ export function MobileMenu({ open, onClose }: { open: boolean; onClose: () => vo
       else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
     };
     document.addEventListener("keydown", onKey);
-    const html = document.documentElement, prev = html.style.overflow;
-    html.style.overflow = "hidden";
-    return () => { clearTimeout(t); document.removeEventListener("keydown", onKey); html.style.overflow = prev; back?.focus?.(); };
+    const unlock = lockScroll();
+    return () => { clearTimeout(t); document.removeEventListener("keydown", onKey); unlock(); back?.focus?.({ preventScroll: true }); };
   }, [open, onClose]);
 
   useEffect(() => { if (!open) setShop(false); }, [open]);
@@ -95,26 +95,27 @@ export function MobileMenu({ open, onClose }: { open: boolean; onClose: () => vo
   return (
     <AnimatePresence>
       {open && (
-        <div className="fixed inset-0 z-[90] lg:hidden">
-          <motion.div className="absolute inset-0" style={{ background: "rgba(10,40,42,.28)" }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: reduce ? 0 : 0.2 }} onClick={onClose} />
+        <div className="fixed inset-0 z-[90] overscroll-none lg:hidden">
+          <motion.div className="absolute inset-0 touch-none" style={{ background: "rgba(10,40,42,.28)" }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: reduce ? 0 : 0.2 }} onClick={onClose} />
           <motion.div
             ref={panel}
             role="dialog"
             aria-modal="true"
             aria-label="Menu"
-            className="absolute inset-y-0 right-0 flex w-full flex-col overflow-y-auto overscroll-contain px-3 pb-[max(16px,env(safe-area-inset-bottom))] pt-[max(12px,env(safe-area-inset-top))] backdrop-blur-2xl sm:max-w-[420px] sm:rounded-l-[32px]"
+            className="absolute inset-y-0 right-0 flex w-full flex-col overflow-hidden backdrop-blur-2xl sm:max-w-[420px] sm:rounded-l-[32px]"
             style={{ background: "linear-gradient(180deg, rgba(238,250,248,.92) 0%, rgba(214,240,236,.9) 100%)", boxShadow: "0 30px 80px -20px rgba(11,42,44,.45)" }}
             initial={reduce ? { opacity: 0 } : { x: "100%" }}
             animate={reduce ? { opacity: 1 } : { x: 0 }}
             exit={reduce ? { opacity: 0 } : { x: "100%" }}
             transition={{ duration: reduce ? 0 : 0.34, ease: [0.16, 1, 0.3, 1] }}
           >
-            <div className="flex items-center justify-between py-2 pl-3">
+            {/* header stays put; only the list below scrolls, and only vertically */}
+            <div className="flex shrink-0 items-center justify-between px-3 pb-2 pl-6 pt-[max(14px,env(safe-area-inset-top))]">
               <Logo className="h-[22px] w-auto" />
               <button data-autofocus onClick={onClose} aria-label="Close menu" className="grid size-11 place-items-center rounded-full bg-white/80 shadow-sm" style={{ color: T.ink }}><Icon d={I.x} size={18} /></button>
             </div>
-
-            <div className="mt-3 grid gap-3">
+            <div className="flex min-h-0 flex-1 touch-pan-y flex-col overflow-y-auto overflow-x-hidden overscroll-contain px-3 pb-[max(16px,env(safe-area-inset-bottom))] [-webkit-overflow-scrolling:touch]">
+            <div className="mt-1 grid gap-3">
               {group("Shop", <>
                 <button onClick={() => setShop((v) => !v)} aria-expanded={shop} aria-controls="v3-menu-shop" className="flex min-h-14 w-full items-center gap-3.5 rounded-2xl px-2.5 py-2 text-left active:bg-white/70">
                   <span className="grid size-10 shrink-0 place-items-center rounded-[14px] text-white" style={{ background: T.ink }}><Icon d={I.bag} size={18} /></span>
@@ -130,10 +131,10 @@ export function MobileMenu({ open, onClose }: { open: boolean; onClose: () => vo
                   </div>
                 </div>
                 {/* product visual strip */}
-                    <ul className="-mx-1.5 mt-2 flex gap-2 overflow-x-auto px-3 pb-2 [scrollbar-width:none]" aria-label="Popular compounds">
+                    <ul className="mt-2 grid grid-cols-3 gap-2 px-1.5 pb-2" aria-label="Popular compounds">
                       {STRIP.map((id) => { const c = byCompound(id); return (
-                        <li key={id} className="shrink-0">
-                          <a href={productHref(id)} onClick={onClose} className="flex w-[92px] flex-col items-center rounded-2xl bg-white/70 px-2 pb-2 pt-3 text-center ring-1 ring-white">
+                        <li key={id} className="min-w-0">
+                          <a href={productHref(id)} onClick={onClose} className="flex w-full flex-col items-center rounded-2xl bg-white/70 px-2 pb-2 pt-3 text-center ring-1 ring-white">
                             <VialImg src={c.variants[0].image} alt="" sizes="60px" className="h-[86px] w-auto drop-shadow-[0_8px_8px_rgba(11,42,44,.2)]" />
                             <span className="mt-1.5 line-clamp-1 text-[12px] font-bold" style={{ color: T.ink }}>{c.name}</span>
                             <span className="text-[11.5px]" style={{ color: T.muted }}>{money(c.variants[0].price)}</span>
@@ -148,6 +149,7 @@ export function MobileMenu({ open, onClose }: { open: boolean; onClose: () => vo
             </div>
 
             <motion.p {...enter()} className="mt-auto px-3 pt-6 text-[12px] leading-relaxed" style={{ color: T.muted }}>For laboratory research use only. Not for human or veterinary use. 21+.</motion.p>
+            </div>
           </motion.div>
         </div>
       )}

@@ -61,7 +61,7 @@ export function Particles({ global = false }: { global?: boolean }) {
 
   if (!dots) return null;
   return (
-    <div ref={box} aria-hidden className={`v3-particles pointer-events-none inset-0 overflow-hidden ${global ? "fixed z-[35]" : "absolute"}`} data-run={run ? "1" : "0"}>
+    <div ref={box} aria-hidden className={`v3-particles pointer-events-none inset-0 overflow-hidden ${global ? "fixed z-0" : "absolute"}`} data-run={run ? "1" : "0"}>
       {dots.map((d, i) => (
         <span
           key={i}
