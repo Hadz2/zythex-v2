@@ -37,9 +37,9 @@ export const LAUNCH_CASE: CaseTheme = {
   copy: {
     title: ["Unlock your", "Launch Case."],
     hint: ["Swipe to open", "Keep swiping", "Almost open", "Opening…"],
-    desc: "Swipe back and forth without lifting your finger to open the case.",
+    desc: "Swipe back and forth to unlock.",
     doneTag: "Case unlocked",
-    doneDesc: "Demo only: nothing has been issued.",
+    doneDesc: "Preview only: nothing has been issued.",
   },
   feel: { travel: 1.5, travelCap: 1125, latches: [0.32, 0.68], swingMs: 700, riseMs: 500, bobS: 3 },
 };

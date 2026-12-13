@@ -5,12 +5,12 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { BRAND, CATALOG, FAQ, LINKS, PLANS, SALE, SHIPPING, VOLUME, faqSlug, money } from "./config";
 import { Card } from "./Final";
-import { RewardFace } from "./LaunchCase";
+import { CardArt } from "./LaunchCase";
 import { MixMatch } from "./MixMatch";
 import { openLaunchCase } from "./MobileMenu";
 import { DemoNote, PageHeader } from "./PageHeader";
 import { Pouch } from "./Pouch";
-import { CAMPAIGN, RARITY_LABEL, REWARDS } from "./reward.config";
+import { REWARDS, oddsPct } from "./reward.config";
 import { I, Icon, T, VialImg, h2 } from "./ui";
 
 const wrap = "mx-auto max-w-[1320px] px-4";
@@ -92,26 +92,26 @@ export function MembershipPage() {
 export function LaunchCasePage() {
   return (
     <>
-      <PageHeader icon={I.case} eyebrow="Preview" title="The Zythex Launch Case" sub="Swipe to unlock the case and reveal one of five rewards. This is a design preview: nothing is issued." vials={["ghk-cu", "zythex-h2o", "bpc-157", "zl-r3"]}>
+      <PageHeader icon={I.case} eyebrow="Preview" title="The Zythex Launch Case" sub="Swipe to unlock the case and reveal one of nine rewards. This is a design preview: nothing is issued." vials={["ghk-cu", "zythex-h2o", "bpc-157", "zl-r3"]}>
         <button onClick={openLaunchCase} className="zb inline-flex h-14 items-center gap-3 rounded-full pl-6 pr-2 text-[15px] font-bold">
           Open the Launch Case<span className="grid size-10 place-items-center rounded-full" style={{ background: T.aqua, color: T.ink }}><Icon d={I.case} size={17} /></span>
         </button>
       </PageHeader>
       <section className={`${wrap} mt-14`} aria-labelledby="v3-pool">
         <h2 id="v3-pool" className={h2} style={{ color: T.ink }}>The reward pool</h2>
-        <p className="mt-3 max-w-[560px] text-[15.5px]" style={{ color: T.muted }}>Each reward has a rarity and its own finish. Gold is reserved for the legendary voucher.</p>
-        <ul className="mt-7 grid grid-cols-1 gap-4 min-[480px]:grid-cols-2 lg:grid-cols-5">
+        <p className="mt-3 max-w-[560px] text-[15.5px]" style={{ color: T.muted }}>Nine cards, from Common to Mythic. The odds below are the ones every opening uses.</p>
+        <ul className="mt-7 grid grid-cols-1 gap-4 min-[480px]:grid-cols-2 lg:grid-cols-3">
           {REWARDS.map((r) => (
             <li key={r.id} className="rounded-[24px] bg-white p-3" style={ring}>
-              <div className="relative aspect-[1.58/1]"><RewardFace r={r} /></div>
-              <p className="mt-3 px-1 text-[15px] font-bold" style={{ color: T.ink }}>{r.title}</p>
-              <p className="px-1 text-[13px]" style={{ color: T.muted }}>{RARITY_LABEL[r.rarity]} · {CAMPAIGN.oddsPending ? "Odds pending" : ""}</p>
+              <CardArt r={r} alt={`${r.reward}, ${r.rarity}`} />
+              <p className="mt-3 px-1 text-[15px] font-bold" style={{ color: T.ink }}>{r.reward}</p>
+              <p className="px-1 text-[13px]" style={{ color: T.muted }}>{r.rarity} · {oddsPct(r)}</p>
             </li>
           ))}
         </ul>
         <div className="mt-8 grid gap-4 md:grid-cols-3">
           <Tile icon={I.shield} title="Decided first">The reward is chosen before the reveal starts. The animation only shows it; nothing you do changes it.</Tile>
-          <Tile icon={I.help} title="Odds published">Final odds and rules will be published here before any live campaign. They are pending review.</Tile>
+          <Tile icon={I.help} title="Odds published">Each opening draws one number from 0 to 99,999; the weights above decide the card. The same table runs the live draw.</Tile>
           <Tile icon={I.x} title="Nothing issued">This preview does not issue, store or redeem rewards. There is no purchase, prize or credit attached.</Tile>
         </div>
       </section>

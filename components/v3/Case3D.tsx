@@ -3,21 +3,28 @@
 // Launch Case in real 3D (Three.js via React Three Fiber). Loaded lazily, only when the dialog opens.
 // Independent parts: base shell, rim, foam insert with the glowing slot, lid on a rear hinge (with
 // lining and top logo), two latches, handle and hinge knuckles. The reward cards are 3D planes that
-// rise out of the slot.
+// rise out of the slot, textured with the final card artwork (1200 × 720 WebP, 5:3).
 //
 // Interaction is the approved one: one continuous back-and-forth swipe charges the case (distance
 // along the pointer path, jitter under 2 px ignored, lifting keeps progress, pointerup never counts).
-// The case trembles under the finger; latches pop at 32% and 68%; at 100% the lid swings to 99° and
-// settles at 96° over 1.05 s; then the rewards cycle upward out of the slot, slowing to a result that
-// was picked before the reveal began. Demo only: nothing is issued.
+// Keyboard: arrow keys charge it the same way, Enter or Space opens it. The case trembles under the
+// finger; latches pop at 32% and 68%; at 100% the lid swings to 99° and settles at 96°; then the
+// rewards rise out of the slot one after another, slowing to the result that was fixed before the
+// reveal began (drawn by the server on the live site).
+//
+// Reveal performance: all nine card textures are decoded and uploaded to the GPU before the reveal;
+// the card shader is compiled during a hidden warm-up frame; motion is a pure function of elapsed time
+// (one continuous curve, subpixel, no rounding); nothing calls React state while cards move; and the
+// shadow passes, which re-rendered the whole scene every frame, are frozen once the lid is open
+// (nothing in the reveal casts a shadow, so the picture is the same).
 
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { ContactShadows, Environment, Lightformer, RoundedBox } from "@react-three/drei";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { LAUNCH_CASE as C } from "./case.config";
-import { LIVE_CASE, RARITY_LABEL, pickReward, revealSequence, revealTimings, type Reward } from "./reward.config";
-import { Icon, T } from "./ui";
+import { CAMPAIGN, REWARDS, cardImage, revealPos, revealSequence, type Reward } from "./reward.config";
+import { T } from "./ui";
 import { useTone } from "./LaunchCase";
 
 type Phase = "closed" | "cycling" | "landed";
@@ -26,9 +33,11 @@ type Phase = "closed" | "cycling" | "landed";
 type S = {
   charge: number; n: number; impulse: number; kick: number;
   angle: number; swingAt: number | null; revealAt: number | null; skip: boolean;
-  seq: Reward[]; times: number[]; k: number; landed: boolean; landAt: number;
+  seq: Reward[]; k: number; landed: boolean; landAt: number;
   /** locked until the email step is done (live build); the case idles and ignores swipes */
   locked: boolean; unlockAt: number | null;
+  /** all nine card textures are on the GPU */
+  texReady: boolean;
 };
 
 /* ------------------------------------------------------------------ dimensions (scene units) */
@@ -37,11 +46,14 @@ const W = 3.2, D = 2.1, BODY = 0.78, RIM = 0.16, WALL = 0.11, LID = 0.5;
 const TOP = BODY + RIM;          // top of the base rim = hinge height
 const FOAM = BODY + 0.02;        // foam surface
 const SLOT_Z = 0.18;
-const CARD_W = 1.86, CARD_H = 1.18;
+/** Cards keep the artwork's 5:3 ratio. */
+const CARD_W = 1.86, CARD_H = CARD_W * 0.6;
 
 const ease = (t: number) => (1 - Math.cos(Math.PI * t)) / 2;
-/** wait after the first card rises before the swaps start, and before the last card counts as landed */
+/** wait after the first card rises before the cycle starts, and before the last card counts as landed */
 const RISE_GAP = 420, LAND_GAP = 300;
+/** after landing, the winning card glides forward to face the camera, large enough to read */
+const PRESENT_MS = 760;
 
 /* ------------------------------------------------------------------ textures */
 
@@ -49,61 +61,27 @@ function fontFamily() {
   return getComputedStyle(document.documentElement).getPropertyValue("--font-jakarta").trim() || "system-ui";
 }
 
-function loadImg(src: string) {
-  return new Promise<HTMLImageElement | null>((res) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
-}
-
-const IMG_CACHE = new Map<string, Promise<HTMLImageElement | null>>();
-const img = (src: string) => { if (!IMG_CACHE.has(src)) IMG_CACHE.set(src, loadImg(src)); return IMG_CACHE.get(src)!; };
-
 function rr(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
   g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
 }
 
-/** Draws one reward card to a canvas (1024 × 650). Images are filled in when they load. */
-function useCardTexture(r: Reward) {
-  return useMemo(() => {
-    const c = document.createElement("canvas"); c.width = 1024; c.height = 650;
-    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
-    const draw = (logo: HTMLImageElement | null, prod: HTMLImageElement | null) => {
-      const g = c.getContext("2d")!, f = fontFamily();
-      g.clearRect(0, 0, 1024, 650); g.save(); rr(g, 0, 0, 1024, 650, 64); g.clip();
-      const grad = g.createLinearGradient(0, 0, 1024, 650);
-      r.tex.stops.forEach((s, i) => grad.addColorStop(i / Math.max(1, r.tex.stops.length - 1), s));
-      g.fillStyle = grad; g.fillRect(0, 0, 1024, 650);
-      if (r.rarity === "common") { g.globalAlpha = 0.08; g.fillStyle = "#fff"; for (let x = 0; x < 1024; x += 3) g.fillRect(x, 0, 1, 650); g.globalAlpha = 1; }
-      if (r.tex.holo) {
-        const h = g.createLinearGradient(0, 0, 1024, 650);
-        [["#8FF3E6", 0], ["#B9A8FF", 0.35], ["#FFC6E6", 0.6], ["#5FD7C9", 1]].forEach(([col, o]) => h.addColorStop(o as number, col as string));
-        g.globalAlpha = 0.45; g.fillStyle = h; g.fillRect(0, 0, 1024, 650); g.globalAlpha = 1;
-      }
-      const glow = g.createRadialGradient(840, 120, 10, 840, 120, 520);
-      glow.addColorStop(0, r.tex.gold ? "rgba(255,226,140,.5)" : "rgba(255,255,255,.5)"); glow.addColorStop(1, "rgba(255,255,255,0)");
-      g.fillStyle = glow; g.fillRect(0, 0, 1024, 650);
-      if (r.tex.gold) { g.strokeStyle = "rgba(232,184,74,.85)"; g.lineWidth = 12; rr(g, 30, 30, 964, 590, 42); g.stroke(); }
-      if (logo) g.drawImage(logo, 70, 62, 300, 300 * (510 / 2160));
-      // rarity pill
-      g.font = `700 34px ${f}, system-ui`; const label = RARITY_LABEL[r.rarity], tw = g.measureText(label).width;
-      g.strokeStyle = r.finish.soft; g.lineWidth = 3; rr(g, 954 - tw - 48, 56, tw + 48, 60, 30); g.stroke();
-      g.fillStyle = r.finish.ink; g.fillText(label, 954 - tw - 24, 98);
-      if (prod) { const h = r.rarity === "epic" ? 330 : 470, w = (prod.width / prod.height) * h; g.drawImage(prod, 960 - w, r.rarity === "epic" ? 260 : 210, w, h); }
-      // title + sub, wrapped to the left 62%
-      g.fillStyle = r.finish.ink;
-      const size = r.rarity === "legendary" && r.title.length <= 5 ? 260 : r.title.length > 16 ? 92 : r.title.length > 12 ? 108 : 150;
-      g.font = `800 ${size}px ${f}, system-ui`;
-      const words = r.title.split(" "), lines: string[] = []; let cur = "";
-      for (const w of words) { const t = cur ? `${cur} ${w}` : w; if (g.measureText(t).width > 620 && cur) { lines.push(cur); cur = w; } else cur = t; }
-      lines.push(cur);
-      const base = 560 - 58; let y = base - (lines.length - 1) * size * 0.92;
-      for (const l of lines) { g.fillText(l, 70, y); y += size * 0.92; }
-      g.fillStyle = r.finish.soft; g.font = `600 40px ${f}, system-ui`; g.fillText(r.sub, 72, 585);
-      g.restore();
-      tex.needsUpdate = true;
-    };
-    draw(null, null);
-    Promise.all([img(`/c5v/logo/zythex-${r.finish.logo}.svg`), r.image ? img(r.image) : Promise.resolve(null)]).then(([l, p]) => draw(l, p));
-    return tex;
-  }, [r]);
+/** One GPU texture per card artwork, shared by every render (module cache: reopening the case reuses them). */
+const CARD_TEX = new Map<string, Promise<THREE.Texture | null>>();
+function cardTexture(r: Reward, gl: THREE.WebGLRenderer) {
+  let p = CARD_TEX.get(r.src);
+  if (!p) {
+    p = cardImage(r.src).then((im) => {
+      if (!im) return null;
+      const t = new THREE.Texture(im);
+      t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = Math.min(8, gl.capabilities.getMaxAnisotropy());
+      t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true;
+      t.needsUpdate = true;
+      gl.initTexture(t); // upload now, not on the frame the card first shows
+      return t;
+    });
+    CARD_TEX.set(r.src, p);
+  }
+  return p;
 }
 
 /** Brushed-metal "Launch Edition" plate for the lid. */
@@ -168,55 +146,149 @@ function Latch({ x, idx, s }: { x: number; idx: number; s: React.RefObject<S> })
   );
 }
 
-function Card({ r, s, i }: { r: Reward; s: React.RefObject<S>; i: number }) {
-  const m = useRef<THREE.Mesh>(null);
-  const mat = useRef<THREE.MeshPhysicalMaterial>(null);
-  const tex = useCardTexture(r);
+/* ------------------------------------------------------------------ reward cards */
+
+// Subtle moving reflection on the waves at the right of the card, only after landing. It brightens
+// the artwork's own light lines (luminance-weighted), inside the card's alpha (rounded corners).
+const SHINE_VS = "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }";
+const SHINE_FS = `
+uniform sampler2D uMap; uniform float uTime; uniform float uOpacity; varying vec2 vUv;
+void main(){
+  vec4 c = texture2D(uMap, vUv);
+  float lum = dot(c.rgb, vec3(.299,.587,.114));
+  float mask = smoothstep(.50,.64,vUv.x) * smoothstep(.985,.93,vUv.x) * smoothstep(.05,.16,vUv.y) * smoothstep(.95,.84,vUv.y);
+  float s = vUv.x * .9 + vUv.y * .45;
+  float pos = mod(uTime * .3, 2.0) + .25;
+  float band = exp(-pow((s - pos) / .075, 2.0));
+  float a = band * mask * c.a * (.2 + .8 * lum * lum) * uOpacity * .42;
+  gl_FragColor = vec4(vec3(a), a);
+}`;
+
+const TMP_V = new THREE.Vector3(), TMP_DIR = new THREE.Vector3(), TMP_Q = new THREE.Quaternion();
+const BASE_Q = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.12, 0, 0));
+const LOOK = new THREE.Vector3(0, 1.25, 0);
+
+/**
+ * The two card planes. Card i of the sequence is always drawn by mesh i % 2, so a mesh never changes
+ * card mid-move. Position is p (in cards), a continuous function of the reveal clock; per frame the code
+ * only writes transforms, opacity and (on a change of card) which shared, pre-uploaded material to use.
+ */
+function Cards({ s, onTick, onLanded }: { s: React.RefObject<S>; onTick: (k: number) => void; onLanded: () => void }) {
+  const gl = useThree((st) => st.gl);
+  const meshes = [useRef<THREE.Mesh>(null), useRef<THREE.Mesh>(null)];
+  const shines = [useRef<THREE.Mesh>(null), useRef<THREE.Mesh>(null)];
+  const shown = useRef<[number, number]>([-2, -2]);
+  const last = useRef({ k: -2, landed: false });
+  const glow = useRef<THREE.PointLight>(null);
+  const colors = useMemo(() => new Map(REWARDS.map((r) => [r.id, new THREE.Color(r.glow)])), []);
+  // one material per reward, created once; maps are attached when the textures arrive
+  const mats = useMemo(() => new Map(REWARDS.map((r) => [r.id, new THREE.MeshBasicMaterial({ transparent: true, toneMapped: false, side: THREE.DoubleSide, opacity: 1 })])), []);
+  const shine = useMemo(() => new THREE.ShaderMaterial({ vertexShader: SHINE_VS, fragmentShader: SHINE_FS, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uMap: { value: null }, uTime: { value: 0 }, uOpacity: { value: 0 } }, polygonOffset: true, polygonOffsetFactor: -1 }), []);
+
+  useEffect(() => {
+    let live = true;
+    Promise.all(REWARDS.map((r) => cardTexture(r, gl))).then((list) => {
+      if (!live) return;
+      list.forEach((t, i) => { const m = mats.get(REWARDS[i].id)!; m.map = t; m.needsUpdate = true; });
+      shine.uniforms.uMap.value = list[0];
+      s.current!.texReady = true;
+    });
+    return () => { live = false; };
+  }, [gl, mats, shine, s]);
+
   useFrame((st) => {
-    const S = s.current!, mesh = m.current; if (!mesh || !mat.current) return;
-    const now = st.clock.elapsedTime * 1000;
-    if (S.revealAt === null) { mesh.visible = false; return; }
-    const k = S.k, rel = i - k;
-    // only the current card and the one leaving are drawn
-    if (rel > 0 || rel < -1) { mesh.visible = false; return; }
-    mesh.visible = true;
-    const swapDur = Math.min(420, Math.max(90, (S.times[Math.max(k, 0)] ?? 400) * 0.85));
-    const since = now - (S.revealAt + S.times.slice(0, k).reduce((a, b) => a + b, 0) + (k > 0 ? RISE_GAP : 0));
-    const t = Math.max(0, Math.min(1, since / (k === 0 ? C.feel.riseMs : swapDur)));
-    const up = FOAM + 0.8;
-    if (rel === 0) {
-      const e = 1 - Math.pow(1 - t, 3);
-      mesh.position.y = FOAM - CARD_H * 0.6 + (up - (FOAM - CARD_H * 0.6)) * e;
-      mat.current.opacity = 1;
-      let sc = 1;
-      if (S.landed) {
-        const lt = (now - S.landAt) / 1000;
-        sc = 1 + 0.07 * Math.exp(-lt * 3) * Math.sin(Math.min(lt, 1) * Math.PI);
-        // gentle float of the final reward
-        mesh.position.y = up + 0.05 + Math.sin(lt * (Math.PI * 2) / C.feel.bobS) * 0.05;
-        mesh.rotation.z = Math.sin(lt * (Math.PI * 2) / C.feel.bobS) * 0.025;
-      } else mesh.rotation.z = 0;
-      mesh.scale.setScalar(sc);
-    } else {
-      const e = t * t;
-      mesh.position.y = up + e * 0.7;
-      mat.current.opacity = 1 - e;
-      mesh.scale.setScalar(1);
+    const S = s.current!, now = st.clock.elapsedTime * 1000;
+    const B = meshes[1].current;
+    if (!meshes[0].current || !B) return;
+    const set = (j: number, i: number) => {
+      const m = meshes[j].current!;
+      if (shown.current[j] !== i) { shown.current[j] = i; m.material = mats.get(S.seq[i].id)!; }
+      return m;
+    };
+    if (S.revealAt === null || !S.texReady) {
+      // warm-up: card 0 is drawn tiny inside the closed base (hidden by the shell) so its shader and the
+      // shine shader compile before the reveal, not on its first frame
+      last.current = { k: -2, landed: false };
+      if (S.seq.length) { const m = set(0, 0); m.visible = true; m.position.set(0, BODY / 2, 0); m.quaternion.copy(BASE_Q); m.scale.setScalar(0.01); (m.material as THREE.MeshBasicMaterial).opacity = 1; }
+      B.visible = false;
+      shines[0].current!.visible = true; shines[1].current!.visible = false; shine.uniforms.uOpacity.value = 0;
+      if (glow.current) glow.current.intensity = 0;
+      return;
     }
+    const n = S.seq.length, t = now - S.revealAt;
+    // position along the sequence: first card rises (-1 → 0), holds, then one decelerating curve to n-1
+    let p: number;
+    if (t < C.feel.riseMs) { const e = Math.max(0, t) / C.feel.riseMs; p = -1 + (1 - Math.pow(1 - e, 3)); }
+    else if (t < C.feel.riseMs + RISE_GAP) p = 0;
+    else p = revealPos((t - C.feel.riseMs - RISE_GAP) / CAMPAIGN.cycleMs, n);
+    const base = Math.floor(p), f = p - base;
+    const up = FOAM + 0.8, below = FOAM - CARD_H * 0.62, rise = up - below;
+
+    // which card is showing (nearest the top position) → tick sound + slot light colour
+    const k = Math.max(0, base);
+    if (k !== last.current.k) { last.current.k = k; S.k = k; if (k > 0) onTick(k); if (glow.current) glow.current.color.copy(colors.get(S.seq[k].id)!); }
+    const doneAt = C.feel.riseMs + RISE_GAP + CAMPAIGN.cycleMs;
+    if (!last.current.landed && t >= doneAt + LAND_GAP) { last.current.landed = true; S.landed = true; S.landAt = now; onLanded(); }
+
+    // leaving card: index base, moving up and fading (f = 0 → at rest on top)
+    // rising card: index base + 1, coming up from inside the slot (rel = 1 - f)
+    for (const [i, rel] of [[base, -f], [base + 1, 1 - f]] as const) {
+      const j = ((i % 2) + 2) % 2, m = meshes[j].current!;
+      if (i < 0 || i >= n || rel >= 1 || rel <= -1) { m.visible = false; continue; }
+      set(j, i); m.visible = true;
+      const mat = m.material as THREE.MeshBasicMaterial;
+      if (rel >= 0) { m.position.set(0, up - rel * rise, SLOT_Z); mat.opacity = 1; }
+      else { const e = -rel; m.position.set(0, up + e * 1.2, SLOT_Z); mat.opacity = Math.pow(1 - e, 1.4); }
+      m.quaternion.copy(BASE_Q); m.scale.setScalar(1);
+      m.renderOrder = rel >= 0 ? 3 : 2;
+    }
+
+    // landed: the winning card glides forward to face the camera, then floats; the shine starts after
+    const win = meshes[(n - 1) % 2].current!, sh = shines[(n - 1) % 2].current!;
+    shines[n % 2].current!.visible = false;
+    if (S.landed) {
+      const lt = now - S.landAt, e = Math.min(1, lt / PRESENT_MS), g = e < 0.5 ? 4 * e * e * e : 1 - Math.pow(-2 * e + 2, 3) / 2;
+      const cam = st.camera as THREE.PerspectiveCamera, size = st.size;
+      const tanH = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2)), aspect = size.width / size.height;
+      const dist = Math.max(CARD_W / (0.8 * 2 * tanH * aspect), CARD_H / (0.6 * 2 * tanH));
+      TMP_DIR.copy(LOOK).sub(cam.position).normalize();
+      TMP_V.copy(cam.position).addScaledVector(TMP_DIR, dist);
+      // float in, amplitude eased from zero so the motion stays continuous
+      const amp = Math.min(1, Math.max(0, (lt - PRESENT_MS * 0.6) / 900));
+      const bob = Math.sin(((lt - PRESENT_MS * 0.6) / 1000) * (Math.PI * 2) / C.feel.bobS) * 0.025 * amp;
+      win.position.set(0 + (TMP_V.x - 0) * g, up + (TMP_V.y + bob - up) * g, SLOT_Z + (TMP_V.z - SLOT_Z) * g);
+      TMP_Q.copy(BASE_Q).slerp(cam.quaternion, g);
+      win.quaternion.copy(TMP_Q);
+      (win.material as THREE.MeshBasicMaterial).opacity = 1;
+      win.visible = true;
+      sh.visible = true;
+      shine.uniforms.uMap.value = (win.material as THREE.MeshBasicMaterial).map;
+      const st2 = Math.max(0, lt - PRESENT_MS) / 1000;
+      shine.uniforms.uTime.value = st2;
+      shine.uniforms.uOpacity.value = Math.min(1, st2 / 0.6);
+    } else { sh.visible = false; shine.uniforms.uOpacity.value = 0; }
+    if (glow.current) glow.current.intensity = S.landed ? 3 + 2 * Math.exp(-(now - S.landAt) / 500) : 2;
   });
+
   return (
-    <mesh ref={m} position={[0, FOAM - 1, SLOT_Z]} rotation={[-0.12, 0, 0]} visible={false} renderOrder={2}>
-      <planeGeometry args={[CARD_W, CARD_H]} />
-      <meshPhysicalMaterial ref={mat} map={tex} transparent roughness={0.35} metalness={r.rarity === "common" || r.rarity === "epic" ? 0.35 : 0.1} clearcoat={1} clearcoatRoughness={0.15} side={THREE.DoubleSide} />
-    </mesh>
+    <>
+      {[0, 1].map((j) => (
+        <mesh key={j} ref={meshes[j]} position={[0, FOAM - 1, SLOT_Z]} visible={false} renderOrder={2} frustumCulled={false}>
+          <planeGeometry args={[CARD_W, CARD_H]} />
+          <mesh ref={shines[j]} position={[0, 0, 0.003]} material={shine} visible={false} renderOrder={4} frustumCulled={false}>
+            <planeGeometry args={[CARD_W, CARD_H]} />
+          </mesh>
+        </mesh>
+      ))}
+      <pointLight ref={glow} position={[0, FOAM + 0.8, SLOT_Z + 0.9]} distance={4} intensity={0} />
+    </>
   );
 }
 
-function CaseModel({ s, seq, onSwingDone, onTick, onLanded }: { s: React.RefObject<S>; seq: Reward[]; onSwingDone: () => void; onTick: (k: number) => void; onLanded: () => void }) {
+function CaseModel({ s, onSwingDone, onTick, onLanded }: { s: React.RefObject<S>; onSwingDone: () => void; onTick: (k: number) => void; onLanded: () => void }) {
   const root = useRef<THREE.Group>(null);
   const lid = useRef<THREE.Group>(null);
   const slot = useRef<THREE.MeshStandardMaterial>(null);
-  const glow = useRef<THREE.PointLight>(null);
   const grain = useGrain(0.18), foamGrain = useGrain(0.5);
   const logoW = useLogoTexture("white");
   const plate = usePlateTexture();
@@ -226,7 +298,7 @@ function CaseModel({ s, seq, onSwingDone, onTick, onLanded }: { s: React.RefObje
   const foam = useMemo(() => new THREE.MeshStandardMaterial({ color: "#0a3a3a", roughness: 1, bumpMap: foamGrain, bumpScale: 2 }), [foamGrain]);
   const metal = useMemo(() => new THREE.MeshStandardMaterial({ color: "#d4dadb", metalness: 1, roughness: 0.3 }), []);
   const seam = useMemo(() => new THREE.MeshStandardMaterial({ color: "#45ffe6", emissive: "#45ffe6", emissiveIntensity: 1.6, toneMapped: false }), []);
-  const done = useRef({ swing: false, k: -1, landed: false });
+  const done = useRef({ swing: false });
 
   useFrame((st) => {
     const S = s.current!, now = st.clock.elapsedTime * 1000;
@@ -251,32 +323,18 @@ function CaseModel({ s, seq, onSwingDone, onTick, onLanded }: { s: React.RefObje
     if (S.swingAt !== null) {
       const t = S.skip ? 1 : Math.min(1, (now - S.swingAt) / C.feel.swingMs);
       S.angle = t < 0.82 ? 99 * ease(t / 0.82) : 99 - 3 * ease((t - 0.82) / 0.18);
-      if (t >= 1 && !done.current.swing) { done.current.swing = true; S.revealAt = now + 120; onSwingDone(); }
+      if (t >= 1 && !done.current.swing) { done.current.swing = true; onSwingDone(); }
+      // the reveal starts 120 ms after the lid settles, and never before every card texture is on the GPU
+      if (done.current.swing && S.revealAt === null && S.texReady) S.revealAt = now + 120;
     }
     if (lid.current) lid.current.rotation.x = -THREE.MathUtils.degToRad(S.angle);
-    // reveal clock: which card is showing
-    if (S.revealAt !== null && !S.landed) {
-      const el = now - S.revealAt - RISE_GAP;
-      let k = 0, acc = 0;
-      while (k < S.seq.length - 1 && el > acc + S.times[k]) { acc += S.times[k]; k++; }
-      if (el < 0) k = 0;
-      if (k !== done.current.k) { done.current.k = k; S.k = k; if (k > 0) onTick(k); }
-      if (k === S.seq.length - 1 && el > acc + LAND_GAP && !S.landed) { S.landed = true; S.landAt = now; onLanded(); }
-    }
-    if (S.revealAt === null) { done.current.k = -1; done.current.swing = S.swingAt !== null && done.current.swing; }
-    // slot glow brightens as the case charges and when the result lands
-    const cur = S.seq[S.k];
     // seam: dim while locked; on unlock a bright light runs across the front seam and both locks
     const u = S.unlockAt === null ? 1 : Math.min(1, (now - S.unlockAt) / 750);
     seam.emissiveIntensity = S.locked ? 0.35 + 0.15 * Math.sin(now * 0.003) : 0.6 + 1.0 * Math.min(1, u * 1.4) + (S.unlockAt !== null && u < 1 ? 1.2 * Math.sin(u * Math.PI) : 0);
     if (runner.current) { runner.current.visible = S.unlockAt !== null && u < 1; runner.current.position.x = -W / 2 + W * ease(u); }
     if (slot.current) slot.current.emissiveIntensity = 0.8 + S.charge * 1.6 + (S.revealAt !== null ? 1.2 : 0);
-    if (glow.current) {
-      glow.current.intensity = S.landed ? 3 + 2 * Math.exp(-(now - S.landAt) / 500) : S.revealAt !== null ? 2 : 0;
-      if (cur) glow.current.color.set(cur.finish.glow);
-    }
   });
-  useEffect(() => { if (s.current!.swingAt === null) done.current = { swing: false, k: -1, landed: false }; });
+  useEffect(() => { if (s.current!.swingAt === null) done.current = { swing: false }; });
 
   return (
     <group ref={root}>
@@ -341,26 +399,64 @@ function CaseModel({ s, seq, onSwingDone, onTick, onLanded }: { s: React.RefObje
       </group>
 
       {/* rewards rise out of the slot */}
-      {seq.map((r, i) => <Card key={`${i}-${r.id}`} r={r} s={s} i={i} />)}
-      <pointLight ref={glow} position={[0, FOAM + 0.8, SLOT_Z + 0.9]} distance={4} intensity={0} />
+      <Cards s={s} onTick={onTick} onLanded={onLanded} />
     </group>
   );
 }
 
-function Rig() {
+/** Camera: the original angle and distances. Only the vertical placement changes: while the case is
+ *  closed the view is offset (setViewOffset, no change of angle or perspective) so the case sits in the
+ *  middle of the stage; the offset eases back to the original framing as the lid opens. */
+function Rig({ s }: { s: React.RefObject<S> }) {
   const { camera, size } = useThree();
+  const shift = useRef(0), applied = useRef(-1);
   useEffect(() => {
     // pull back a little on narrow stages so the open lid stays in frame
+    const cam = camera as THREE.PerspectiveCamera;
     const narrow = size.width / size.height < 1.05;
-    camera.position.set(0, narrow ? 4.4 : 4.1, narrow ? 8.6 : 7.6);
-    camera.lookAt(0, 1.25, 0);
+    cam.position.set(0, narrow ? 4.4 : 4.1, narrow ? 8.6 : 7.6);
+    cam.lookAt(LOOK);
+    cam.clearViewOffset(); cam.updateMatrixWorld();
+    // where the closed case's middle lands on screen, in pixels below the centre
+    const v = new THREE.Vector3(0, (TOP + LID) / 2, 0).project(cam);
+    shift.current = Math.max(0, -v.y * size.height / 2);
+    applied.current = -1;
   }, [camera, size]);
+  useFrame(() => {
+    const cam = camera as THREE.PerspectiveCamera, S = s.current!;
+    const k = 1 - ease(Math.min(1, Math.max(0, S.angle / 96)));
+    if (Math.abs(k - applied.current) < 1e-4) return;
+    applied.current = k;
+    if (k <= 1e-4) cam.clearViewOffset();
+    else cam.setViewOffset(size.width, size.height, 0, k * shift.current, size.width, size.height);
+  });
+  return null;
+}
+
+/** Shadows are drawn every frame while the case moves; once the lid is open nothing that casts a shadow
+ *  moves, so the shadow map is kept from the last frame instead of re-rendering the scene each frame. */
+function ShadowFreeze({ frozen }: { frozen: boolean }) {
+  const gl = useThree((st) => st.gl);
+  useEffect(() => { gl.shadowMap.autoUpdate = !frozen; gl.shadowMap.needsUpdate = true; }, [gl, frozen]);
   return null;
 }
 
 /* ------------------------------------------------------------------ stage: pointer charge + effects */
 
-export default function CaseStage3D({ onState, sound, onLater, locked = false, onLockedTouch }: { onState: (n: number, phase: Phase, r: Reward) => void; sound: boolean; onLater?: () => void; locked?: boolean; onLockedTouch?: () => void }) {
+type StageProps = {
+  /** The outcome, fixed before any animation (null while the live case waits for the email step). */
+  result: Reward | null;
+  /** Changes when the visitor asks to watch / replay: resets the case for another run. */
+  run: number;
+  onState: (n: number, phase: Phase) => void;
+  sound: boolean;
+  locked?: boolean;
+  onLockedTouch?: () => void;
+  replayLabel: string;
+  onReplay: () => void;
+};
+
+export default function CaseStage3D({ result, run, onState, sound, locked = false, onLockedTouch, replayLabel, onReplay }: StageProps) {
   const wrap = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const fx = useRef<HTMLCanvasElement>(null);
@@ -368,29 +464,30 @@ export default function CaseStage3D({ onState, sound, onLater, locked = false, o
   const meter = useRef<HTMLDivElement>(null);
   const { tone, on } = useTone();
   on.current = sound;
-  const init = () => { const r = pickReward(); const seq = revealSequence(r); return { r, seq }; };
-  const [{ r: result, seq }, setRun] = useState(init);
-  const s = useRef<S>({ charge: 0, n: 0, impulse: 0, kick: 0, angle: 0, swingAt: null, revealAt: null, skip: false, seq, times: revealTimings(seq.length), k: 0, landed: false, landAt: 0, locked, unlockAt: null });
+  const seqFor = (r: Reward | null) => revealSequence(r ?? REWARDS[0]);
+  const s = useRef<S>({ charge: 0, n: 0, impulse: 0, kick: 0, angle: 0, swingAt: null, revealAt: null, skip: false, seq: seqFor(result), k: 0, landed: false, landAt: 0, locked, unlockAt: null, texReady: false });
   const [n, setN] = useState(0);
   const [phase, setPhase] = useState<Phase>("closed");
   const [ready, setReady] = useState(false);
   const clock = useRef<() => number>(() => performance.now());
+  const api = useRef<{ charge: (d: number, dx: number) => void }>({ charge: () => {} });
 
-  useEffect(() => { onState(n, phase, result); }, [n, phase, result, onState]);
-  // unlock: the prize was just drawn on the server, so pick the sequence again (it now ends on that prize)
-  const lockedRef = useRef(locked);
+  useEffect(() => { onState(n, phase); }, [n, phase, onState]);
   const touchLocked = useRef(onLockedTouch); touchLocked.current = onLockedTouch;
+
+  // a new outcome or a replay: reset the case and build the reveal sequence that ends on the result
+  const first = useRef(true);
+  const lockedRef = useRef(locked);
   useEffect(() => {
+    const wasLocked = lockedRef.current; lockedRef.current = locked;
     s.current.locked = locked;
-    if (lockedRef.current && !locked) {
-      const { r, seq } = init();
-      Object.assign(s.current, { seq, times: revealTimings(seq.length), unlockAt: clock.current() });
-      setRun({ r, seq });
-      tone(660, 990, 0.25, 0, 0.05); navigator.vibrate?.(20);
-    }
-    lockedRef.current = locked;
-  }, [locked, tone]);
-  // dev-only hook for the QA scripts (reads which card is showing); stripped from production builds
+    if (first.current) { first.current = false; return; }
+    Object.assign(s.current, { charge: 0, n: 0, impulse: 0, kick: 0, angle: 0, swingAt: null, revealAt: null, skip: false, seq: seqFor(result), k: 0, landed: false, landAt: 0, unlockAt: wasLocked && !locked ? clock.current() : null });
+    if (fill.current) fill.current.style.transform = "scaleX(0)";
+    setN(0); setPhase("closed");
+    if (wasLocked && !locked) { tone(660, 990, 0.25, 0, 0.05); navigator.vibrate?.(20); }
+  }, [result, run, locked, tone]); // eslint-disable-line react-hooks/exhaustive-deps
+  // dev-only hook for the QA scripts (reads the reveal state); stripped from production builds
   useEffect(() => { if (process.env.NODE_ENV !== "production") (window as unknown as { __case3d?: S }).__case3d = s.current; });
 
   const onSwingDone = useCallback(() => setPhase("cycling"), []);
@@ -443,29 +540,37 @@ export default function CaseStage3D({ onState, sound, onLater, locked = false, o
     const point = (e: PointerEvent, first = false) => { const p = { x: e.clientX - box.left, y: e.clientY - box.top, t: performance.now(), first, arc: !first && Math.random() < 0.2 }; path.push(p); spark(p.x, p.y, first ? 1 : 2, 64); run(); return p; };
     const progress = () => { fill.current!.style.transform = `scaleX(${s.current.charge})`; meter.current!.setAttribute("aria-valuenow", String(Math.floor(s.current.charge * 100))); };
 
-    const down = (e: PointerEvent) => {
-      if (s.current.n === 3 || id !== null || e.button !== 0) return;
-      if (s.current.locked) { touchLocked.current?.(); return; }
-      box = Wr.getBoundingClientRect(); id = e.pointerId; St.setPointerCapture(id); last = point(e, true);
-    };
-    const move = (e: PointerEvent) => {
+    /** Adds charge as if the finger travelled `dist` px (swipe or keyboard); latches and opening as before. */
+    const charge = (dist: number, dx: number) => {
       const S = s.current;
-      if (id !== e.pointerId || S.n === 3) return;
-      const dx = e.clientX - box.left - last.x, dy = e.clientY - box.top - last.y, dist = Math.hypot(dx, dy);
-      if (dist < 2) return;
-      last = point(e);
+      if (S.n === 3 || S.locked) return;
       const target = Math.min(St.clientWidth * 0.88, C.feel.travelCap / C.feel.travel) * C.feel.travel;
       S.charge = Math.min(1, S.charge + dist / target);
       S.impulse = clock.current(); S.kick = Math.max(-6, Math.min(6, dx * 0.55));
       progress();
       const [l1, l2] = C.feel.latches;
       const next = S.charge >= 1 ? 3 : S.charge >= l2 ? 2 : S.charge >= l1 ? 1 : 0;
-      if (next === S.n) { if (last.t - beat > 125) { beat = last.t; tone(110 + S.charge * 180, 65, 0.09, 0, 0.045); navigator.vibrate?.(8); } return; }
+      const t = performance.now();
+      if (next === S.n) { if (t - beat > 125) { beat = t; tone(110 + S.charge * 180, 65, 0.09, 0, 0.045); navigator.vibrate?.(8); } return; }
       S.n = next; setN(next);
       navigator.vibrate?.(next === 3 ? 36 : 15);
       tone(1100 + next * 230, 320, 0.12, 0, 0.08); tone(190, 67, 0.2, 0.04, 0.12);
-      spark(box.width * (next === 1 ? 0.36 : next === 2 ? 0.64 : 0.5), box.height * 0.62, next === 3 ? 140 : 26, next === 3 ? 550 : 180); run();
+      spark(box.width * (next === 1 ? 0.36 : next === 2 ? 0.64 : 0.5), box.height * 0.55, next === 3 ? 140 : 26, next === 3 ? 550 : 180); run();
       if (next === 3) { id = null; [440, 660, 880, 1320].forEach((v, i) => tone(v, v, 0.8, 1.04 + i * 0.085, 0.045)); S.swingAt = clock.current(); }
+    };
+    api.current.charge = (d, dx) => { box = Wr.getBoundingClientRect(); charge(d, dx); };
+
+    const down = (e: PointerEvent) => {
+      if (s.current.n === 3 || id !== null || e.button !== 0) return;
+      if (s.current.locked) { touchLocked.current?.(); return; }
+      box = Wr.getBoundingClientRect(); id = e.pointerId; St.setPointerCapture(id); last = point(e, true);
+    };
+    const move = (e: PointerEvent) => {
+      if (id !== e.pointerId || s.current.n === 3) return;
+      const dx = e.clientX - box.left - last.x, dy = e.clientY - box.top - last.y, dist = Math.hypot(dx, dy);
+      if (dist < 2) return;
+      last = point(e);
+      charge(dist, dx);
     };
     const up = (e: PointerEvent) => { if (id === e.pointerId) id = null; };
     St.addEventListener("pointerdown", down); St.addEventListener("pointermove", move);
@@ -473,50 +578,49 @@ export default function CaseStage3D({ onState, sound, onLater, locked = false, o
     return () => { alive = false; ro.disconnect(); cancelAnimationFrame(raf); St.removeEventListener("pointerdown", down); St.removeEventListener("pointermove", move); St.removeEventListener("pointerup", up); St.removeEventListener("pointercancel", up); St.removeEventListener("lostpointercapture", up); };
   }, [tone]);
 
-  const skip = () => {
-    const S = s.current; if (S.swingAt !== null) return;
-    S.charge = 1; S.n = 3; setN(3); S.skip = true; S.swingAt = clock.current();
-    fill.current!.style.transform = "scaleX(1)";
-  };
-  const replay = () => {
-    const { r, seq } = init();
-    Object.assign(s.current, { charge: 0, n: 0, impulse: 0, kick: 0, angle: 0, swingAt: null, revealAt: null, skip: false, seq, times: revealTimings(seq.length), k: 0, landed: false, landAt: 0, locked: false, unlockAt: null });
-    fill.current!.style.transform = "scaleX(0)";
-    setN(0); setPhase("closed"); setRun({ r, seq });
+  // keyboard equivalent of the swipe: arrows charge in steps (alternate for the back-and-forth feel),
+  // Enter or Space opens the case in one go
+  const onKey = (e: React.KeyboardEvent) => {
+    if (phase !== "closed") return;
+    if (s.current.locked) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); touchLocked.current?.(); } return; }
+    if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); api.current.charge(C.feel.travelCap * 0.12, e.key === "ArrowLeft" ? -8 : 8); }
+    else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); api.current.charge(1e6, 0); }
   };
   const done = phase !== "closed";
 
   return (
-    <div ref={wrap} className="lc relative">
-      <div ref={stage} data-stage="3d" className={`relative mx-auto aspect-[1/0.92] w-full max-w-[520px] select-none ${done ? "" : "cursor-grab touch-none"}`} aria-hidden>
-        <Canvas shadows dpr={[1, 2]} camera={{ fov: 30, position: [0, 4.2, 7.8] }} gl={{ antialias: true, alpha: true }}
-          onCreated={({ clock: c }) => { clock.current = () => c.elapsedTime * 1000; setReady(true); }}>
-          <Rig />
-          <ambientLight intensity={0.35} />
-          <directionalLight position={[3, 6, 4]} intensity={2.2} castShadow shadow-mapSize={[1024, 1024]} />
-          <Environment resolution={256}>
-            <Lightformer form="rect" intensity={3} position={[0, 5, 2]} scale={[8, 3, 1]} rotation-x={Math.PI / 2.4} />
-            <Lightformer form="rect" intensity={1.6} color="#8FD9CF" position={[-5, 2, 1]} scale={[3, 6, 1]} rotation-y={Math.PI / 2} />
-            <Lightformer form="rect" intensity={1.2} position={[5, 2, -1]} scale={[3, 6, 1]} rotation-y={-Math.PI / 2} />
-            <Lightformer form="circle" intensity={2} color="#45ffe6" position={[0, -1, 4]} scale={2} />
-          </Environment>
-          <CaseModel s={s} seq={seq} onSwingDone={onSwingDone} onTick={onTick} onLanded={onLanded} />
-          <ContactShadows position={[0, -0.001, 0]} opacity={0.45} scale={8} blur={2.4} far={3} color="#003834" />
-        </Canvas>
-        {!ready && <div className="absolute inset-0 grid place-items-center text-[13px] font-semibold" style={{ color: T.muted }}>Loading the case…</div>}
-        {!done && <div className="lc-hint">{locked ? <><Icon d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z" size={17} />Locked</> : <><Icon d="M7 14V7a1.5 1.5 0 0 1 3 0v6-2q2-2 3 0q2-1 3 1q3-1 3 2v4l-2 4H9l-6-7q0-3 4-1M3 5Q10 0 19 4" size={18} />{C.copy.hint[n]}</>}</div>}
+    <div ref={wrap} className="lc relative flex h-full flex-col">
+      <div className="relative grid min-h-0 flex-1 place-items-center [container-type:size]">
+        <div ref={stage} data-stage="3d" tabIndex={done ? -1 : 0} onKeyDown={onKey} role="button"
+          aria-label={locked ? "Launch Case, locked. Enter your email below to unlock it." : done ? "Launch Case, open" : "Launch Case. Swipe back and forth on the case, or press Enter, to unlock it."}
+          aria-disabled={done || undefined}
+          className={`relative aspect-[1/0.92] w-[min(100cqw,560px,calc(100cqh/0.92))] select-none rounded-[28px] outline-none ${done ? "" : "cursor-grab touch-none focus-visible:ring-2 focus-visible:ring-[#0E7F7A]/60"}`}>
+          <Canvas shadows dpr={[1, 2]} camera={{ fov: 30, position: [0, 4.2, 7.8] }} gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }} aria-hidden
+            onCreated={({ clock: c }) => { clock.current = () => c.elapsedTime * 1000; setReady(true); }}>
+            <Rig s={s} />
+            <ShadowFreeze frozen={phase !== "closed"} />
+            <ambientLight intensity={0.35} />
+            <directionalLight position={[3, 6, 4]} intensity={2.2} castShadow shadow-mapSize={[1024, 1024]} />
+            <Environment resolution={256}>
+              <Lightformer form="rect" intensity={3} position={[0, 5, 2]} scale={[8, 3, 1]} rotation-x={Math.PI / 2.4} />
+              <Lightformer form="rect" intensity={1.6} color="#8FD9CF" position={[-5, 2, 1]} scale={[3, 6, 1]} rotation-y={Math.PI / 2} />
+              <Lightformer form="rect" intensity={1.2} position={[5, 2, -1]} scale={[3, 6, 1]} rotation-y={-Math.PI / 2} />
+              <Lightformer form="circle" intensity={2} color="#45ffe6" position={[0, -1, 4]} scale={2} />
+            </Environment>
+            <CaseModel s={s} onSwingDone={onSwingDone} onTick={onTick} onLanded={onLanded} />
+            <ContactShadows position={[0, -0.001, 0]} opacity={0.45} scale={8} blur={2.4} far={3} color="#003834" frames={phase === "closed" ? Infinity : 1} />
+          </Canvas>
+          {!ready && <div className="absolute inset-0 grid place-items-center text-[13px] font-semibold" style={{ color: T.muted }}>Loading the case…</div>}
+        </div>
       </div>
       <canvas ref={fx} className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden />
-      <div ref={meter} className={`mx-auto mt-3 w-[220px] ${done || locked ? "invisible" : ""}`} role="progressbar" aria-label="Case charge" aria-valuemin={0} aria-valuemax={100} aria-valuenow={0}>
+      <div ref={meter} className={`mx-auto mt-2 w-[220px] shrink-0 ${done || locked ? "hidden" : ""}`} role="progressbar" aria-label="Unlock progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={0}>
         <span className="block h-1.5 overflow-hidden rounded-full" style={{ background: "rgba(9,60,59,.11)" }}>
           <span ref={fill} className="block h-full w-full origin-left rounded-full" style={{ background: "linear-gradient(90deg,#076664,#00b4a6)", transform: "scaleX(0)" }} />
         </span>
       </div>
-      <div className={`mt-4 flex flex-wrap items-center justify-center gap-x-2 ${locked ? "hidden" : ""}`}>
-        {!done && n === 0 && onLater && <button onClick={onLater} className="h-11 px-3 text-[14px] font-semibold underline underline-offset-4" style={{ color: T.muted }}>Maybe later</button>}
-        {phase === "cycling" ? <p className="h-12 text-[14px] font-semibold leading-[48px]" style={{ color: T.muted }} aria-hidden>Revealing…</p>
-          : phase === "landed" ? <button onClick={replay} className="zb h-12 rounded-full px-7 text-[15px] font-bold">{LIVE_CASE ? "Watch again" : "Replay case"}</button>
-          : <button onClick={skip} disabled={n === 3} className="h-11 px-3 text-[14px] font-semibold underline underline-offset-4" style={{ color: T.ink }}>Skip animation</button>}
+      <div className={`mt-2 flex h-12 shrink-0 items-center justify-center ${done ? "" : "hidden"}`}>
+        {phase === "landed" && <button ref={(el) => { if (el && document.activeElement === stage.current) el.focus({ preventScroll: true }); }} onClick={onReplay} className="zb2 h-11 rounded-full px-6 text-[14.5px] font-semibold">{replayLabel}</button>}
       </div>
     </div>
   );

@@ -85,8 +85,11 @@ html:has(.c5v),body:has(.c5v){overflow-x:clip}
 
 /* Launch Case (components/c5v/LaunchCase.tsx), sizes and timings from the approved handoff demo */
 .lc-backdrop{background:rgba(8,47,49,.47);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)}
-.lc-dialog{background:radial-gradient(ellipse at 52% 62%,#8adad5 0%,transparent 62%),linear-gradient(150deg,#ffffff 0%,#d4f4ee 100%);box-shadow:0 30px 90px -20px rgba(2,40,42,.55),inset 0 0 0 1px #fff}
-.lc-stage{position:relative;margin:0 auto;width:min(100%,480px);padding:15% 0 44px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.lc-dialog{background:radial-gradient(ellipse at 52% 62%,#8adad5 0%,transparent 62%),linear-gradient(150deg,#ffffff 0%,#d4f4ee 100%)}
+/* ambient light and depth behind the case: static layers, nothing repaints while the case moves */
+.lc-ambient{background:radial-gradient(60% 34% at 50% 58%,rgba(69,255,230,.22),transparent 70%),radial-gradient(90% 50% at 50% 100%,rgba(14,127,122,.18),transparent 70%),radial-gradient(50% 30% at 18% 12%,rgba(255,255,255,.9),transparent 70%),radial-gradient(40% 26% at 88% 24%,rgba(143,217,207,.35),transparent 70%)}
+html.lc-open .v3-site{visibility:hidden}
+.lc-stage{position:relative;margin:0 auto;width:min(100%,480px);width:min(100cqw,480px,calc((100cqh - 12px)/.81));padding:15% 0 12px;border-radius:24px;outline:none;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .lc-stage:active{cursor:grabbing}
 .lc-ready .lc-stage{cursor:default;touch-action:auto}
 .lc-art{position:relative;width:88%;margin:0 auto;aspect-ratio:4/3;pointer-events:none;filter:drop-shadow(0 16px 12px #00383440)}
@@ -347,3 +350,15 @@ html:has(.v3),body:has(.v3){overflow-x:clip}
 .zlink:hover .zlink-a{transform:translateX(4px)}
 .zlink:active .zlink-a{transform:scale(.94)}
 @media (prefers-reduced-motion:reduce){.zb,.zb2,.zb svg,.zlink .zlink-a{transition:none}.zb::after{display:none}.zb-tick path{animation:none;stroke-dashoffset:0}}
+
+/* Launch Case v3.4: 2D fallback card presentation and shine (the 3D stage draws its own) */
+.lc-stage:focus-visible{box-shadow:0 0 0 2px rgba(14,127,122,.6)}
+.lc-ready .lc-stage:focus-visible{box-shadow:none}
+.lc-card img{position:absolute;inset:0;width:100%;height:auto}
+.lc-cyc .lc-item{will-change:transform,opacity}
+.lc-present{transform:translateY(-50%);animation:lc-present .76s cubic-bezier(.65,0,.35,1) both}
+@keyframes lc-present{from{opacity:0;transform:translateY(-38%) scale(.55)}to{opacity:1;transform:translateY(-50%) scale(1)}}
+.lc-shine-wrap{position:relative}
+.lc-shine-wrap::after{content:"";position:absolute;inset:6% 3% 6% 52%;border-radius:6%;background:linear-gradient(115deg,transparent 40%,rgba(255,255,255,.45) 50%,transparent 60%) 0 0/250% 100% no-repeat;mix-blend-mode:soft-light;animation:lc-shine 6.6s 1s linear infinite;-webkit-mask:linear-gradient(90deg,transparent,#000 25%);mask:linear-gradient(90deg,transparent,#000 25%)}
+@keyframes lc-shine{0%{background-position:150% 0}45%,100%{background-position:-60% 0}}
+@media (prefers-reduced-motion:reduce){.lc-present,.lc-shine-wrap::after{animation:none}.lc-shine-wrap::after{display:none}}

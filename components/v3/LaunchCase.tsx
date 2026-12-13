@@ -1,21 +1,19 @@
 "use client";
 
-// Launch Case: the approved handoff demo (assets/case/START-HERE.md) ported to React.
-// One continuous back-and-forth swipe charges the case: distance accumulates along the pointer path,
-// reversals included; jitter, taps and extra fingers are ignored, lifting the finger keeps progress,
-// and pointerup never counts. Latches release at 32% and 68%, the case trembles under the finger and
-// settles when motion stops, the lid turns on its rear hinge to 99° and settles at 96° over 1.05 s,
-// then the card rises from the slot (760 ms) and bobs on a 3 s cycle. Sound is off by default.
-// The reward is fictional: nothing is issued, claimed or redeemed.
+// Launch Case: full-screen case screen. One continuous back-and-forth swipe charges the case: distance
+// accumulates along the pointer path, reversals included; jitter, taps and extra fingers are ignored,
+// lifting the finger keeps progress, and pointerup never counts. Keyboard: arrow keys charge it, Enter
+// or Space opens it; with reduced motion a tap opens it. Latches release at 32% and 68%, the lid turns
+// on its rear hinge, then the reward cards rise from the slot one after another, slowing to the result
+// that was fixed before the reveal (drawn and stored by the server on the live site, see caseDraw.ts).
 
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { LAUNCH_CASE as C } from "./case.config";
-import { CAMPAIGN, LIVE_CASE, RARITY_LABEL, REWARDS, forceReward, oddsPct, pickReward, revealSequence, revealTimings, type Reward } from "./reward.config";
-import { LINKS } from "./config";
+import { CAMPAIGN, LIVE_CASE, REWARDS, byId, oddsPct, preloadCards, revealPos, revealSequence, type Reward } from "./reward.config";
+import { clearPreview, legacyWin, liveOpen, previewOpen, savedOpening, type Opening } from "./caseDraw";
+import { LINKS, FLOW } from "./config";
 import { lockScroll } from "./scrollLock";
-import { wpData } from "./site";
-import { FLOW } from "./config";
 import { markInvited, isVerified, overlayOpen, wasInvited } from "./gate";
 import { Particles } from "./Particles";
 import { I, Icon, T } from "./ui";
@@ -68,63 +66,83 @@ export function useTone() {
   return { tone, on };
 }
 
-/* ------------------------------------------------------------------ reward card (blank art + live text) */
+/* ------------------------------------------------------------------ reward cards (final artwork) */
 
-/** One reward object: a card in the reward's rarity finish, sized in cqw so it scales with the slot. */
-export function RewardFace({ r }: { r: Reward }) {
-  const long = r.title.length > 12;
-  return (
-    <div className="lc-card" aria-hidden>
-      <div className="absolute inset-0" style={{ background: r.finish.bg }} />
-      {r.rarity === "legendary" && <div className="absolute inset-[3.5%] rounded-[5%/8%]" style={{ boxShadow: "inset 0 0 0 1.2cqw rgba(232,184,74,.75)" }} />}
-      <div className="absolute inset-0 rounded-[inherit]" style={{ boxShadow: "inset 0 0 0 1.5px rgba(255,255,255,.7), inset 0 -8px 18px rgba(0,0,0,.08)" }} />
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={`/c5v/logo/zythex-${r.finish.logo}.svg`} alt="" className="absolute left-[8%] top-[10%] w-[30%]" />
-      <p className="absolute right-[7%] top-[9%] rounded-full px-[3cqw] py-[.8cqw] text-[5cqw] font-bold" style={{ color: r.finish.ink, background: "rgba(255,255,255,.18)", boxShadow: `inset 0 0 0 1px ${r.finish.soft}` }}>{RARITY_LABEL[r.rarity]}</p>
-      {r.image && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={r.image} alt="" className={`absolute right-[4%] w-auto object-contain drop-shadow-[0_6px_6px_rgba(0,0,0,.25)] ${r.rarity === "epic" ? "bottom-[6%] h-[52%]" : "bottom-[-6%] h-[72%]"}`} />
-      )}
-      <p className="absolute bottom-[11%] left-[8%] max-w-[62%] font-extrabold leading-[.95]" style={{ color: r.finish.ink }}>
-        <span className={`block tracking-[-0.05em] ${r.rarity === "legendary" && r.title.length <= 5 ? "text-[30cqw]" : r.title.length > 16 ? "text-[9cqw]" : long ? "text-[10.5cqw]" : "text-[14cqw]"}`}>{r.title}</span>
-        <span className="mt-[2.5cqw] block text-[5.4cqw] font-semibold leading-tight tracking-[-0.01em]" style={{ color: r.finish.soft }}>{r.sub}</span>
-      </p>
-    </div>
-  );
+/** One card: the artwork as delivered (text and rarity are baked in). */
+export function CardArt({ r, className = "", alt = "" }: { r: Reward; className?: string; alt?: string }) {
+  // eslint-disable-next-line @next/next/no-img-element
+  return <img src={r.src} alt={alt} width={1200} height={720} decoding="async" draggable={false} className={`aspect-[5/3] h-auto w-full select-none ${className}`} />;
 }
 
-/** Reveal: rewards replace each other vertically out of the slot, fast at first and slowing to the
- *  result chosen before the animation began. No strip, no wheel. */
+/**
+ * 2D reveal (no WebGL): the same continuous curve as the 3D stage, applied to two image layers with
+ * transforms only. Every card is in the DOM once per layer (all nine are decoded before this mounts), so
+ * a change of card toggles visibility instead of loading anything. No React state while it moves.
+ */
 function Cycler({ seq, onTick, onLanded }: { seq: Reward[]; onTick: (k: number) => void; onLanded: () => void }) {
-  const [k, setK] = useState(0);
-  const times = useRef(revealTimings(seq.length));
+  const layers = [useRef<HTMLDivElement>(null), useRef<HTMLDivElement>(null)];
+  const cb = useRef({ onTick, onLanded }); cb.current = { onTick, onLanded };
   useEffect(() => {
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) { setK(seq.length - 1); onLanded(); return; }
-    let i = 0, t: ReturnType<typeof setTimeout>;
-    const step = () => {
-      i++;
-      setK(i); onTick(i);
-      if (i < seq.length - 1) t = setTimeout(step, times.current[i]);
-      else t = setTimeout(onLanded, 300);
+    const L = layers.map((l) => l.current!);
+    const imgs = L.map((l) => Array.from(l.children) as HTMLElement[]);
+    const showing = [-1, -1];
+    const show = (j: number, i: number) => {
+      const idx = REWARDS.indexOf(seq[i]);
+      if (showing[j] === idx) return;
+      if (showing[j] >= 0) imgs[j][showing[j]].style.visibility = "hidden";
+      imgs[j][idx].style.visibility = "visible"; showing[j] = idx;
     };
-    t = setTimeout(step, times.current[0] + 420); // let the first card finish rising
-    return () => clearTimeout(t);
-  }, [seq, onTick, onLanded]);
-  const d = (i: number) => `${Math.round(Math.min(420, Math.max(70, (times.current[i] ?? 400) * 0.85)))}ms`;
-  const last = k === seq.length - 1;
+    const n = seq.length;
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      show((n - 1) % 2, n - 1); L[(n - 1) % 2].style.transform = "translate3d(0,0,0)"; L[n % 2].style.opacity = "0";
+      cb.current.onLanded(); return;
+    }
+    let raf = 0, start = 0, k = -2, landed = false;
+    const frame = (now: number) => {
+      if (!start) start = now;
+      const t = now - start, rise = 500, gap = 420;
+      const p = t < rise ? -1 + (1 - Math.pow(1 - t / rise, 3)) : t < rise + gap ? 0 : revealPos((t - rise - gap) / CAMPAIGN.cycleMs, n);
+      const base = Math.floor(p), f = p - base;
+      for (const [i, rel] of [[base, -f], [base + 1, 1 - f]] as const) {
+        const j = ((i % 2) + 2) % 2, el = L[j];
+        if (i < 0 || i >= n || rel >= 1 || rel <= -1) { el.style.opacity = "0"; continue; }
+        show(j, i);
+        if (rel >= 0) { el.style.transform = `translate3d(0,${rel * 112}%,0)`; el.style.opacity = "1"; }
+        else { const e = -rel; el.style.transform = `translate3d(0,${-e * 80}%,0)`; el.style.opacity = String(Math.pow(1 - e, 1.4)); }
+      }
+      const cur = Math.max(0, base);
+      if (cur !== k) { k = cur; if (k > 0) cb.current.onTick(k); }
+      if (!landed && t >= rise + gap + CAMPAIGN.cycleMs + 300) { landed = true; cb.current.onLanded(); return; }
+      raf = requestAnimationFrame(frame);
+    };
+    raf = requestAnimationFrame(frame);
+    return () => cancelAnimationFrame(raf);
+  }, [seq]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="lc-cyc">
-      {k > 0 && <div key={`o${k - 1}`} className="lc-item out" style={{ ["--d" as string]: d(k) }}><RewardFace r={seq[k - 1]} /></div>}
-      <div key={`i${k}`} className={`lc-item ${k > 0 ? "in" : ""} ${last ? "land" : ""}`} style={{ ["--d" as string]: d(k), ["--glow" as string]: seq[k].finish.glow }}><RewardFace r={seq[k]} /></div>
+      {[0, 1].map((j) => (
+        <div key={j} ref={layers[j]} className="lc-item" style={{ opacity: 0 }}>
+          {REWARDS.map((r) => <div key={r.id} className="lc-card" style={{ visibility: "hidden" }}><CardArt r={r} /></div>)}
+        </div>
+      ))}
     </div>
   );
 }
 
-/* ------------------------------------------------------------------ the case stage */
+/** 2D: after landing, the winning card is shown large and centred so it can be read. */
+function Presented({ r }: { r: Reward }) {
+  return (
+    <div className="lc-present pointer-events-none absolute inset-x-[4%] top-1/2" aria-hidden>
+      <div className="lc-shine-wrap"><CardArt r={r} className="drop-shadow-[0_24px_30px_rgba(0,56,52,.35)]" /></div>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ the case stage (2D fallback) */
 
 type Phase = "closed" | "cycling" | "landed";
 
-function CaseStage({ onState, sound, onLater }: { onState: (n: number, phase: Phase, r: Reward) => void; sound: boolean; onLater?: () => void }) {
+function CaseStage({ result, run, onState, sound, replayLabel, onReplay }: { result: Reward; run: number; onState: (n: number, phase: Phase) => void; sound: boolean; replayLabel: string; onReplay: () => void }) {
   const wrap = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const art = useRef<HTMLDivElement>(null);
@@ -136,17 +154,16 @@ function CaseStage({ onState, sound, onLater }: { onState: (n: number, phase: Ph
   const fill = useRef<HTMLSpanElement>(null);
   const meter = useRef<HTMLDivElement>(null);
   const latches = useRef<HTMLDivElement[]>([]);
-  const api = useRef<{ skip: () => void; replay: () => void }>({ skip: () => {}, replay: () => {} });
+  const api = useRef<{ open: () => void; charge: (d: number) => void; reset: () => void }>({ open: () => {}, charge: () => {}, reset: () => {} });
   const { tone, on } = useTone();
   const [n, setN] = useState(0);
   const [done, setDone] = useState(false);
   const [landed, setLanded] = useState(false);
-  // the outcome is fixed before any animation: picked now, and again on replay
-  const [result, setResult] = useState<Reward>(() => pickReward());
+  // the outcome is fixed before any animation (by the parent); this only orders the reveal
   const [seq, setSeq] = useState<Reward[]>(() => revealSequence(result));
   on.current = sound;
 
-  useEffect(() => { onState(n, landed ? "landed" : done ? "cycling" : "closed", result); }, [n, done, landed, result, onState]);
+  useEffect(() => { onState(n, landed ? "landed" : done ? "cycling" : "closed"); }, [n, done, landed, onState]);
   const onTick = useCallback((k: number) => tone(900 + (k % 2) * 160, 700, 0.05, 0, 0.03), [tone]);
   const onLanded = useCallback(() => {
     setLanded(true);
@@ -321,98 +338,119 @@ function CaseStage({ onState, sound, onLater }: { onState: (n: number, phase: Ph
     S.addEventListener("pointerup", up); S.addEventListener("pointercancel", up); S.addEventListener("lostpointercapture", up);
     S.addEventListener("contextmenu", ctxMenu);
 
-    api.current.skip = () => { id = null; if (finished) return; n = 3; charge = 1; progress(); paint(); lid(96); reveal(); };
-    api.current.replay = () => {
-      id = null; lid(0); n = 0; charge = 0; finished = false; path = []; dust = []; progress(); paint();
-      setDone(false); setLanded(false);
-      const r = pickReward(); setResult(r); setSeq(revealSequence(r));
+    const open = () => { id = null; if (finished || n === 3) return; n = 3; charge = 1; progress(); paint(); tone(1100 + 3 * 230, 320, 0.12, 0, 0.08); swing(reveal); };
+    api.current.open = open;
+    // keyboard: arrows charge the case like a swipe; latches and opening as before
+    api.current.charge = (d: number) => {
+      if (finished || n === 3) return;
+      charge = Math.min(1, charge + d); progress();
+      const [l1, l2] = C.feel.latches;
+      const next = charge >= 1 ? 3 : charge >= l2 ? 2 : charge >= l1 ? 1 : 0;
+      if (next === n) { tone(110 + charge * 180, 65, 0.09, 0, 0.045); return; }
+      if (next === 3) { open(); return; }
+      n = next; paint(); tone(1100 + n * 230, 320, 0.12, 0, 0.08);
     };
+    api.current.reset = () => { id = null; lid(0); n = 0; charge = 0; finished = false; path = []; dust = []; progress(); paint(); setDone(false); setLanded(false); };
+    // reduced motion: a tap opens the case (no sustained gesture needed)
+    const tap = () => { if (reduce && id === null && !finished) open(); };
+    S.addEventListener("click", tap);
 
     return () => {
       alive = false; ro.disconnect(); cancelAnimationFrame(raf);
       S.removeEventListener("pointerdown", down); S.removeEventListener("pointermove", move);
       S.removeEventListener("pointerup", up); S.removeEventListener("pointercancel", up); S.removeEventListener("lostpointercapture", up);
-      S.removeEventListener("contextmenu", ctxMenu);
+      S.removeEventListener("contextmenu", ctxMenu); S.removeEventListener("click", tap);
     };
   }, [tone]);
 
+  // a new outcome or a replay: close the case and order a new reveal ending on the result
+  const firstRun = useRef(true);
+  useEffect(() => {
+    if (firstRun.current) { firstRun.current = false; return; }
+    api.current.reset(); setSeq(revealSequence(result));
+  }, [result, run]);
+
+  const onKey = (e: React.KeyboardEvent) => {
+    if (done) return;
+    if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); api.current.charge(0.12); }
+    else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); api.current.open(); }
+  };
+
   return (
-    <div ref={wrap} className={`lc relative ${done ? "lc-ready" : ""}`}>
-      <div ref={stage} className="lc-stage" aria-hidden>
-        <div ref={art} className="lc-art">
-          <div ref={model} className="lc-model">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img className="lc-base" src={C.open} alt="" draggable={false} />
-            <canvas ref={edgeRef} className="lc-edge" width={1254} height={1254} />
-            <div ref={outer} className="lc-face">
+    <div ref={wrap} className={`lc relative flex h-full flex-col ${done ? "lc-ready" : ""}`}>
+      <div className="relative grid min-h-0 flex-1 place-items-center [container-type:size]">
+        <div ref={stage} className="lc-stage" tabIndex={done ? -1 : 0} role="button" onKeyDown={onKey}
+          aria-label={done ? "Launch Case, open" : "Launch Case. Swipe back and forth on the case, or press Enter, to unlock it."}>
+          <div ref={art} className="lc-art" aria-hidden>
+            <div ref={model} className="lc-model">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={C.closed} alt="" draggable={false} />
-            </div>
-            <div ref={inner} className="lc-lining">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={C.open} alt="" draggable={false} />
-            </div>
-            <div ref={(el) => { if (el) latches.current[0] = el; }} className="lc-latch" />
-            <div ref={(el) => { if (el) latches.current[1] = el; }} className="lc-latch r" />
-            {done && (
-              <div className="lc-rise">
-                <div className="lc-bob"><div className="lc-place"><Cycler seq={seq} onTick={onTick} onLanded={onLanded} /></div></div>
+              <img className="lc-base" src={C.open} alt="" draggable={false} />
+              <canvas ref={edgeRef} className="lc-edge" width={1254} height={1254} />
+              <div ref={outer} className="lc-face">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={C.closed} alt="" draggable={false} />
               </div>
-            )}
+              <div ref={inner} className="lc-lining">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={C.open} alt="" draggable={false} />
+              </div>
+              <div ref={(el) => { if (el) latches.current[0] = el; }} className="lc-latch" />
+              <div ref={(el) => { if (el) latches.current[1] = el; }} className="lc-latch r" />
+              {done && <div className={`lc-place transition-opacity duration-300 ${landed ? "opacity-0" : ""}`}><Cycler seq={seq} onTick={onTick} onLanded={onLanded} /></div>}
+            </div>
           </div>
+          {landed && <Presented r={seq[seq.length - 1]} />}
         </div>
-        {!done && <div className="lc-hint"><Icon d="M7 14V7a1.5 1.5 0 0 1 3 0v6-2q2-2 3 0q2-1 3 1q3-1 3 2v4l-2 4H9l-6-7q0-3 4-1M3 5Q10 0 19 4" size={18} />{C.copy.hint[n]}</div>}
       </div>
       <canvas ref={fx} className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden />
-      <div ref={meter} className={`mx-auto mt-3 w-[220px] ${done ? "invisible" : ""}`} role="progressbar" aria-label="Case charge" aria-valuemin={0} aria-valuemax={100} aria-valuenow={0}>
+      <div ref={meter} className={`mx-auto mt-2 w-[220px] shrink-0 ${done ? "hidden" : ""}`} role="progressbar" aria-label="Unlock progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={0}>
         <span className="block h-1.5 overflow-hidden rounded-full" style={{ background: "rgba(9,60,59,.11)" }}>
           <span ref={fill} className="block h-full w-full origin-left rounded-full" style={{ background: "linear-gradient(90deg,#076664,#00b4a6)", transform: "scaleX(0)" }} />
         </span>
       </div>
-      <div className="mt-4 flex flex-wrap items-center justify-center gap-x-2">
-        {!done && n === 0 && onLater && <button onClick={onLater} className="h-11 px-3 text-[14px] font-semibold underline underline-offset-4" style={{ color: T.muted }}>Maybe later</button>}
-        {done && !landed ? <p className="h-12 text-[14px] font-semibold leading-[48px]" style={{ color: T.muted }} aria-hidden>Revealing…</p> : done
-          ? <button onClick={() => api.current.replay()} className="zb h-12 rounded-full px-7 text-[15px] font-bold">{LIVE_CASE ? "Watch again" : "Replay case"}</button>
-          : <button onClick={() => api.current.skip()} disabled={n === 3} className="h-11 px-3 text-[14px] font-semibold underline underline-offset-4" style={{ color: T.ink }}>Skip animation</button>}
+      <div className={`mt-2 flex h-12 shrink-0 items-center justify-center ${done ? "" : "hidden"}`}>
+        {landed && <button ref={(el) => { if (el && document.activeElement === stage.current) el.focus({ preventScroll: true }); }} onClick={onReplay} className="zb2 h-11 rounded-full px-6 text-[14.5px] font-semibold">{replayLabel}</button>}
       </div>
     </div>
   );
 }
 
-/** Rewards and odds disclosure, shown under every case. */
-function Odds() {
+/** Prizes, odds and rules: a sheet over the case, so the case screen itself never scrolls. */
+function Odds({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (open) box.current?.focus(); }, [open]);
+  if (!open) return null;
   return (
-    <details className="group mx-auto mt-3 max-w-[420px] rounded-2xl bg-white/60 px-4 text-[13px]" style={{ color: T.muted }}>
-      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between font-semibold" style={{ color: T.ink }}>
-        {LIVE_CASE ? "Prizes, odds & rules" : <>Rewards &amp; odds</>}<Icon d={I.chev} size={15} className="transition-transform group-open:rotate-90" />
-      </summary>
-      <ul className="space-y-1.5 pb-3">
-        {REWARDS.map((r) => (
-          <li key={r.id} className="flex items-center gap-2.5">
-            <span className="size-3.5 shrink-0 rounded-full" style={{ background: r.finish.bg, boxShadow: `0 0 0 1px ${r.finish.glow}` }} />
-            <span className="flex-1"><b style={{ color: T.ink }}>{r.title}</b> · {RARITY_LABEL[r.rarity]}</span>
-            <span className="tabular-nums">{CAMPAIGN.oddsPending ? "Odds pending" : oddsPct(r)}</span>
-          </li>
-        ))}
-      </ul>
-      <p className="border-t pb-3 pt-2 leading-snug" style={{ borderColor: T.line }}>{LIVE_CASE
-        ? "One case per email. The prize is drawn with the odds above when you enter your email, before the case opens; the animation only reveals it. Prize codes are single use, valid for 30 days, applied to your cart automatically, cannot be combined with other offers (including the launch BOGO while it runs), have no cash value and are not transferable. Buy 1 Get 1 Free needs 2+ vials in the cart (cheapest free); Buy 1 Get 2 Free needs 3+ (two cheapest free); Mystery Gift makes your cheapest item free up to $15. Zythex Labs may end or change this offer at any time."
-        : "Preview only. The result is decided before the reveal starts, and no reward is issued, saved or redeemable. Final odds and rules will be published before any live campaign."}</p>
-    </details>
+    <div className="absolute inset-0 z-20 flex items-end justify-center sm:items-center" onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); onClose(); } }}>
+      <div className="absolute inset-0 bg-[#062f31]/30" onClick={onClose} />
+      <div ref={box} tabIndex={-1} role="region" aria-labelledby="lc-odds-h"
+        className="relative max-h-[82%] w-full max-w-[460px] overflow-y-auto overscroll-contain rounded-t-[26px] bg-[#F6FBFA] px-5 pb-[max(18px,env(safe-area-inset-bottom))] pt-4 outline-none sm:rounded-[26px] sm:pb-5">
+        <div className="flex items-center justify-between">
+          <h3 id="lc-odds-h" className="text-[17px] font-bold tracking-[-0.02em]" style={{ color: T.ink }}>Prizes, odds &amp; rules</h3>
+          <button onClick={onClose} aria-label="Close prizes, odds and rules" className="grid size-11 place-items-center rounded-full bg-white" style={{ color: T.ink }}><Icon d={I.x} size={17} /></button>
+        </div>
+        <ul className="mt-2 divide-y" style={{ borderColor: T.line }}>
+          {REWARDS.map((r) => (
+            <li key={r.id} className="flex items-center gap-3 py-2.5 text-[13.5px]" style={{ borderColor: T.line }}>
+              <CardArt r={r} className="!w-[54px] shrink-0" />
+              <span className="min-w-0 flex-1"><span className="block font-semibold leading-snug" style={{ color: T.ink }}>{r.reward}</span><span className="text-[12.5px]" style={{ color: T.muted }}>{r.rarity}</span></span>
+              <span className="shrink-0 font-semibold tabular-nums" style={{ color: T.ink }}>{oddsPct(r)}</span>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-2 text-[12.5px] leading-relaxed" style={{ color: T.muted }}>{LIVE_CASE
+          ? "One case per email. Each opening draws one reward with the odds above, on our server, when you enter your email and before the case opens; the animation only reveals it, and reopening shows the same reward. Rewards have no cash value and are not transferable. Zythex Labs may end or change this offer at any time."
+          : "Preview only. The result is drawn with the odds above before the case opens, and nothing is issued, saved to an account or redeemable."}</p>
+      </div>
+    </div>
   );
 }
 
 /* ------------------------------------------------------------------ live entry (WordPress) */
 
-export type Win = { idx: number; name: string; hint?: string; code?: string };
-const WIN_KEY = "zx_welcome_res"; // shared with the parent theme's Holiday Wheel: one prize per visitor
-export function savedWin(): Win | null {
-  try { const j = JSON.parse(localStorage.getItem(WIN_KEY) || "null"); return j && j.code && typeof j.idx === "number" ? j : null; } catch { return null; }
-}
-
-/** Email step, under the locked case: the server draws the prize, issues the coupon and puts it on the cart;
- *  the case then unlocks and only reveals it. `flash` changes when the visitor touches the locked case. */
-function Entry({ onWin, onLater, flash, done }: { onWin: (w: Win) => void; onLater?: () => void; flash: number; done: boolean }) {
+/** Email step, under the locked case: the server checks eligibility, draws and stores the reward; the case
+ *  then unlocks and only reveals it. `flash` changes when the visitor touches the locked case. */
+function Entry({ onOpened, flash, done }: { onOpened: (o: Opening, r: Reward) => void; flash: number; done: boolean }) {
   const [email, setEmail] = useState("");
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
@@ -426,46 +464,46 @@ function Entry({ onWin, onLater, flash, done }: { onWin: (w: Win) => void; onLat
     e.preventDefault();
     const v = email.trim();
     if (!/^\S+@\S+\.\S+$/.test(v)) { setMsg("Enter a valid email address."); return; }
-    const d = wpData(); if (!d) { setMsg("Something went wrong. Please try again."); return; }
     setBusy(true); setMsg("");
-    try {
-      const fd = new FormData(); fd.append("action", "zx_welcome"); fd.append("email", v);
-      const j = await (await fetch(d.ajax, { method: "POST", body: fd, credentials: "same-origin" })).json();
-      if (!j || !j.ok) { setMsg(j?.msg || "Something went wrong. Please try again."); setBusy(false); return; }
-      try { localStorage.setItem(WIN_KEY, JSON.stringify(j)); } catch {}
-      onWin(j);
-    } catch { setMsg("Could not reach the server. Please try again."); setBusy(false); }
+    const res = await liveOpen(v);
+    if (!res.ok) { setMsg(res.msg); setBusy(false); return; }
+    onOpened(res.o, res.r);
   };
   return (
-    <div className="grid transition-[grid-template-rows,opacity] duration-[380ms] ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:transition-none" style={{ gridTemplateRows: done ? "0fr" : "1fr", opacity: done ? 0 : 1 }} aria-hidden={done || undefined}>
+    <div className="grid shrink-0 transition-[grid-template-rows,opacity] duration-[380ms] ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:transition-none" style={{ gridTemplateRows: done ? "0fr" : "1fr", opacity: done ? 0 : 1 }} aria-hidden={done || undefined}>
       <div className="overflow-hidden">
-        <form onSubmit={go} noValidate className="relative mx-auto w-full max-w-[400px] px-0.5 pb-1 pt-1">
+        <form onSubmit={go} noValidate className="relative mx-auto w-full max-w-[400px] px-0.5 pt-1">
           <label htmlFor="lc-email" className="sr-only">Email address</label>
           <input ref={field} id="lc-email" type="email" inputMode="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email address" tabIndex={done ? -1 : 0}
             aria-describedby="lc-emsg lc-fine" aria-invalid={!!msg || undefined}
-            className="w-full rounded-2xl bg-white px-4 text-[16px] outline-none ring-1 ring-[rgba(11,42,44,.14)] focus:ring-2 focus:ring-[#0E7F7A]" style={{ color: T.ink, height: 52 }} />
-          <p id="lc-emsg" role="status" aria-live="polite" className="mt-1 min-h-5 text-[13px] font-semibold" style={{ color: "#B42318" }}>{msg}</p>
-          <button type="submit" disabled={busy} tabIndex={done ? -1 : 0} className="w-full rounded-full text-[15.5px] font-bold text-white disabled:opacity-70" style={{ background: T.ink, height: 52 }}>{busy ? "Unlocking…" : "Unlock my case →"}</button>
-          {onLater && <button type="button" onClick={onLater} tabIndex={done ? -1 : 0} className="mx-auto mt-1 block h-11 px-3 text-[14px] font-semibold underline underline-offset-4" style={{ color: T.muted }}>Maybe later</button>}
-          <p id="lc-fine" className="mt-1 text-center text-[12px] leading-snug" style={{ color: T.muted }}>One case per email. By unlocking, you agree to receive your code and occasional emails from Zythex Labs about new lots and offers. You can unsubscribe at any time.</p>
+            className="h-[50px] w-full rounded-2xl bg-white px-4 text-[16px] outline-none ring-1 ring-[rgba(11,42,44,.14)] focus:ring-2 focus:ring-[#0E7F7A]" style={{ color: T.ink }} />
+          <p id="lc-emsg" role="status" aria-live="polite" className="min-h-[18px] pt-0.5 text-[12.5px] font-semibold" style={{ color: "#B42318" }}>{msg}</p>
+          <button type="submit" disabled={busy} tabIndex={done ? -1 : 0} className="zb flex h-[50px] w-full items-center justify-center gap-2 rounded-full text-[15.5px] font-semibold">{busy ? <><span className="zb-spin" />Unlocking…</> : "Unlock my case"}</button>
+          <p id="lc-fine" className="mt-1.5 text-center text-[11.5px] leading-snug" style={{ color: T.muted }}>One case per email. By unlocking, you agree to receive your reward and occasional emails from Zythex Labs about new lots and offers. Unsubscribe any time.</p>
         </form>
       </div>
     </div>
   );
 }
 
-/** After the reveal: the real code, already on the cart. */
-function Claim({ w }: { w: Win }) {
+/** After the reveal (live): the code when the server issued one; otherwise the reward is saved but not usable yet. */
+function Claim({ o }: { o: Opening }) {
   const [copied, setCopied] = useState(false);
+  if (!o.code) return (
+    <p className="mx-auto max-w-[360px] rounded-2xl bg-white/80 px-4 py-3 text-center text-[13px] leading-snug" style={{ color: T.ink }}>
+      {o.hint || "Your reward is saved to your email. It can't be used at checkout yet."}
+    </p>
+  );
   return (
-    <div className="relative mx-auto mt-3 max-w-[400px] rounded-[22px] bg-white p-4 text-center" style={{ boxShadow: "inset 0 0 0 1px rgba(11,42,44,.08)" }}>
-      <p className="text-[13px] font-semibold" style={{ color: T.muted }}>Your code (single use, valid 30 days)</p>
-      <button onClick={() => { navigator.clipboard?.writeText(w.code || "").then(() => { setCopied(true); setTimeout(() => setCopied(false), 1400); }); }}
-        className="mt-1 inline-flex h-11 items-center gap-2 rounded-full px-4 font-mono text-[17px] font-bold tracking-[.04em]" style={{ background: "#DDF5EF", color: T.deep }} aria-label={`Copy code ${w.code}`}>
-        {w.code}<Icon d={copied ? I.check : I.doc} size={15} />
-      </button>
-      <p className="mt-2 text-[13.5px] leading-snug" style={{ color: T.ink }}>It goes on your cart automatically when you add something.</p>
-      <a href={LINKS.shop} className="zb mt-3 flex h-12 items-center justify-center rounded-full text-[15px] font-bold">Shop now</a>
+    <div className="mx-auto flex max-w-[400px] items-center gap-3 rounded-[20px] bg-white/90 p-2.5 pl-4" style={{ boxShadow: "inset 0 0 0 1px rgba(11,42,44,.08)" }}>
+      <div className="min-w-0 flex-1">
+        <p className="text-[12px] font-semibold" style={{ color: T.muted }}>Your code · on your cart automatically</p>
+        <button onClick={() => { navigator.clipboard?.writeText(o.code || "").then(() => { setCopied(true); setTimeout(() => setCopied(false), 1400); }); }}
+          className="mt-0.5 inline-flex items-center gap-1.5 font-mono text-[16px] font-semibold tracking-[.04em]" style={{ color: T.deep }} aria-label={`Copy code ${o.code}`}>
+          {o.code}<Icon d={copied ? I.check : I.doc} size={14} />
+        </button>
+      </div>
+      <a href={LINKS.shop} className="zb flex h-11 shrink-0 items-center rounded-full px-5 text-[14.5px] font-semibold">Shop now</a>
     </div>
   );
 }
@@ -477,7 +515,7 @@ function Claim({ w }: { w: Win }) {
 const load3D = () => import("./Case3D");
 const CaseStage3D = dynamic(load3D, {
   ssr: false,
-  loading: () => <div className="mx-auto grid aspect-[1/0.92] w-full max-w-[520px] place-items-center text-[13px] font-semibold" style={{ color: T.muted }}>Loading the case…</div>,
+  loading: () => <div className="grid h-full w-full place-items-center text-[13px] font-semibold" style={{ color: T.muted }}>Loading the case…</div>,
 });
 
 let can3d: boolean | null = null;
@@ -496,26 +534,38 @@ export function LaunchCase({ floating = true, invite = false }: { floating?: boo
   const [leaving, setLeaving] = useState(false);
   const [pulse, setPulse] = useState(false);
   const [sound, setSound] = useState(false);
-  const [state, setState] = useState<{ n: number; phase: Phase; r: Reward | null }>({ n: 0, phase: "closed", r: null });
+  const [odds, setOdds] = useState(false);
+  const [state, setState] = useState<{ n: number; phase: Phase }>({ n: 0, phase: "closed" });
   const [blocked, setBlocked] = useState(false);
   const [nearFaq, setNearFaq] = useState(false);
   const [view, setView] = useState<"3d" | "2d" | null>(null);
   const dialog = useRef<HTMLDivElement>(null);
   const opener = useRef<HTMLElement | null>(null);
-  const onState = useCallback((n: number, phase: Phase, r: Reward) => setState({ n, phase, r }), []);
-  const landed = state.phase === "landed" && state.r;
-  // live build: the prize already drawn for this visitor (here or on the Holiday Wheel), if any
-  const [win, setWin] = useState<Win | null>(null);
-  useEffect(() => { if (!LIVE_CASE) return; const w = savedWin(); if (w && REWARDS[w.idx]) { forceReward(REWARDS[w.idx]); setWin(w); } }, []);
-  const onWin = useCallback((w: Win) => { if (REWARDS[w.idx]) forceReward(REWARDS[w.idx]); setWin(w); }, []);
-  const needEntry = LIVE_CASE && !win;
-  // the case stays mounted through the unlock; the form collapses under it
+  const onState = useCallback((n: number, phase: Phase) => setState({ n, phase }), []);
+  // the opening: drawn and stored before any animation (server on the live site, browser in the preview)
+  const [opening, setOpening] = useState<{ o: Opening; r: Reward } | null>(null);
+  const [legacy, setLegacy] = useState<{ name: string; code?: string } | null>(null);
+  const [run, setRun] = useState(0);
+  useEffect(() => {
+    if (!open || opening) return;
+    if (LIVE_CASE) { const s = savedOpening(); if (s) setOpening({ o: s, r: byId(s.id)! }); else setLegacy(legacyWin()); }
+    else setOpening(previewOpen());
+  }, [open, opening]);
+  const needEntry = LIVE_CASE && !opening;
+  const landed = state.phase === "landed" && opening;
   const [flash, setFlash] = useState(0);
   const onLockedTouch = useCallback(() => setFlash((k) => k + 1), []);
+  const onOpened = useCallback((o: Opening, r: Reward) => setOpening({ o, r }), []);
+  const replay = useCallback(() => {
+    if (LIVE_CASE) setRun((k) => k + 1); // same reward, watched again
+    else { clearPreview(); setOpening(previewOpen(true)); } // preview: a new opening
+  }, []);
+
+  useEffect(() => { if (open && view === null) setView(canRun3D() ? "3d" : "2d"); }, [open, view]);
+  // every card is decoded before any reveal can start
+  useEffect(() => { if (open) preloadCards(); }, [open]);
 
   // close = minimise: the dialog shrinks into the floating button, which then pulses once
-  useEffect(() => { if (open && view === null) setView(canRun3D() ? "3d" : "2d"); }, [open, view]);
-
   const close = useCallback(() => {
     if (!floating || window.matchMedia("(prefers-reduced-motion: reduce)").matches) { setOpen(false); return; }
     setLeaving(true);
@@ -525,14 +575,14 @@ export function LaunchCase({ floating = true, invite = false }: { floating?: boo
   // entrance sequence: verification → hero → invitation after FLOW.inviteDelayMs, once per session.
   // If another overlay is open at that moment, the invitation waits until it closes (overlays never stack).
   useEffect(() => {
-    if (!invite || !isVerified() || wasInvited() || (LIVE_CASE && savedWin())) return;
+    if (!invite || !isVerified() || wasInvited() || (LIVE_CASE && (savedOpening() || legacyWin()))) return;
     let t: ReturnType<typeof setTimeout>;
     const tryOpen = () => {
       if (overlayOpen()) { t = setTimeout(tryOpen, 1000); return; }
       markInvited(); opener.current = null; setOpen(true);
     };
     t = setTimeout(tryOpen, FLOW.inviteDelayMs);
-    // fetch the 3D stage while the visitor looks at the hero, so the invitation opens ready
+    // fetch the 3D stage and the cards while the visitor looks at the hero, so the invitation opens ready
     if (canRun3D()) load3D();
     return () => clearTimeout(t);
   }, [invite]);
@@ -573,26 +623,31 @@ export function LaunchCase({ floating = true, invite = false }: { floating?: boo
   useEffect(() => {
     if (!open) return;
     const unlock = lockScroll();
+    // the full-screen case covers the page: stop painting the page's own particles underneath it
+    document.documentElement.classList.add("lc-open");
     const t = setTimeout(() => dialog.current?.querySelector<HTMLElement>("[data-autofocus]")?.focus(), 40);
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") close();
       if (e.key !== "Tab" || !dialog.current) return;
-      const f = dialog.current.querySelectorAll<HTMLElement>("button:not([disabled]), a[href]");
+      const f = dialog.current.querySelectorAll<HTMLElement>("button:not([disabled]), a[href], input, [tabindex='0']");
       if (!f.length) return;
       const first = f[0], last = f[f.length - 1];
       if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
       else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
     };
     document.addEventListener("keydown", onKey);
-    return () => { clearTimeout(t); document.removeEventListener("keydown", onKey); unlock(); opener.current?.focus?.(); };
+    return () => { clearTimeout(t); document.removeEventListener("keydown", onKey); document.documentElement.classList.remove("lc-open"); unlock(); opener.current?.focus?.(); };
   }, [open, close]);
+
+  const r = opening?.r ?? null;
+  const replayLabel = LIVE_CASE ? "Watch again" : "Open another";
 
   return (
     <>
       {floating && <button
         onClick={(e) => { opener.current = e.currentTarget; setOpen(true); }}
-        onPointerEnter={() => canRun3D() && load3D()}
-        onFocus={() => canRun3D() && load3D()}
+        onPointerEnter={() => { if (canRun3D()) load3D(); preloadCards(); }}
+        onFocus={() => { if (canRun3D()) load3D(); }}
         aria-label={LIVE_CASE ? "Open the Launch Case" : "Open the Launch Case preview"}
         tabIndex={blocked || open || nearFaq ? -1 : 0}
         aria-hidden={blocked || open || nearFaq || undefined}
@@ -603,32 +658,50 @@ export function LaunchCase({ floating = true, invite = false }: { floating?: boo
       </button>}
 
       {open && (
-        <div className="fixed inset-0 z-[120] flex items-end justify-center sm:items-center sm:p-6">
-          <div className={`lc-backdrop absolute inset-0 transition-opacity duration-300 ${leaving ? "opacity-0" : ""}`} onClick={close} />
-          <div ref={dialog} data-leaving={leaving || undefined} role="dialog" aria-modal="true" aria-labelledby="lc-title" aria-describedby="lc-desc" className="lc-dialog relative max-h-[100dvh] w-full max-w-[560px] overflow-y-auto overscroll-contain rounded-t-[30px] px-4 pb-[max(20px,env(safe-area-inset-bottom))] pt-4 sm:rounded-[32px] sm:px-6">
-            <Particles />
-            <div className="relative flex items-center justify-between">
-              <p className="flex items-center gap-2 text-[12px] font-extrabold uppercase tracking-[.14em]" style={{ color: "#036c68" }}><Icon d={I.case} size={16} />{landed ? `${RARITY_LABEL[state.r!.rarity]} reward` : state.phase === "cycling" ? "Revealing" : C.tag}</p>
-              <div className="flex gap-1.5">
-                <button onClick={() => setSound((v) => !v)} aria-pressed={sound} aria-label={sound ? "Sound on" : "Sound off"} className="grid size-11 place-items-center rounded-full bg-white/80" style={{ color: T.ink }}><Icon d={sound ? I.sound : I.mute} size={18} /></button>
-                <button data-autofocus onClick={close} aria-label={floating ? "Minimise to the Launch Case button" : "Close"} className="grid size-11 place-items-center rounded-full bg-white/80" style={{ color: T.ink }}><Icon d={I.x} size={18} /></button>
-              </div>
-            </div>
-            <h2 id="lc-title" className="mt-2 text-center text-[clamp(30px,9vw,46px)] font-extrabold leading-[1.02] tracking-[-0.055em]" style={{ color: T.ink }}>
-              {landed ? <>{state.r!.title}<span style={{ color: T.teal }}>.</span></> : state.phase === "cycling" ? <>Revealing your <span style={{ color: T.teal }}>reward…</span></> : needEntry ? <>Unlock your <span style={{ color: T.teal }}>Zythex Case.</span></> : <>{C.copy.title[0]} <span style={{ color: T.teal }}>{C.copy.title[1]}</span></>}
-            </h2>
-            <p id="lc-desc" aria-live="polite" className="mx-auto mt-2 max-w-[330px] text-center text-[14.5px] leading-snug" style={{ color: T.muted }}>{landed ? (LIVE_CASE ? `${state.r!.sub}.` : `${state.r!.sub}. ${C.copy.doneDesc}`) : state.phase === "cycling" ? "Watch the case." : needEntry ? "Enter your email to reveal your reward." : C.copy.desc}</p>
-            {view === "3d" ? <CaseStage3D key="3d" onState={onState} sound={sound} onLater={floating ? close : undefined} locked={needEntry} onLockedTouch={onLockedTouch} />
-              : view === "2d" && needEntry ? (
-                // no WebGL or reduced motion: the classic render, locked, until the email step is done
-                // eslint-disable-next-line @next/next/no-img-element
-                <button type="button" onClick={onLockedTouch} aria-label="The case is locked. Enter your email below." className="mx-auto mt-3 block w-[78%] max-w-[380px]"><img src={C.closed} alt="" className="w-full drop-shadow-[0_24px_30px_rgba(0,56,52,.35)]" draggable={false} /></button>
-              ) : view === "2d" ? <CaseStage key="2d" onState={onState} sound={sound} onLater={floating ? close : undefined} />
-              : <div className="mx-auto aspect-[1/0.92] w-full max-w-[520px]" />}
-            {LIVE_CASE && <Entry onWin={onWin} onLater={floating ? close : undefined} flash={flash} done={!needEntry} />}
-            {LIVE_CASE && landed && win && <Claim w={win} />}
-            <Odds />
+        <div ref={dialog} data-leaving={leaving || undefined} role="dialog" aria-modal="true" aria-labelledby="lc-title" aria-describedby="lc-desc"
+          className="lc-dialog fixed inset-0 z-[120] flex h-[100dvh] flex-col overflow-hidden px-4 pb-[max(14px,env(safe-area-inset-bottom))] pl-[max(16px,env(safe-area-inset-left))] pr-[max(16px,env(safe-area-inset-right))] pt-[max(10px,env(safe-area-inset-top))]">
+          <div className="lc-ambient pointer-events-none absolute inset-0" aria-hidden />
+          <Particles />
+          <div className="relative z-10 flex shrink-0 justify-end gap-1.5">
+            <button onClick={() => setSound((v) => !v)} aria-pressed={sound} aria-label={sound ? "Sound on" : "Sound off"} className="grid size-11 place-items-center rounded-full bg-white/75 backdrop-blur" style={{ color: T.ink }}><Icon d={sound ? I.sound : I.mute} size={18} /></button>
+            <button data-autofocus onClick={close} aria-label={floating ? "Minimise to the Launch Case button" : "Close"} className="grid size-11 place-items-center rounded-full bg-white/75 backdrop-blur" style={{ color: T.ink }}><Icon d={I.x} size={18} /></button>
           </div>
+          <header className="relative shrink-0 text-center">
+            <h2 id="lc-title" className="text-[clamp(30px,8.6vw,48px)] font-extrabold leading-[1.02] tracking-[-0.045em]" style={{ color: T.ink }}>
+              {landed && r ? <><span className="block">You unlocked a</span><span className="block" style={{ color: T.teal }}>{r.rarity} reward.</span></>
+                : <><span className="block">{C.copy.title[0]}</span><span className="block" style={{ color: T.teal }}>{C.copy.title[1]}</span></>}
+            </h2>
+            <p id="lc-desc" aria-live="polite" className="mx-auto mt-2 max-w-[340px] text-[15px] leading-snug" style={{ color: T.muted }}>
+              {landed && r ? <span className="font-semibold" style={{ color: T.ink }}>{r.reward}</span>
+                : state.phase === "cycling" ? "Revealing your reward…"
+                : legacy ? "This email’s welcome reward has already been claimed."
+                : C.copy.desc}
+            </p>
+          </header>
+          <div className="relative min-h-0 flex-1">
+            {legacy && !opening ? (
+              <div className="grid h-full place-items-center"><Claim o={{ opening: "", id: "", code: legacy.code, hint: `You already have ${legacy.name}.` }} /></div>
+            ) : view === "3d" ? <CaseStage3D key="3d" result={r} run={run} onState={onState} sound={sound} locked={needEntry} onLockedTouch={onLockedTouch} replayLabel={replayLabel} onReplay={replay} />
+              : view === "2d" && r ? <CaseStage key="2d" result={r} run={run} onState={onState} sound={sound} replayLabel={replayLabel} onReplay={replay} />
+              : view === "2d" ? (
+                // no WebGL or reduced motion: the classic render, locked, until the email step is done
+                <div className="grid h-full place-items-center [container-type:size]">
+                  <button type="button" onClick={onLockedTouch} aria-label="The case is locked. Enter your email below." className="block w-[min(78cqw,380px,calc(100cqh*1.25))]">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={C.closed} alt="" className="w-full drop-shadow-[0_24px_30px_rgba(0,56,52,.35)]" draggable={false} />
+                  </button>
+                </div>
+              ) : null}
+          </div>
+          <div className="relative shrink-0">
+            {LIVE_CASE && !legacy && <Entry onOpened={onOpened} flash={flash} done={!needEntry} />}
+            {LIVE_CASE && landed && opening && <Claim o={opening.o} />}
+            {!LIVE_CASE && landed && <p className="text-center text-[12.5px]" style={{ color: T.muted }}>{C.copy.doneDesc}</p>}
+            <button onClick={() => setOdds(true)} className="mx-auto mt-1.5 flex h-11 items-center gap-1.5 px-3 text-[13.5px] font-semibold" style={{ color: T.ink }}>
+              Prizes, odds &amp; rules<Icon d={I.chev} size={14} />
+            </button>
+          </div>
+          <Odds open={odds} onClose={() => setOdds(false)} />
         </div>
       )}
     </>
