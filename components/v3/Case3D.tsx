@@ -375,9 +375,9 @@ function CaseModel({ s, onSwingDone, onTick, onLanded }: { s: React.RefObject<S>
           <RoundedBox args={[W, LID, D]} radius={0.14} smoothness={6} position={[0, LID / 2, 0]} material={shell} castShadow />
           {/* lining: dark foam with the white logo, seen when open */}
           <mesh position={[0, -0.002, 0]} rotation={[Math.PI / 2, 0, 0]} material={foam}><planeGeometry args={[W - 0.24, D - 0.24]} /></mesh>
-          <mesh position={[0, -0.004, 0.6]} rotation={[Math.PI / 2, 0, 0]}>
+          <mesh position={[0, -0.01, 0.6]} rotation={[Math.PI / 2, 0, 0]}>
             <planeGeometry args={[1.5, 1.5 * (510 / 2160)]} />
-            <meshBasicMaterial map={logoW} transparent opacity={0.9} toneMapped={false} />
+            <meshBasicMaterial map={logoW} transparent opacity={0.9} toneMapped={false} polygonOffset polygonOffsetFactor={-4} polygonOffsetUnits={-4} />
           </mesh>
           {/* moulded corner bumpers and side ribs, as on the classic case */}
           {[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([x, z]) => (
@@ -386,14 +386,14 @@ function CaseModel({ s, onSwingDone, onTick, onLanded }: { s: React.RefObject<S>
           {[-1, 1].flatMap((x) => [0, 1].map((j) => (
             <RoundedBox key={`r${x}${j}`} args={[0.05, 0.04, 0.62]} radius={0.018} position={[x * (W / 2 - 0.2 - j * 0.1), LID + 0.01, 0]} material={shell} />
           )))}
-          <mesh position={[0.72, LID + 0.004, 0.66]} rotation={[-Math.PI / 2, 0, 0]}>
+          <mesh position={[0.72, LID + 0.01, 0.66]} rotation={[-Math.PI / 2, 0, 0]}>
             <planeGeometry args={[1.0, 0.175]} />
-            <meshStandardMaterial map={plate} metalness={0.85} roughness={0.32} />
+            <meshStandardMaterial map={plate} metalness={0.85} roughness={0.32} polygonOffset polygonOffsetFactor={-4} polygonOffsetUnits={-4} />
           </mesh>
           {/* top logo */}
-          <mesh position={[0, LID + 0.003, -0.12]} rotation={[-Math.PI / 2, 0, 0]}>
+          <mesh position={[0, LID + 0.01, -0.12]} rotation={[-Math.PI / 2, 0, 0]}>
             <planeGeometry args={[1.95, 1.95 * (510 / 2160)]} />
-            <meshStandardMaterial map={logoW} transparent roughness={0.4} metalness={0.2} />
+            <meshStandardMaterial map={logoW} transparent roughness={0.4} metalness={0.2} polygonOffset polygonOffsetFactor={-4} polygonOffsetUnits={-4} />
           </mesh>
           <mesh position={[0, 0.012, D / 2 + 0.002]} material={seam}><boxGeometry args={[W - 0.2, 0.018, 0.01]} /></mesh>
         </group>
@@ -596,7 +596,7 @@ export default function CaseStage3D({ result, run, onState, sound, locked = fals
           aria-label={locked ? "Launch Case, locked. Enter your email below to unlock it." : done ? "Launch Case, open" : "Launch Case. Swipe back and forth on the case, or press Enter, to unlock it."}
           aria-disabled={done || undefined}
           className={`relative aspect-[1/0.92] w-[min(100cqw,560px,calc(100cqh/0.92))] select-none rounded-[28px] outline-none ${done ? "" : "cursor-grab touch-none focus-visible:ring-2 focus-visible:ring-[#0E7F7A]/60"}`}>
-          <Canvas shadows dpr={[1, 2]} camera={{ fov: 30, position: [0, 4.2, 7.8] }} gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }} aria-hidden
+          <Canvas shadows dpr={[1, 2]} camera={{ fov: 30, position: [0, 4.2, 7.8], near: 1, far: 40 }} gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }} aria-hidden
             onCreated={({ clock: c }) => { clock.current = () => c.elapsedTime * 1000; setReady(true); }}>
             <Rig s={s} />
             <ShadowFreeze frozen={phase !== "closed"} />
