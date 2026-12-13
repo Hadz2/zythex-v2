@@ -100,8 +100,8 @@ const P = {
 function Tracker({ net, live }: { net: number; live: boolean }) {
   const reduce = useSafeReduce();
   const stops = [
-    { at: SHIPPING.freeOver, label: "Free shipping", icon: P.truck },
-    ...(live ? [{ at: SALE.gift.threshold, label: "Free GHK-Cu 50 mg", icon: P.gift }] : []),
+    { at: SHIPPING.freeOver, label: "Free shipping", img: "/c5f/pouch/final-sm.webp", away: "free shipping" },
+    ...(live ? [{ at: SALE.gift.threshold, label: "Free GHK-Cu", img: "/c5f/vials/ghk-cu-50mg-sm.webp", away: "your complimentary GHK-Cu" }] : []),
   ];
   const max = stops[stops.length - 1].at;
   const next = stops.find((s) => net < s.at);
@@ -110,14 +110,15 @@ function Tracker({ net, live }: { net: number; live: boolean }) {
     return (
       <div className="mx-5 flex items-center gap-3 rounded-2xl px-4 py-3" style={{ background: MINT }}>
         <span className="grid size-8 place-items-center rounded-full text-white" style={{ background: TEAL }}><Svg d={P.check} size={16} /></span>
-        <p className="text-[13.5px] font-semibold">{live ? "All rewards unlocked: free shipping + free GHK-Cu" : "Free shipping unlocked"}</p>
+        <p className="text-[13.5px] font-semibold">{live ? "Free shipping + complimentary GHK-Cu unlocked." : "Free shipping unlocked."}</p>
       </div>
     );
   }
   return (
     <div className="mx-5 rounded-[20px] px-4 pb-4 pt-3.5" style={{ background: "rgba(255,255,255,.7)", boxShadow: "inset 0 0 0 1px rgba(255,255,255,.9)" }}>
+      {net >= SHIPPING.freeOver && <p className="mb-1 flex items-center gap-1.5 text-[13px] font-semibold" style={{ color: TEAL }}><Svg d={P.check} size={14} />Free shipping unlocked.</p>}
       <p className="text-[13.5px] leading-snug">
-        <b className="text-[17px] font-extrabold tabular-nums" style={{ color: TEAL }}>{money(left)}</b> away from <b>{next.label.toLowerCase().replace("ghk-cu", "GHK-Cu")}</b>
+        <b className="text-[17px] font-extrabold tabular-nums" style={{ color: TEAL }}>{money(left)}</b> away from <b>{next.away}</b>.
       </p>
       {/* equal-width segments, one per stop, so labels never collide; each fills toward its own threshold */}
       <div className="mt-3.5 flex items-center gap-1.5" role="progressbar" aria-label="Progress to rewards" aria-valuemin={0} aria-valuemax={max} aria-valuenow={Math.min(net, max)}>
@@ -129,8 +130,10 @@ function Tracker({ net, live }: { net: number; live: boolean }) {
               <div className="h-2 flex-1 overflow-hidden rounded-full" style={{ background: "rgba(11,42,44,.08)" }}>
                 <motion.div className="h-full rounded-full" style={{ background: `linear-gradient(90deg, #3AA79E, ${TEAL})`, transformOrigin: "0 50%" }} initial={false} animate={{ scaleX: f }} transition={{ duration: reduce ? 0 : 0.6, ease }} />
               </div>
-              <span className="grid size-8 shrink-0 place-items-center rounded-full transition-colors duration-300" style={{ background: done ? TEAL : "#fff", color: done ? "#fff" : TEAL, boxShadow: done ? "0 4px 12px -4px rgba(14,127,122,.6)" : "inset 0 0 0 1.5px rgba(14,127,122,.35)" }}>
-                <Svg d={done ? P.check : s.icon} size={15} />
+              <span className="relative grid size-10 shrink-0 place-items-center overflow-visible rounded-full transition-colors duration-300" style={{ background: done ? MINT : "#fff", boxShadow: done ? "0 0 0 2px " + TEAL : "inset 0 0 0 1.5px rgba(14,127,122,.35)" }}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={s.img} alt="" width={40} height={40} className={`object-contain drop-shadow-[0_3px_3px_rgba(11,42,44,.25)] ${i ? "h-[34px] w-auto" : "h-[30px] w-[30px]"}`} />
+                {done && <span className="absolute -right-1 -top-1 grid size-[18px] place-items-center rounded-full text-white" style={{ background: TEAL }}><Svg d={P.check} size={11} /></span>}
               </span>
             </div>
           );
@@ -226,13 +229,17 @@ export function CartDrawer() {
 
               {lines.length === 0 ? (
                 <div className="flex flex-1 flex-col items-center justify-center px-8 pb-10 text-center">
-                  <div className="relative mb-6 grid size-32 place-items-center rounded-full" style={{ background: "radial-gradient(circle at 40% 35%, #fff 0%, #CDEEE8 60%, #A6E0D6 100%)", boxShadow: "inset 0 -10px 30px rgba(14,127,122,.18)" }}>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src="/c5f/vials/bpc-157-10mg-sm.webp" alt="" width={56} height={100} className="h-[96px] w-auto drop-shadow-[0_12px_12px_rgba(11,42,44,.25)]" />
+                  <div className="relative mb-6 grid size-40 place-items-center rounded-full" style={{ background: "radial-gradient(circle at 40% 35%, #fff 0%, #CDEEE8 60%, #A6E0D6 100%)", boxShadow: "inset 0 -10px 30px rgba(14,127,122,.18)" }}>
+                    {/* the empty pouch floats, waiting to be filled */}
+                    <div className="v3-float" style={{ ["--amp" as string]: "6px", ["--dur" as string]: "4.6s", ["--delay" as string]: "0s" }}>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src="/c5f/pouch/front-open-sm.webp" alt="" width={140} height={140} className="h-[124px] w-auto drop-shadow-[0_16px_14px_rgba(11,42,44,.28)]" />
+                    </div>
+                    <div aria-hidden className="v3-shadow absolute bottom-4 left-1/2 h-3 w-20 -translate-x-1/2 rounded-[50%]" style={{ ["--dur" as string]: "4.6s", ["--delay" as string]: "0s", background: "radial-gradient(closest-side, rgba(10,61,62,.3), transparent)" }} />
                   </div>
                   <p className="text-[20px] font-extrabold tracking-[-0.02em]">Your cart is empty</p>
                   <p className="mt-2 max-w-[300px] text-[14px] leading-relaxed" style={{ color: MUTED }}>{live ? "Buy one, get one free on every peptide, same compound and strength." : "Every compound ships with a published lab report."} Free shipping on orders of ${SHIPPING.freeOver}+.</p>
-                  <a href={`${LINKS.home}#featured`} onClick={() => setOpen(false)} className="mt-6 inline-flex h-12 items-center rounded-full px-7 text-[15px] font-bold text-white" style={{ background: INK }}>Browse products</a>
+                  <a href={LINKS.shop} onClick={() => setOpen(false)} className="mt-6 inline-flex h-12 items-center rounded-full px-7 text-[15px] font-bold text-white" style={{ background: INK }}>Browse products</a>
                 </div>
               ) : (
                 <>

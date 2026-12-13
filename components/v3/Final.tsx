@@ -17,6 +17,7 @@ import { Particles } from "./Particles";
 import { MobileMenu } from "./MobileMenu";
 import { FaqSection, FaqPage } from "./Faq";
 import { LaunchCase } from "./LaunchCase";
+import { CertificateScan } from "./LabResults";
 import { I, Icon, Logo, T, VialImg, h2 } from "./ui";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
@@ -35,7 +36,7 @@ function Reveal({ children, className, delay = 0 }: { children: React.ReactNode;
 function PromoBar() {
   return (
     <div className="relative z-30 text-white" style={{ background: T.deep }}>
-      <a href={`${LINKS.home}#offers`} className="mx-auto flex max-w-[1320px] items-center justify-center gap-3 px-4 py-2.5 text-center text-[13px]">
+      <a href={LINKS.shop} className="mx-auto flex max-w-[1320px] items-center justify-center gap-3 px-4 py-2.5 text-center text-[13px]">
         {SALE.active ? (
           <>
             <span className="hidden rounded-full px-2.5 py-0.5 text-[11px] font-bold sm:inline" style={{ background: T.aqua, color: T.deep }}>Sale</span>
@@ -50,7 +51,7 @@ function PromoBar() {
   );
 }
 
-const NAV: [string, string][] = [["Shop", LINKS.shop], ["Lab Results", LINKS.labResults], ["Mix & Match", `${LINKS.home}#mix`], ["Membership", LINKS.membership], ["FAQ", LINKS.faq]];
+const NAV: [string, string][] = [["Shop", LINKS.shop], ["Lab Results", LINKS.labResults], ["Mix & Match", LINKS.mixMatch], ["Membership", LINKS.membership], ["FAQ", LINKS.faq]];
 
 function Nav() {
   const { count, setOpen } = useCart();
@@ -136,7 +137,7 @@ function Hero() {
         <div className="relative grid items-center gap-5 sm:gap-10 lg:grid-cols-[1.08fr_1fr] lg:gap-12 [&>*]:min-w-0">
           <div>
             {SALE.active && (
-              <motion.a href="#offers" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={reduce ? { duration: 0 } : { duration: 0.7, ease: EASE }} className="hidden max-w-full items-center gap-2 rounded-full bg-white py-1.5 pl-1.5 pr-4 text-[13px] font-semibold shadow-sm transition-shadow hover:shadow-md sm:inline-flex" style={{ color: T.ink }}>
+              <motion.a href={LINKS.mixMatch} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={reduce ? { duration: 0 } : { duration: 0.7, ease: EASE }} className="hidden max-w-full items-center gap-2 rounded-full bg-white py-1.5 pl-1.5 pr-4 text-[13px] font-semibold shadow-sm transition-shadow hover:shadow-md sm:inline-flex" style={{ color: T.ink }}>
                 <span className="shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-bold text-white" style={{ background: T.teal }}>Sale</span>
                 <span className="truncate">Buy one, get one free on every peptide</span>
               </motion.a>
@@ -152,7 +153,7 @@ function Hero() {
               Lyophilised research compounds with a published lab report for every lot. Same-day dispatch before 2 PM CT. For laboratory research use only.
             </motion.p>
             <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={reduce ? { duration: 0 } : { delay: 0.6, duration: 0.8, ease: EASE }} className="mt-5 flex flex-wrap items-center gap-3 sm:mt-7">
-              <a href="#featured" className="group inline-flex h-14 items-center gap-3 rounded-full pl-7 pr-2 text-[15px] font-bold text-white" style={{ background: T.ink }}>
+              <a href={LINKS.shop} className="group inline-flex h-14 items-center gap-3 rounded-full pl-7 pr-2 text-[15px] font-bold text-white" style={{ background: T.ink }}>
                 Shop compounds
                 <span className="grid size-10 place-items-center rounded-full transition-transform duration-300 group-hover:rotate-[-45deg]" style={{ background: T.aqua, color: T.ink }}><Icon d={I.arrow} size={15} /></span>
               </a>
@@ -196,7 +197,7 @@ function Hero() {
             </div>
             {SALE.active && (
               <motion.div style={front} className="absolute -left-8 top-[1%] z-20 hidden sm:block xl:-left-12">
-                <motion.a href="#offers" initial={{ rotate: -8, y: -30, opacity: 0 }} animate={{ rotate: -4, y: 0, opacity: 1 }} transition={reduce ? { duration: 0 } : { type: "spring", stiffness: 120, damping: 14, delay: 0.7 }} className="block w-[112px] origin-top-left rounded-[16px] bg-white px-3 pb-2.5 pt-2 shadow-[0_24px_50px_-18px_rgba(11,42,44,.45)] max-[359px]:scale-[.84] sm:w-[160px] sm:rounded-[22px] sm:px-4 sm:pb-4 sm:pt-3.5" style={{ color: T.ink }}>
+                <motion.a href={LINKS.mixMatch} initial={{ rotate: -8, y: -30, opacity: 0 }} animate={{ rotate: -4, y: 0, opacity: 1 }} transition={reduce ? { duration: 0 } : { type: "spring", stiffness: 120, damping: 14, delay: 0.7 }} className="block w-[112px] origin-top-left rounded-[16px] bg-white px-3 pb-2.5 pt-2 shadow-[0_24px_50px_-18px_rgba(11,42,44,.45)] max-[359px]:scale-[.84] sm:w-[160px] sm:rounded-[22px] sm:px-4 sm:pb-4 sm:pt-3.5" style={{ color: T.ink }}>
                   <p className="text-[11px] font-bold sm:text-[12.5px]" style={{ color: T.teal }}>On every peptide</p>
                   <p className="mt-0.5 text-[30px] font-extrabold leading-none tracking-[-0.05em] sm:text-[46px]">BOGO</p>
                   <p className="mt-2 border-t border-dashed pt-2 text-[10.5px] font-medium leading-snug sm:text-[11.5px]" style={{ borderColor: "rgba(11,42,44,.2)", color: T.muted }}>Same compound and strength</p>
@@ -227,15 +228,15 @@ function HeroAdd({ c }: { c: Compound }) {
 
 /* ------------------------------------------------------------------ featured products */
 
-const Card = memo(function Card({ c }: { c: Compound }) {
+export const Card = memo(function Card({ c, grid = false }: { c: Compound; grid?: boolean }) {
   const { add } = useCart();
   const [sku, setSku] = useState(c.variants[0].sku);
   const [done, setDone] = useState(false);
   useEffect(() => { if (!done) return; const t = setTimeout(() => setDone(false), 1400); return () => clearTimeout(t); }, [done]);
   const v = c.variants.find((x) => x.sku === sku)!;
   return (
-    <article className="group flex w-[236px] shrink-0 snap-start flex-col sm:w-[272px]">
-      <div className="relative grid aspect-[1/1.1] place-items-center overflow-hidden rounded-[22px] sm:rounded-[26px]" style={{ background: "linear-gradient(180deg,#EAF6F4 0%,#CCE9E3 100%)", boxShadow: "inset 0 1px 0 rgba(255,255,255,.9), 0 18px 40px -30px rgba(11,42,44,.5)" }}>
+    <article className={`group relative flex flex-col ${grid ? "min-w-0" : "w-[236px] shrink-0 snap-start sm:w-[272px]"}`}>
+      <a href={`${LINKS.product}/${c.id}`} aria-label={`${c.name}: view details`} className="relative grid aspect-[1/1.1] place-items-center overflow-hidden rounded-[22px] sm:rounded-[26px]" style={{ background: "linear-gradient(180deg,#EAF6F4 0%,#CCE9E3 100%)", boxShadow: "inset 0 1px 0 rgba(255,255,255,.9), 0 18px 40px -30px rgba(11,42,44,.5)" }}>
         <div className="pointer-events-none absolute left-1/2 top-[14%] size-[70%] -translate-x-1/2 rounded-full opacity-70 blur-2xl" style={{ background: "radial-gradient(circle, #fff 0%, transparent 70%)" }} />
         {!c.inStock && <span className="absolute left-3 top-3 rounded-full bg-white/90 px-2.5 py-1 text-[11.5px] font-bold" style={{ color: T.ink }}>Sold out</span>}
         <div className="pointer-events-none absolute bottom-[8%] left-1/2 h-[7%] w-[44%] -translate-x-1/2 rounded-[50%]" style={{ background: "radial-gradient(closest-side, rgba(11,42,44,.3), transparent)" }} />
@@ -244,10 +245,10 @@ const Card = memo(function Card({ c }: { c: Compound }) {
             <VialImg src={v.image} alt={`${c.name} ${v.strength} vial`} sizes="(min-width: 640px) 140px, 120px" className={`h-auto w-full ${c.inStock ? "" : "opacity-60 grayscale-[.3]"}`} />
           </motion.div>
         </AnimatePresence>
-      </div>
+      </a>
       <div className="flex flex-1 flex-col px-1 pt-3 sm:pt-4">
         <div className="flex items-baseline justify-between gap-2">
-          <h3 className="text-[15.5px] font-bold leading-snug sm:text-[17px]" style={{ color: T.ink }}>{c.name}</h3>
+          <h3 className="min-w-0 text-[15.5px] font-bold leading-snug sm:text-[17px]" style={{ color: T.ink }}><a href={`${LINKS.product}/${c.id}`} className="hover:underline">{c.name}</a></h3>
           <span className="shrink-0 text-[15px] font-bold tabular-nums" style={{ color: T.ink }}>{money(v.price)}</span>
         </div>
         {c.variants.length > 1 ? (
@@ -330,122 +331,10 @@ function Featured({ cat }: { cat: Cat }) {
   );
 }
 
-/* ------------------------------------------------------------------ the current offers */
-
-function Offers() {
-  if (!SALE.active) return null;
-  const bpc = byCompound("bpc-157").variants[0], ghk = byCompound("ghk-cu").variants[0];
-  return (
-    <section id="offers" className="mx-auto mt-16 max-w-[1320px] scroll-mt-24 px-4 sm:mt-24" aria-label="Current offers">
-      <div className="grid gap-4 sm:gap-5 xl:grid-cols-[1.35fr_1fr]">
-        <Reveal className="relative overflow-hidden rounded-[30px] p-7 text-white sm:rounded-[32px] sm:p-10">
-          <div className="absolute inset-0" style={{ background: `linear-gradient(135deg, ${T.deep} 0%, #0E5F5C 60%, #138A82 100%)` }} />
-          <div className="pointer-events-none absolute -right-20 -top-24 size-[420px] rounded-full opacity-40 blur-2xl" style={{ background: "radial-gradient(circle, #9BE5DA, transparent 60%)" }} />
-          <div className="relative grid items-center gap-6 sm:grid-cols-[1fr_auto]">
-            <div>
-              <p className="text-[14px] font-semibold text-[#8FD9CF]">Ends {SALE.endsLabel}</p>
-              <h2 className="mt-2 text-[34px] font-extrabold leading-[1] tracking-[-0.045em] sm:text-[52px]">Buy one,<br />get one free</h2>
-              <p className="mt-4 max-w-[400px] text-[15.5px] leading-relaxed text-white/75">On every peptide: add two of the same compound and strength, and the second one is free. Worked out in your cart, no code needed.</p>
-              <a href="#featured" className="mt-6 inline-flex h-12 items-center gap-2 rounded-full bg-white px-6 text-[14.5px] font-bold" style={{ color: T.ink }}>Shop the sale <Icon d={I.arrow} size={15} /></a>
-              <p className="mt-4 text-[12.5px] text-white/55">Lab supplies are not included.</p>
-            </div>
-            <div className="relative mx-auto flex w-[220px] items-end justify-center sm:w-[250px]" aria-hidden>
-              <VialImg src={bpc.image} alt="" sizes="130px" className="relative z-10 -mr-6 h-auto w-[52%] drop-shadow-[0_20px_20px_rgba(0,0,0,.3)]" />
-              <VialImg src={bpc.image} alt="" sizes="130px" className="h-auto w-[52%] -translate-y-2 opacity-95 drop-shadow-[0_20px_20px_rgba(0,0,0,.3)]" />
-              <span className="absolute -right-1 top-2 z-20 rounded-full px-3 py-1.5 text-[13px] font-extrabold" style={{ background: T.aqua, color: T.deep }}>2nd free</span>
-            </div>
-          </div>
-        </Reveal>
-        <Reveal delay={0.08} className="relative overflow-hidden rounded-[30px] bg-white p-7 sm:rounded-[32px] sm:p-9" >
-          <div className="pointer-events-none absolute -bottom-24 -right-16 size-[320px] rounded-full opacity-60 blur-2xl" style={{ background: "radial-gradient(circle, #BFE7FF, transparent 62%)" }} />
-          <div className="relative flex h-full gap-5">
-            <div className="flex flex-1 flex-col">
-              <span className="grid size-10 place-items-center rounded-xl" style={{ background: T.mist, color: T.teal }}><Icon d={I.gift} size={19} /></span>
-              <h2 className="mt-4 text-[26px] font-extrabold leading-[1.05] tracking-[-0.04em] sm:text-[32px]" style={{ color: T.ink }}>Free GHK-Cu 50 mg</h2>
-              <p className="mt-3 text-[15px] leading-relaxed" style={{ color: T.muted }}>Spend ${SALE.gift.threshold} and we add a GHK-Cu 50 mg vial to your cart automatically.</p>
-              <div className="flex-1" />
-              <p className="mt-5 text-[12.5px]" style={{ color: T.muted }}>Ends {SALE.endsLabel}. ${SALE.gift.threshold} is counted after BOGO savings.</p>
-            </div>
-            <VialImg src={ghk.image} alt="GHK-Cu 50 mg vial with blue powder" sizes="110px" className="relative h-auto w-[30%] max-w-[120px] self-center drop-shadow-[0_18px_18px_rgba(11,42,44,.22)]" />
-          </div>
-        </Reveal>
-      </div>
-      <Reveal className="mt-4 flex flex-col items-start justify-between gap-2 rounded-[24px] px-6 py-4 sm:mt-5 sm:flex-row sm:items-center" >
-        <div className="flex items-center gap-3 text-[14.5px] font-semibold" style={{ color: T.ink }}>
-          <span className="grid size-9 place-items-center rounded-full bg-white" style={{ color: T.teal }}><Icon d={I.truck} size={17} /></span>
-          Free shipping on orders of ${SHIPPING.freeOver} or more. Otherwise a flat ${SHIPPING.flat}.
-        </div>
-        <a href={LINKS.shipping} className="inline-flex min-h-11 items-center text-[14px] font-semibold underline-offset-4 hover:underline" style={{ color: T.teal }}>Shipping and handling</a>
-      </Reveal>
-    </section>
-  );
-}
-
-/* ------------------------------------------------------------------ certificates */
-
-const COA = CATALOG;
-
-function Certificates() {
-  const [id, setId] = useState("bpc-157");
-  const c = byCompound(id);
-  const reduce = useSafeReduce();
-  return (
-    <section id="certificates" className="mx-auto mt-20 max-w-[1320px] scroll-mt-24 px-4 sm:mt-28" aria-labelledby="v3-coa">
-      <div className="grid gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:gap-14">
-        <div>
-          <h2 id="v3-coa" className={h2} style={{ color: T.ink }}>The certificate behind your vial</h2>
-          <p className="mt-3 max-w-[460px] text-[15.5px] leading-relaxed sm:text-[16.5px]" style={{ color: T.muted }}>Every compound has a published lab report from {LAB.name}. Choose one to see its current lot. {LAB.scope}</p>
-          <label htmlFor="v3-coa-pick" className="sr-only">Compound</label>
-          <div className="mt-5 lg:hidden">
-            <select id="v3-coa-pick" value={id} onChange={(e) => setId(e.target.value)} className="h-12 w-full rounded-2xl border bg-white px-4 text-[15px] font-semibold" style={{ color: T.ink, borderColor: "rgba(11,42,44,.14)" }}>
-              {COA.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
-            </select>
-          </div>
-          <ul className="mt-6 hidden flex-wrap gap-2 lg:flex" aria-label="Compounds">
-            {COA.map((x) => (
-              <li key={x.id}><button onClick={() => setId(x.id)} aria-pressed={x.id === id} className="h-10 rounded-full px-4 text-[13.5px] font-semibold transition-colors" style={x.id === id ? { background: T.ink, color: "#fff" } : { background: "#fff", color: T.ink, boxShadow: "inset 0 0 0 1px rgba(11,42,44,.1)" }}>{x.name}</button></li>
-            ))}
-          </ul>
-        </div>
-
-        <div className="relative rounded-[30px] px-4 py-8 sm:px-10 sm:py-10" style={{ background: "linear-gradient(180deg,#F2F8F7 0%,#E2F0ED 100%)", boxShadow: "inset 0 0 0 1px rgba(11,42,44,.05)" }}>
-          <div className="relative mx-auto grid max-w-[560px] grid-cols-[34%_1fr] items-end">
-            {/* the report sheet, behind the vial */}
-            <AnimatePresence mode="wait" initial={false}>
-              <motion.div key={c.id} className="col-span-2 col-start-1 row-start-1 ml-[18%] rounded-[18px] bg-white p-5 pl-[24%] shadow-[0_30px_50px_-30px_rgba(11,42,44,.5)] sm:p-7 sm:pl-[22%]" style={{ rotate: "1.5deg" }} initial={reduce ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={reduce ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, y: -6, transition: { duration: 0.15 } }} transition={{ duration: 0.3, ease: EASE }}>
-                <div className="flex items-center justify-between gap-2">
-                  <Logo className="h-[14px] w-auto" />
-                  <span className="text-[10.5px] font-semibold" style={{ color: T.muted }}>Lab report</span>
-                </div>
-                <p className="mt-4 text-[20px] font-extrabold leading-tight tracking-[-0.03em] sm:text-[24px]" style={{ color: T.ink }}>{c.name}</p>
-                <dl className="mt-3 grid gap-2 text-[13px]">
-                  <div className="flex justify-between gap-3 border-b border-dashed pb-2" style={{ borderColor: T.line }}><dt style={{ color: T.muted }}>Lot</dt><dd className="break-all text-right font-bold tabular-nums" style={{ color: T.teal }}>{c.lot.code}</dd></div>
-                  <div className="flex justify-between gap-3 border-b border-dashed pb-2" style={{ borderColor: T.line }}><dt style={{ color: T.muted }}>Report date</dt><dd className="font-semibold" style={{ color: T.ink }}>{c.lot.tested}</dd></div>
-                  <div className="flex justify-between gap-3"><dt style={{ color: T.muted }}>Tested by</dt><dd className="font-semibold" style={{ color: T.ink }}>{LAB.name}</dd></div>
-                </dl>
-                {c.lot.note && <p className="mt-3 rounded-lg px-2.5 py-1.5 text-[12px] font-semibold" style={{ background: T.mist, color: T.teal }}>{c.lot.note}</p>}
-                <a href={LINKS.labResults} className="mt-4 inline-flex h-11 items-center gap-2 rounded-full px-5 text-[13.5px] font-bold text-white" style={{ background: T.ink }}><Icon d={I.doc} size={15} /> Open the report</a>
-              </motion.div>
-            </AnimatePresence>
-            <div className="relative z-10 col-start-1 row-start-1 -mb-3 self-end">
-              <AnimatePresence mode="popLayout" initial={false}>
-                <motion.div key={c.id} initial={reduce ? false : { opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.12 } }} transition={{ duration: 0.35, ease: EASE }}>
-                  <VialImg src={c.variants[c.id === "ghk-cu" ? 1 : 0].image} alt={`${c.name} vial`} sizes="190px" className="h-auto w-full drop-shadow-[0_24px_20px_rgba(11,42,44,.28)]" />
-                </motion.div>
-              </AnimatePresence>
-            </div>
-          </div>
-          <p className="mt-8 text-center text-[12.5px]" style={{ color: T.muted }}>Reports open as PDFs on the <a href={LINKS.labResults} className="font-semibold underline underline-offset-2" style={{ color: T.teal }}>Lab Results</a> page.</p>
-        </div>
-      </div>
-    </section>
-  );
-}
-
 /* ------------------------------------------------------------------ footer with newsletter */
 
 const COLS: [string, [string, string][]][] = [
-  ["Shop", [["All products", LINKS.shop], ["Lab results", LINKS.labResults], ["Mix & Match", `${LINKS.home}#mix`], ["Membership", LINKS.membership]]],
+  ["Shop", [["All products", LINKS.shop], ["Lab results", LINKS.labResults], ["Mix & Match", LINKS.mixMatch], ["Membership", LINKS.membership]]],
   ["Company", [["About", LINKS.about], ["Quality standards", LINKS.quality], ["Research notes", LINKS.research], ["Partner program", LINKS.partner], ["Contact", LINKS.contact]]],
   ["Help", [["FAQ", LINKS.faq], ["Shipping and handling", LINKS.shipping], ["Returns and refunds", LINKS.returns], ["Order status", LINKS.orderStatus], ["My account", LINKS.account]]],
   ["Policies", [["Terms of service", LINKS.terms], ["Privacy policy", LINKS.privacy], ["Research use policy", LINKS.researchUse]]],
@@ -515,20 +404,24 @@ function Footer() {
 
 /* ------------------------------------------------------------------ page */
 
-/** The /faq page of this preview: same header, cart and footer around the searchable FAQ. */
-export function FaqRoute() {
+/** Every v3 page: announcement bar, nav, cart, footer and the Launch Case button around the content. */
+export function Shell({ children, floatingCase = true }: { children: React.ReactNode; floatingCase?: boolean }) {
   return (
     <CartProvider>
       <div className="c5f v3 min-h-screen overflow-x-clip pb-0 font-[family-name:var(--font-jakarta)]" style={{ background: T.mist, color: T.ink }}>
         <PromoBar />
         <Nav />
-        <main><FaqPage /></main>
+        <main>{children}</main>
         <Footer />
         <CartDrawer />
-        <LaunchCase floating={false} />
+        <LaunchCase floating={floatingCase} />
       </div>
     </CartProvider>
   );
+}
+
+export function FaqRoute() {
+  return <Shell floatingCase={false}><FaqPage /></Shell>;
 }
 
 export default function Final() {
@@ -540,9 +433,8 @@ export default function Final() {
         <main>
           <Hero />
           <Shop />
-          <Offers />
           <Pouch />
-          <Certificates />
+          <CertificateScan />
           <MixMatch />
           <FaqSection />
         </main>

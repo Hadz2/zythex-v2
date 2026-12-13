@@ -101,24 +101,31 @@ export const FLOW = {
 /* ------------------------------------------------------------------ links (paths of the current site) */
 
 export const LINKS = {
-  home: "/v3", // preview route of this homepage
-  shop: "/shop",
-  labResults: "/lab-results",
-  quality: "/quality-standards",
-  about: "/about",
-  research: "/research-notes",
-  partner: "/partner-program",
-  contact: "/contact",
-  faq: "/v3/faq", // preview route; the live store uses /faq
-  shipping: "/shipping-handling",
-  returns: "/returns-refunds",
-  orderStatus: "/order-status",
+  home: "/v3", // every link below is a v3 preview route; the base path changes in one place
+  shop: "/v3/shop",
+  product: "/v3/product", // + /[compound id]
+  labResults: "/v3/lab-results",
+  mixMatch: "/v3/mix-match",
+  membership: "/v3/membership",
+  launchCase: "/v3/launch-case",
+  faq: "/v3/faq",
+  contact: "/v3/contact",
+  shipping: "/v3/shipping",
+  returns: "/v3/returns",
+  about: "/v3/about",
+  quality: "/v3/lab-results",
+  research: "/v3/about",
+  partner: "/v3/contact",
+  orderStatus: "/v3/track",
+  search: "/v3/search",
+  account: "/v3/account",
+  dashboard: "/v3/account/dashboard",
+  orders: "/v3/account/orders",
+  rewards: "/v3/account/rewards",
   terms: "/v3/terms", // draft pages, pending legal review
   privacy: "/v3/privacy",
   researchUse: "/v3/research-use",
   verify: "/v3/verify",
-  account: "/my-account",
-  membership: "/membership", // planned: Zythex Rewards, Plus and Elite
 };
 
 export const BRAND = {
@@ -145,10 +152,50 @@ export const FAQ: [string, string][] = [
   ["Can I cancel or return an order?", "You can cancel for a full refund until the shipping label is created. Sales are final, except a wrong item (report within 14 days for a replacement), a broken or compromised vial (within 7 days), or a verified certificate discrepancy (within 30 days for a refund or replacement). Opened, reconstituted or misstored items can't be returned."],
 ];
 
-/** FAQ categories. Answers stay in FAQ above, word for word; this only groups them by question. */
+// Questions added for the master brief (facts already confirmed above; nothing new is claimed)
+FAQ.push(
+  ["Who can buy from Zythex Labs?", "Researchers aged 21 or older in the United States. You confirm your age and research use when you enter the site, and you need an account to order."],
+  ["What is the Zythex Launch Case?", "A preview of an upcoming launch campaign. It is a demonstration only: no reward is issued, saved or redeemable, and final rules and odds will be published before any live campaign."],
+  ["Do offers combine with each other?", "No. Offers don't stack: when volume pricing launches it will not combine with BOGO, and each order gets one offer per item."],
+  ["What does a lab report show?", "Each report is issued for a specific lot and lists the tests run on that lot. Testing varies by lot, so always match the lot number on your vial to the report."],
+  ["What if a report says pending?", "A lot shows \u201cReport pending\u201d until its PDF is published on the Lab Results page. We never show results for a lot before its report is available."],
+  ["Which carriers do you use?", "Orders ship by USPS or UPS within the United States only. A tracking link is emailed when the label is created."],
+);
+
+/** FAQ categories (master brief). Answers stay in FAQ above, word for word; this only groups them. */
 export const FAQ_CATS = [
-  { id: "products", label: "Products & testing", icon: "shield", qs: [0, 1] },
-  { id: "shipping", label: "Shipping", icon: "truck", qs: [2, 3, 4] },
-  { id: "offers", label: "Offers", icon: "gift", qs: [5, 6] },
-  { id: "orders", label: "Orders & payment", icon: "card", qs: [7, 8] },
+  { id: "general", label: "General", icon: "help", qs: [0, 9, 10] },
+  { id: "products", label: "Products", icon: "vial", qs: [5, 6, 11] },
+  { id: "shipping", label: "Shipping & Delivery", icon: "truck", qs: [2, 3, 4, 14] },
+  { id: "orders", label: "Orders & Payments", icon: "card", qs: [7] },
+  { id: "returns", label: "Returns & Refunds", icon: "box", qs: [8] },
+  { id: "testing", label: "Laboratory Testing", icon: "shield", qs: [1, 12, 13] },
 ] as const;
+
+/** Stable slug for a question, used for #deep-links. */
+export const faqSlug = (i: number) => FAQ[i][0].toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 48);
+
+/* ------------------------------------------------------------------ lab reports */
+
+export type Report = { id: string; compound: string; lot: string; tested: string; lab: string; note?: string; strengths: string[]; pdf?: string };
+/** One report per compound's current lot. Add a PDF path (public/…) to make "Download PDF" live; until then it shows as pending. */
+export const REPORTS: Report[] = CATALOG.map((c) => ({
+  id: c.id, compound: c.name, lot: c.lot.code, tested: c.lot.tested, lab: LAB.name, note: c.lot.note,
+  strengths: c.variants.map((v) => v.strength), pdf: undefined,
+}));
+
+/* ------------------------------------------------------------------ volume pricing (pending) */
+
+/** Volume pricing is separate from Mix & Match and from BOGO, and never stacks with them.
+ *  Thresholds and percentages are PENDING the owner's decision: null shows "to be announced". */
+export const VOLUME = {
+  live: false,
+  tiers: [{ min: 10, pct: null as number | null }, { min: 25, pct: null as number | null }, { min: 50, pct: null as number | null }],
+};
+
+/* ------------------------------------------------------------------ membership (billing disabled) */
+
+export const PLANS = [
+  { id: "plus", name: "Zythex Plus", price: 14.99, perks: ["7% off every order", "6× reward points", "Early access to new compounds", "Member-only launches"], note: "Free shipping is not included automatically." },
+  { id: "elite", name: "Zythex Elite", price: 79.99, perks: ["12× reward points", "3,000 bonus points every month", "Priority shipment", "Early access to new compounds", "Member-only launches"], note: "" },
+];

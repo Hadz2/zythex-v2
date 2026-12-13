@@ -39,7 +39,7 @@ export const LAUNCH_CASE: CaseTheme = {
     hint: ["Swipe back and forth", "Keep swiping", "Almost open", "Opening…"],
     desc: "Swipe back and forth without lifting your finger to open the case.",
     doneTag: "Case unlocked",
-    doneDesc: "Demo reward only. No credit has been issued.",
+    doneDesc: "Demo only: nothing has been issued.",
   },
   feel: { travel: 2.25, travelCap: 1125, latches: [0.32, 0.68], swingMs: 1050, riseMs: 760, bobS: 3 },
 };

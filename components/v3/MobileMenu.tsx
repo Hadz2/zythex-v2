@@ -1,16 +1,18 @@
 "use client";
 
-// Grouped mobile navigation: a frosted full-height sheet with Shop / Explore / Support.
+// Grouped mobile navigation: a frosted full-height sheet with Shop / Explore / Support / Account, with a product strip.
 // Escape, the close button or a tap on the backdrop closes it; focus is trapped inside while open,
 // the page behind does not scroll, and focus returns to the menu button on close.
 
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
-import { LINKS } from "./config";
+import { LINKS, byCompound, money } from "./config";
 import { useSafeReduce } from "./useSafeReduce";
-import { I, Icon, Logo, T } from "./ui";
+import { I, Icon, Logo, T, VialImg } from "./ui";
 
 type Item = { label: string; href?: string; icon: string; note?: string; onClick?: () => void };
+
+const STRIP = ["bpc-157", "ghk-cu", "zl-r3", "tb-500", "mots-c", "zythex-h2o"];
 
 export const openLaunchCase = () => window.dispatchEvent(new CustomEvent("v3:case"));
 
@@ -42,19 +44,25 @@ export function MobileMenu({ open, onClose }: { open: boolean; onClose: () => vo
 
   const explore: Item[] = [
     { label: "Lab Results", href: LINKS.labResults, icon: I.doc },
-    { label: "Mix & Match", href: `${LINKS.home}#mix`, icon: I.mix },
+    { label: "Mix & Match", href: LINKS.mixMatch, icon: I.mix },
     { label: "Membership", href: LINKS.membership, icon: I.star },
-    { label: "Launch Case", icon: I.case, note: "Preview", onClick: () => { onClose(); setTimeout(openLaunchCase, 220); } },
+    { label: "Zythex Launch Case", icon: I.case, note: "Preview", onClick: () => { onClose(); setTimeout(openLaunchCase, 220); } },
   ];
   const support: Item[] = [
     { label: "FAQ", href: LINKS.faq, icon: I.help },
     { label: "Contact Us", href: LINKS.contact, icon: I.mail },
+    { label: "Shipping & Delivery", href: LINKS.shipping, icon: I.truck },
+    { label: "Returns & Refunds", href: LINKS.returns, icon: I.box },
+  ];
+  const account: Item[] = [
     { label: "My Account", href: LINKS.account, icon: I.user },
+    { label: "Order History", href: LINKS.orders, icon: I.doc },
+    { label: "Rewards", href: LINKS.rewards, icon: I.gift },
   ];
   const shopItems: Item[] = [
     { label: "All Compounds", href: LINKS.shop, icon: I.grid },
-    { label: "Peptides", href: `${LINKS.shop}?category=peptides`, icon: I.vial },
-    { label: "Lab Supplies", href: `${LINKS.shop}?category=lab-supplies`, icon: I.drop },
+    { label: "Peptides", href: `${LINKS.shop}?cat=peptides`, icon: I.vial },
+    { label: "Lab Supplies", href: `${LINKS.shop}?cat=supplies`, icon: I.drop },
   ];
 
   let n = 0; // stagger index
@@ -117,11 +125,25 @@ export function MobileMenu({ open, onClose }: { open: boolean; onClose: () => vo
                     <div className="ml-6 border-l pl-2" style={{ borderColor: "rgba(11,42,44,.1)" }}>
                       {shopItems.map(row)}
                     </div>
+
                   </div>
                 </div>
+                {/* product visual strip */}
+                    <ul className="-mx-1.5 mt-2 flex gap-2 overflow-x-auto px-3 pb-2 [scrollbar-width:none]" aria-label="Popular compounds">
+                      {STRIP.map((id) => { const c = byCompound(id); return (
+                        <li key={id} className="shrink-0">
+                          <a href={`${LINKS.product}/${id}`} onClick={onClose} className="flex w-[92px] flex-col items-center rounded-2xl bg-white/70 px-2 pb-2 pt-3 text-center ring-1 ring-white">
+                            <VialImg src={c.variants[0].image} alt="" sizes="60px" className="h-[86px] w-auto drop-shadow-[0_8px_8px_rgba(11,42,44,.2)]" />
+                            <span className="mt-1.5 line-clamp-1 text-[12px] font-bold" style={{ color: T.ink }}>{c.name}</span>
+                            <span className="text-[11.5px]" style={{ color: T.muted }}>{money(c.variants[0].price)}</span>
+                          </a>
+                        </li>
+                      ); })}
+                    </ul>
               </>)}
               {group("Explore", explore.map(row))}
               {group("Support", support.map(row))}
+              {group("Account", account.map(row))}
             </div>
 
             <motion.p {...enter()} className="mt-auto px-3 pt-6 text-[12px] leading-relaxed" style={{ color: T.muted }}>For laboratory research use only. Not for human or veterinary use. 21+.</motion.p>

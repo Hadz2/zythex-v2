@@ -10,8 +10,10 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { LAUNCH_CASE as C } from "./case.config";
+import { CAMPAIGN, RARITY_LABEL, REWARDS, pickReward, revealSequence, revealTimings, type Reward } from "./reward.config";
 import { FLOW } from "./config";
 import { markInvited, isVerified, overlayOpen, wasInvited } from "./gate";
+import { Particles } from "./Particles";
 import { I, Icon, T } from "./ui";
 
 /* ------------------------------------------------------------------ lid geometry (from hinge.js) */
@@ -64,41 +66,61 @@ function useTone() {
 
 /* ------------------------------------------------------------------ reward card (blank art + live text) */
 
-function RewardCard() {
+/** One reward object: a card in the reward's rarity finish, sized in cqw so it scales with the slot. */
+export function RewardFace({ r }: { r: Reward }) {
+  const long = r.title.length > 12;
   return (
     <div className="lc-card" aria-hidden>
-      {C.card.art ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={C.card.art} alt="" className="absolute inset-0 h-full w-full object-cover" />
-      ) : (
-        <>
-          <div className="absolute inset-0" style={{ background: "repeating-linear-gradient(90deg, rgba(255,255,255,.10) 0 1px, rgba(0,0,0,0) 1px 3px), linear-gradient(128deg, #F6F8F8 0%, #CBD2D2 34%, #EEF2F2 55%, #B7C0C0 82%, #E3E8E8 100%)" }} />
-          <svg className="absolute inset-y-0 right-0 h-full w-[48%]" viewBox="0 0 100 130" preserveAspectRatio="none">
-            <defs>
-              <linearGradient id="lc-holo" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0" stopColor="#8FF3E6" /><stop offset=".35" stopColor="#B9A8FF" /><stop offset=".6" stopColor="#FFC6E6" /><stop offset="1" stopColor="#5FD7C9" />
-              </linearGradient>
-            </defs>
-            {Array.from({ length: 9 }, (_, i) => (
-              <path key={i} d={`M${18 + i * 9} -5 C ${-10 + i * 9} 40, ${60 + i * 6} 70, ${20 + i * 9} 135`} fill="none" stroke="url(#lc-holo)" strokeWidth={1.6} opacity={0.85 - i * 0.05} />
-            ))}
-          </svg>
-        </>
-      )}
-      <div className="absolute inset-0 rounded-[inherit]" style={{ boxShadow: "inset 0 0 0 1.5px rgba(255,255,255,.75), inset 0 -8px 18px rgba(0,0,0,.08)" }} />
+      <div className="absolute inset-0" style={{ background: r.finish.bg }} />
+      {r.rarity === "legendary" && <div className="absolute inset-[3.5%] rounded-[5%/8%]" style={{ boxShadow: "inset 0 0 0 1.2cqw rgba(232,184,74,.75)" }} />}
+      <div className="absolute inset-0 rounded-[inherit]" style={{ boxShadow: "inset 0 0 0 1.5px rgba(255,255,255,.7), inset 0 -8px 18px rgba(0,0,0,.08)" }} />
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/c5v/logo/zythex-teal.svg" alt="" className="absolute left-[8%] top-[11%] w-[34%]" />
-      <p className="absolute bottom-[14%] left-[8%] font-extrabold leading-none" style={{ color: T.deep }}>
-        <span className="block text-[26cqw] tracking-[-0.05em]">{C.card.value}</span>
-        <span className="mt-[3cqw] block text-[7.5cqw] font-semibold tracking-[-0.01em]" style={{ color: "#355a5a" }}>{C.card.label}</span>
+      <img src={`/c5v/logo/zythex-${r.finish.logo}.svg`} alt="" className="absolute left-[8%] top-[10%] w-[30%]" />
+      <p className="absolute right-[7%] top-[9%] rounded-full px-[3cqw] py-[.8cqw] text-[5cqw] font-bold" style={{ color: r.finish.ink, background: "rgba(255,255,255,.18)", boxShadow: `inset 0 0 0 1px ${r.finish.soft}` }}>{RARITY_LABEL[r.rarity]}</p>
+      {r.image && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={r.image} alt="" className={`absolute right-[4%] w-auto object-contain drop-shadow-[0_6px_6px_rgba(0,0,0,.25)] ${r.rarity === "epic" ? "bottom-[6%] h-[52%]" : "bottom-[-6%] h-[72%]"}`} />
+      )}
+      <p className="absolute bottom-[11%] left-[8%] max-w-[62%] font-extrabold leading-[.95]" style={{ color: r.finish.ink }}>
+        <span className={`block tracking-[-0.05em] ${r.rarity === "legendary" ? "text-[30cqw]" : r.title.length > 16 ? "text-[9cqw]" : long ? "text-[10.5cqw]" : "text-[14cqw]"}`}>{r.title}</span>
+        <span className="mt-[2.5cqw] block text-[5.4cqw] font-semibold leading-tight tracking-[-0.01em]" style={{ color: r.finish.soft }}>{r.sub}</span>
       </p>
+    </div>
+  );
+}
+
+/** Reveal: rewards replace each other vertically out of the slot, fast at first and slowing to the
+ *  result chosen before the animation began. No strip, no wheel. */
+function Cycler({ seq, onTick, onLanded }: { seq: Reward[]; onTick: (k: number) => void; onLanded: () => void }) {
+  const [k, setK] = useState(0);
+  const times = useRef(revealTimings(seq.length));
+  useEffect(() => {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) { setK(seq.length - 1); onLanded(); return; }
+    let i = 0, t: ReturnType<typeof setTimeout>;
+    const step = () => {
+      i++;
+      setK(i); onTick(i);
+      if (i < seq.length - 1) t = setTimeout(step, times.current[i]);
+      else t = setTimeout(onLanded, 420);
+    };
+    t = setTimeout(step, times.current[0] + 650); // let the first card finish rising
+    return () => clearTimeout(t);
+  }, [seq, onTick, onLanded]);
+  const d = (i: number) => `${Math.round(Math.min(420, Math.max(70, (times.current[i] ?? 400) * 0.85)))}ms`;
+  const last = k === seq.length - 1;
+  return (
+    <div className="lc-cyc">
+      {k > 0 && <div key={`o${k - 1}`} className="lc-item out" style={{ ["--d" as string]: d(k) }}><RewardFace r={seq[k - 1]} /></div>}
+      <div key={`i${k}`} className={`lc-item ${k > 0 ? "in" : ""} ${last ? "land" : ""}`} style={{ ["--d" as string]: d(k), ["--glow" as string]: seq[k].finish.glow }}><RewardFace r={seq[k]} /></div>
     </div>
   );
 }
 
 /* ------------------------------------------------------------------ the case stage */
 
-function CaseStage({ onState, sound, onLater }: { onState: (n: number, done: boolean) => void; sound: boolean; onLater?: () => void }) {
+type Phase = "closed" | "cycling" | "landed";
+
+function CaseStage({ onState, sound, onLater }: { onState: (n: number, phase: Phase, r: Reward) => void; sound: boolean; onLater?: () => void }) {
   const wrap = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const art = useRef<HTMLDivElement>(null);
@@ -114,9 +136,19 @@ function CaseStage({ onState, sound, onLater }: { onState: (n: number, done: boo
   const { tone, on } = useTone();
   const [n, setN] = useState(0);
   const [done, setDone] = useState(false);
+  const [landed, setLanded] = useState(false);
+  // the outcome is fixed before any animation: picked now, and again on replay
+  const [result, setResult] = useState<Reward>(() => pickReward());
+  const [seq, setSeq] = useState<Reward[]>(() => revealSequence(result));
   on.current = sound;
 
-  useEffect(() => { onState(n, done); }, [n, done, onState]);
+  useEffect(() => { onState(n, landed ? "landed" : done ? "cycling" : "closed", result); }, [n, done, landed, result, onState]);
+  const onTick = useCallback((k: number) => tone(900 + (k % 2) * 160, 700, 0.05, 0, 0.03), [tone]);
+  const onLanded = useCallback(() => {
+    setLanded(true);
+    [523, 659, 784, 1047].forEach((v, i) => tone(v, v, 0.6, i * 0.07, 0.05));
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) navigator.vibrate?.(30);
+  }, [tone]);
 
   useEffect(() => {
     const W = wrap.current!, S = stage.current!, A = art.current!, M = model.current!, O = outer.current!, L = inner.current!;
@@ -125,7 +157,7 @@ function CaseStage({ onState, sound, onLater }: { onState: (n: number, done: boo
     let width = M.offsetWidth, angle = 0;
     let n = 0, id: number | null = null, last: { x: number; y: number; t: number; first?: boolean } = { x: 0, y: 0, t: 0 };
     let charge = 0, target = 1, impulse = 0, kick = 0, beat = 0, raf = 0, finished = false, alive = true;
-    let path: { x: number; y: number; t: number; first?: boolean }[] = [], dust: { x: number; y: number; vx: number; vy: number; t: number; life: number }[] = [];
+    let path: { x: number; y: number; t: number; first?: boolean; arc?: boolean }[] = [], dust: { x: number; y: number; vx: number; vy: number; t: number; life: number }[] = [];
     let box = W.getBoundingClientRect();
 
     const project = (el: HTMLElement, pts: Pt[]) => { const m = lidMatrix(width, pts); el.style.visibility = m ? "visible" : "hidden"; if (m) el.style.transform = m; };
@@ -197,6 +229,20 @@ function CaseStage({ onState, sound, onLater }: { onState: (n: number, done: boo
           ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(p.x, p.y); ctx.stroke();
         }
       }
+      for (let i = 1; i < path.length; i++) {
+        const a = path[i - 1], p = path[i];
+        if (!p.arc || p.first) continue;
+        const k = Math.max(0, 1 - (now - p.t) / 220);
+        if (!k) continue;
+        ctx.globalAlpha = k; ctx.strokeStyle = i % 2 ? "#e9fffb" : "#7ff6ea"; ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.moveTo(a.x, a.y);
+        const segs = 5, nx = -(p.y - a.y), ny = p.x - a.x, len = Math.hypot(nx, ny) || 1;
+        for (let j = 1; j < segs; j++) {
+          const off = (Math.random() - 0.5) * 22 * (1 + charge);
+          ctx.lineTo(a.x + ((p.x - a.x) * j) / segs + (nx / len) * off, a.y + ((p.y - a.y) * j) / segs + (ny / len) * off);
+        }
+        ctx.lineTo(p.x + (Math.random() - 0.5) * 30, p.y + (Math.random() - 0.5) * 30); ctx.stroke();
+      }
       dust = dust.filter((p) => now - p.t < p.life);
       for (const p of dust) {
         const dt = Math.max(0, now - p.t) / 1000, x = p.x + p.vx * dt, y = p.y + p.vy * dt + 70 * dt * dt;
@@ -206,7 +252,8 @@ function CaseStage({ onState, sound, onLater }: { onState: (n: number, done: boo
       if (path.length || dust.length) run();
     }
     const point = (e: PointerEvent, first = false) => {
-      const p = { x: e.clientX - box.left, y: e.clientY - box.top, t: performance.now(), first };
+      // swipe look: 80% clean light trail, 20% of segments also throw a short electric arc
+      const p = { x: e.clientX - box.left, y: e.clientY - box.top, t: performance.now(), first, arc: !first && Math.random() < 0.2 };
       if (!reduce) { path.push(p); spark(p.x, p.y, first ? 1 : 2, 64); run(); }
       return p;
     };
@@ -271,7 +318,11 @@ function CaseStage({ onState, sound, onLater }: { onState: (n: number, done: boo
     S.addEventListener("contextmenu", ctxMenu);
 
     api.current.skip = () => { id = null; if (finished) return; n = 3; charge = 1; progress(); paint(); lid(96); reveal(); };
-    api.current.replay = () => { id = null; lid(0); n = 0; charge = 0; finished = false; path = []; dust = []; progress(); paint(); setDone(false); };
+    api.current.replay = () => {
+      id = null; lid(0); n = 0; charge = 0; finished = false; path = []; dust = []; progress(); paint();
+      setDone(false); setLanded(false);
+      const r = pickReward(); setResult(r); setSeq(revealSequence(r));
+    };
 
     return () => {
       alive = false; ro.disconnect(); cancelAnimationFrame(raf);
@@ -301,7 +352,7 @@ function CaseStage({ onState, sound, onLater }: { onState: (n: number, done: boo
             <div ref={(el) => { if (el) latches.current[1] = el; }} className="lc-latch r" />
             {done && (
               <div className="lc-rise">
-                <div className="lc-bob"><div className="lc-place"><RewardCard /></div></div>
+                <div className="lc-bob"><div className="lc-place"><Cycler seq={seq} onTick={onTick} onLanded={onLanded} /></div></div>
               </div>
             )}
           </div>
@@ -316,11 +367,32 @@ function CaseStage({ onState, sound, onLater }: { onState: (n: number, done: boo
       </div>
       <div className="mt-4 flex flex-wrap items-center justify-center gap-x-2">
         {!done && n === 0 && onLater && <button onClick={onLater} className="h-11 px-3 text-[14px] font-semibold underline underline-offset-4" style={{ color: T.muted }}>Maybe later</button>}
-        {done
+        {done && !landed ? <p className="h-12 text-[14px] font-semibold leading-[48px]" style={{ color: T.muted }} aria-hidden>Revealing…</p> : done
           ? <button onClick={() => api.current.replay()} className="h-12 rounded-full px-7 text-[15px] font-bold text-white" style={{ background: T.ink }}>Replay case</button>
           : <button onClick={() => api.current.skip()} disabled={n === 3} className="h-11 px-3 text-[14px] font-semibold underline underline-offset-4" style={{ color: T.ink }}>Skip animation</button>}
       </div>
     </div>
+  );
+}
+
+/** Rewards and odds disclosure, shown under every case. */
+function Odds() {
+  return (
+    <details className="group mx-auto mt-3 max-w-[420px] rounded-2xl bg-white/60 px-4 text-[13px]" style={{ color: T.muted }}>
+      <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between font-semibold" style={{ color: T.ink }}>
+        Rewards &amp; odds<Icon d={I.chev} size={15} className="transition-transform group-open:rotate-90" />
+      </summary>
+      <ul className="space-y-1.5 pb-3">
+        {REWARDS.map((r) => (
+          <li key={r.id} className="flex items-center gap-2.5">
+            <span className="size-3.5 shrink-0 rounded-full" style={{ background: r.finish.bg, boxShadow: `0 0 0 1px ${r.finish.glow}` }} />
+            <span className="flex-1"><b style={{ color: T.ink }}>{r.title}</b> · {RARITY_LABEL[r.rarity]}</span>
+            <span>{CAMPAIGN.oddsPending ? "Odds pending" : ""}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="border-t pb-3 pt-2 leading-snug" style={{ borderColor: T.line }}>Preview only. The result is decided before the reveal starts, and no reward is issued, saved or redeemable. Final odds and rules will be published before any live campaign.</p>
+    </details>
   );
 }
 
@@ -331,12 +403,13 @@ export function LaunchCase({ floating = true, invite = false }: { floating?: boo
   const [leaving, setLeaving] = useState(false);
   const [pulse, setPulse] = useState(false);
   const [sound, setSound] = useState(false);
-  const [state, setState] = useState({ n: 0, done: false });
+  const [state, setState] = useState<{ n: number; phase: Phase; r: Reward | null }>({ n: 0, phase: "closed", r: null });
   const [blocked, setBlocked] = useState(false);
   const [nearFaq, setNearFaq] = useState(false);
   const dialog = useRef<HTMLDivElement>(null);
   const opener = useRef<HTMLElement | null>(null);
-  const onState = useCallback((n: number, done: boolean) => setState({ n, done }), []);
+  const onState = useCallback((n: number, phase: Phase, r: Reward) => setState({ n, phase, r }), []);
+  const landed = state.phase === "landed" && state.r;
 
   // close = minimise: the dialog shrinks into the floating button, which then pulses once
   const close = useCallback(() => {
@@ -418,18 +491,20 @@ export function LaunchCase({ floating = true, invite = false }: { floating?: boo
         <div className="fixed inset-0 z-[120] flex items-end justify-center sm:items-center sm:p-6">
           <div className={`lc-backdrop absolute inset-0 transition-opacity duration-300 ${leaving ? "opacity-0" : ""}`} onClick={close} />
           <div ref={dialog} data-leaving={leaving || undefined} role="dialog" aria-modal="true" aria-labelledby="lc-title" aria-describedby="lc-desc" className="lc-dialog relative max-h-[100dvh] w-full max-w-[560px] overflow-y-auto overscroll-contain rounded-t-[30px] px-4 pb-[max(20px,env(safe-area-inset-bottom))] pt-4 sm:rounded-[32px] sm:px-6">
-            <div className="flex items-center justify-between">
-              <p className="flex items-center gap-2 text-[12px] font-extrabold uppercase tracking-[.14em]" style={{ color: "#036c68" }}><Icon d={I.case} size={16} />{state.done ? C.copy.doneTag : C.tag}</p>
+            <Particles />
+            <div className="relative flex items-center justify-between">
+              <p className="flex items-center gap-2 text-[12px] font-extrabold uppercase tracking-[.14em]" style={{ color: "#036c68" }}><Icon d={I.case} size={16} />{landed ? `${RARITY_LABEL[state.r!.rarity]} reward` : state.phase === "cycling" ? "Revealing" : C.tag}</p>
               <div className="flex gap-1.5">
                 <button onClick={() => setSound((v) => !v)} aria-pressed={sound} aria-label={sound ? "Sound on" : "Sound off"} className="grid size-11 place-items-center rounded-full bg-white/80" style={{ color: T.ink }}><Icon d={sound ? I.sound : I.mute} size={18} /></button>
                 <button data-autofocus onClick={close} aria-label={floating ? "Minimise to the Launch Case button" : "Close"} className="grid size-11 place-items-center rounded-full bg-white/80" style={{ color: T.ink }}><Icon d={I.x} size={18} /></button>
               </div>
             </div>
             <h2 id="lc-title" className="mt-2 text-center text-[clamp(30px,9vw,46px)] font-extrabold leading-[1.02] tracking-[-0.055em]" style={{ color: T.ink }}>
-              {state.done ? <>{C.card.value} <span style={{ color: T.teal }}>{C.card.label.toLowerCase()}.</span></> : <>{C.copy.title[0]} <span style={{ color: T.teal }}>{C.copy.title[1]}</span></>}
+              {landed ? <>{state.r!.title}<span style={{ color: T.teal }}>.</span></> : state.phase === "cycling" ? <>Revealing your <span style={{ color: T.teal }}>reward…</span></> : <>{C.copy.title[0]} <span style={{ color: T.teal }}>{C.copy.title[1]}</span></>}
             </h2>
-            <p id="lc-desc" aria-live="polite" className="mx-auto mt-2 max-w-[330px] text-center text-[14.5px] leading-snug" style={{ color: T.muted }}>{state.done ? C.copy.doneDesc : C.copy.desc}</p>
+            <p id="lc-desc" aria-live="polite" className="mx-auto mt-2 max-w-[330px] text-center text-[14.5px] leading-snug" style={{ color: T.muted }}>{landed ? `${state.r!.sub}. ${C.copy.doneDesc}` : state.phase === "cycling" ? "Watch the case." : C.copy.desc}</p>
             <CaseStage onState={onState} sound={sound} onLater={floating ? close : undefined} />
+            <Odds />
           </div>
         </div>
       )}

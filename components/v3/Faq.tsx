@@ -4,8 +4,8 @@
 // a compact homepage section, and the full /faq page with search and category filters.
 
 import { AnimatePresence, motion } from "motion/react";
-import { useDeferredValue, useId, useMemo, useState } from "react";
-import { BRAND, FAQ, FAQ_CATS, LINKS } from "./config";
+import { useDeferredValue, useEffect, useId, useMemo, useState } from "react";
+import { BRAND, FAQ, FAQ_CATS, LINKS, faqSlug } from "./config";
 import { useSafeReduce } from "./useSafeReduce";
 import { I, Icon, T, VialImg, h2 } from "./ui";
 
@@ -28,8 +28,28 @@ function Mark({ text, q }: { text: string; q: string }) {
   return <>{text.slice(0, i)}<mark className="rounded bg-[#BFF0E8] px-0.5 text-inherit">{text.slice(i, i + q.length)}</mark>{text.slice(i + q.length)}</>;
 }
 
-export function FaqList({ items, query = "", first = 0 }: { items: number[]; query?: string; first?: number | null }) {
+export function FaqList({ items, query = "", first = 0, links = false }: { items: number[]; query?: string; first?: number | null; links?: boolean }) {
   const [open, setOpen] = useState<number | null>(first);
+  const [copied, setCopied] = useState<number | null>(null);
+  // deep links: /faq#question-slug opens and scrolls to that question
+  const key = items.join(",");
+  useEffect(() => {
+    if (!links) return;
+    const go = () => {
+      const h = decodeURIComponent(location.hash.slice(1));
+      const i = key.split(",").map(Number).find((k) => faqSlug(k) === h);
+      if (i === undefined) return;
+      setOpen(i);
+      setTimeout(() => document.getElementById(h)?.scrollIntoView({ block: "start" }), 60);
+    };
+    go(); window.addEventListener("hashchange", go);
+    return () => window.removeEventListener("hashchange", go);
+  }, [links, key]);
+  const copy = (i: number) => {
+    const url = `${location.origin}${location.pathname}#${faqSlug(i)}`;
+    navigator.clipboard?.writeText(url).then(() => { setCopied(i); setTimeout(() => setCopied(null), 1600); }, () => {});
+    history.replaceState(null, "", `#${faqSlug(i)}`);
+  };
   const reduce = useSafeReduce();
   const uid = useId();
   return (
@@ -38,7 +58,7 @@ export function FaqList({ items, query = "", first = 0 }: { items: number[]; que
         {items.map((i) => {
           const [q, a] = FAQ[i], on = open === i, cat = catOf(i);
           return (
-            <motion.li key={i} layout={!reduce} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: reduce ? 0 : 0.22 }} className="rounded-[22px] bg-white transition-shadow duration-300" style={{ boxShadow: on ? "0 18px 40px -26px rgba(11,42,44,.45), inset 0 0 0 1px rgba(14,127,122,.2)" : "inset 0 0 0 1px rgba(11,42,44,.06)" }}>
+            <motion.li key={i} id={links ? faqSlug(i) : undefined} layout={!reduce} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: reduce ? 0 : 0.22 }} className="rounded-[22px] bg-white transition-shadow duration-300" style={{ boxShadow: on ? "0 18px 40px -26px rgba(11,42,44,.45), inset 0 0 0 1px rgba(14,127,122,.2)" : "inset 0 0 0 1px rgba(11,42,44,.06)" }}>
               <h3>
                 <button onClick={() => setOpen(on ? null : i)} aria-expanded={on} aria-controls={`${uid}-a${i}`} id={`${uid}-q${i}`} className="flex min-h-[64px] w-full items-center gap-3.5 px-4 py-3.5 text-left sm:px-5">
                   <span className="grid size-10 shrink-0 place-items-center rounded-[14px]" style={{ background: on ? "#DDF5EF" : T.mist, color: T.teal }}><Icon d={I[cat.icon]} size={18} /></span>
@@ -49,6 +69,7 @@ export function FaqList({ items, query = "", first = 0 }: { items: number[]; que
               <div id={`${uid}-a${i}`} role="region" aria-labelledby={`${uid}-q${i}`} className="grid transition-[grid-template-rows] duration-300 ease-out motion-reduce:transition-none" style={{ gridTemplateRows: on ? "1fr" : "0fr" }}>
                 <div className="overflow-hidden" inert={!on}>
                   <p className="pb-5 pl-[72px] pr-5 text-[14.5px] leading-relaxed max-sm:pl-4" style={{ color: T.muted }}><Mark text={a} q={query} /></p>
+                  {links && <button onClick={() => copy(i)} className="-mt-2 mb-3 ml-[60px] inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold max-sm:ml-1" style={{ color: T.teal }}><Icon d={copied === i ? I.check : I.doc} size={14} />{copied === i ? "Link copied" : "Copy link to this answer"}</button>}
                 </div>
               </div>
             </motion.li>
@@ -108,7 +129,7 @@ export function FaqSection() {
       <div className="grid gap-8 lg:grid-cols-[0.8fr_1.2fr] lg:gap-14 [&>*]:min-w-0">
         <div className="lg:sticky lg:top-28 lg:self-start">
           <h2 id="v3-faq" className={h2} style={{ color: T.ink }}>Questions, <span style={{ color: T.teal }}>answered.</span></h2>
-          <p className="mt-3 max-w-[380px] text-[15.5px] leading-relaxed" style={{ color: T.muted }}>Testing, shipping, the current offers and how ordering works.</p>
+          <p className="mt-3 max-w-[380px] text-[15.5px] leading-relaxed" style={{ color: T.muted }}>Testing, shipping, offers, ordering and returns.</p>
           <div className="mt-6 hidden lg:block"><Visual /></div>
           <div className="mt-6 hidden lg:block"><ContactBlock /></div>
         </div>
@@ -137,7 +158,7 @@ export function FaqPage() {
       <div className="grid gap-8 lg:grid-cols-[0.8fr_1.2fr] lg:gap-14 [&>*]:min-w-0">
         <div className="lg:sticky lg:top-28 lg:self-start">
           <h1 id="v3-faq-page" className="text-[38px] font-extrabold leading-[1.02] tracking-[-0.045em] sm:text-[56px]" style={{ color: T.ink }}>Questions, <span style={{ color: T.teal }}>answered.</span></h1>
-          <p className="mt-3 max-w-[400px] text-[16px] leading-relaxed" style={{ color: T.muted }}>Everything about testing, shipping, offers and ordering in one place.</p>
+          <p className="mt-3 max-w-[400px] text-[16px] leading-relaxed" style={{ color: T.muted }}>Search every answer, filter by topic, or share a link straight to one question.</p>
           <div className="mt-6 hidden lg:block"><Visual /></div>
         </div>
         <div>
@@ -149,7 +170,7 @@ export function FaqPage() {
           <div className="mt-4"><Chips cat={cat} setCat={setCat} counts={counts} /></div>
           <p className="mt-4 text-[13px]" style={{ color: T.muted }} aria-live="polite">{items.length} {items.length === 1 ? "question" : "questions"}{q ? ` matching "${q}"` : ""}</p>
           <div className="mt-3">
-            {items.length ? <FaqList key={cat + q} items={items} query={q} first={items[0] ?? null} /> : (
+            {items.length ? <FaqList key={cat + q} items={items} query={q} first={items[0] ?? null} links /> : (
               <div className="rounded-[22px] bg-white p-6 text-[15px]" style={{ color: T.muted }}>No questions match &ldquo;{q}&rdquo;. Try another word, or email <a className="font-semibold underline" style={{ color: T.teal }} href={`mailto:${BRAND.email}`}>{BRAND.email}</a>.</div>
             )}
           </div>

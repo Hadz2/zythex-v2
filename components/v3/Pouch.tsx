@@ -11,6 +11,7 @@
 import { motion, useAnimate, useInView, type AnimationPlaybackControls } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { LINKS, SHIPPING } from "./config";
+import { Particles } from "./Particles";
 import { useSafeReduce } from "./useSafeReduce";
 
 const INK = "#0B2A2C", TEAL = "#0E7F7A", MUTED = "rgba(11,42,44,.64)";
@@ -127,7 +128,8 @@ export function Pouch() {
   return (
     <section id="inside" className="mx-auto mt-20 max-w-[1320px] scroll-mt-24 px-4 sm:mt-28" aria-labelledby="v3-inside">
       <div ref={scope} className="relative overflow-hidden rounded-[32px] px-5 pb-6 pt-9 sm:rounded-[36px] sm:px-10 sm:pb-10 sm:pt-12 lg:px-14" style={{ background: "radial-gradient(60% 70% at 30% 70%, #D7EFEA 0%, transparent 70%), linear-gradient(180deg,#F8FCFB 0%,#EAF5F3 100%)", boxShadow: "inset 0 0 0 1px rgba(11,42,44,.05), 0 30px 70px -45px rgba(11,42,44,.4)" }}>
-        <div className="grid items-center gap-6 lg:grid-cols-[1.05fr_1fr] lg:gap-12">
+        <Particles />
+        <div className="relative grid items-center gap-6 lg:grid-cols-[1.05fr_1fr] lg:gap-12">
           <div className="lg:order-2">
             <h2 id="v3-inside" className="text-[30px] font-extrabold leading-[1.04] tracking-[-0.04em] text-balance sm:text-[44px]" style={{ color: INK }}>Inside every Zythex order</h2>
             <p className="mt-3 max-w-[460px] text-[15.5px] leading-relaxed sm:text-[16.5px]" style={{ color: MUTED }}>{SHIPPING.packaging}</p>
