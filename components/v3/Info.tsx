@@ -92,7 +92,7 @@ export function MembershipPage() {
 export function LaunchCasePage() {
   return (
     <>
-      <PageHeader icon={I.case} eyebrow="Preview" title="The Zythex Launch Case" sub="Swipe to unlock the case and reveal one of nine rewards. This is a design preview: nothing is issued." vials={["ghk-cu", "zythex-h2o", "bpc-157", "zl-r3"]}>
+      <PageHeader icon={I.case} eyebrow="Preview" title="The Zythex Launch Case" sub="Swipe to unlock the case and reveal one of nine rewards. This is a design preview: nothing is issued." vials={["ghk-cu", "zythex-h2o", "bpc-157", "zl-r3"]} art="rewards">
         <button onClick={openLaunchCase} className="zb inline-flex h-14 items-center gap-3 rounded-full pl-6 pr-2 text-[15px] font-bold">
           Open the Launch Case<span className="grid size-10 place-items-center rounded-full" style={{ background: T.aqua, color: T.ink }}><Icon d={I.case} size={17} /></span>
         </button>
@@ -166,7 +166,7 @@ export function ShippingPage() {
   const hour = SHIPPING.cutoffHour > 12 ? `${SHIPPING.cutoffHour - 12} PM` : `${SHIPPING.cutoffHour} AM`;
   return (
     <>
-      <PageHeader icon={I.truck} eyebrow="Shipping & Delivery" title="From our lab to yours" sub={`Orders placed before ${hour} Central, Monday to Friday, ship the same business day.`} vials={["bpc-157", "tb-500", "ghk-cu", "zl-r3"]} compact />
+      <PageHeader icon={I.truck} eyebrow="Shipping & Delivery" title="From our lab to yours" sub={`Orders placed before ${hour} Central, Monday to Friday, ship the same business day.`} vials={["bpc-157", "tb-500", "ghk-cu", "zl-r3"]} compact art="shipping" />
       <section className={`${wrap} mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3`}>
         <Tile icon={I.clock} title={`Same-day before ${hour} CT`}>Later orders, and orders on weekends, ship the next business day.</Tile>
         <Tile icon={I.truck} title={SHIPPING.carriers.join(" or ")}>{SHIPPING.region}. Delivery usually takes {SHIPPING.delivery}. A tracking link is emailed when the label is created.</Tile>
@@ -202,7 +202,7 @@ export function ReturnsPage() {
 export function AboutPage() {
   return (
     <>
-      <PageHeader icon={I.vial} eyebrow="About" title="Research compounds, documented" sub={`${BRAND.legal} supplies research peptides and lab supplies to researchers in the United States.`} compact />
+      <PageHeader icon={I.vial} eyebrow="About" title="Research compounds, documented" sub={`${BRAND.legal} supplies research peptides and lab supplies to researchers in the United States.`} compact art="about" />
       <section className={`${wrap} mt-10 grid gap-4 md:grid-cols-3`}>
         <Tile icon={I.doc} title="A report for every lot">Each compound is matched to a lab report for its current lot, listed on the Lab Results page.</Tile>
         <Tile icon={I.box} title="Packed with care">Vials are sealed in a branded Zythex pouch, then packed in a plain, discreet mailer.</Tile>

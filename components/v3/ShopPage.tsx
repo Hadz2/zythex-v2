@@ -66,7 +66,7 @@ export function ShopPage() {
 
   return (
     <>
-      <PageHeader icon={I.grid} eyebrow="Shop" title="All compounds" sub={SALE.active ? `Buy one, get one free: ${SALE.rule}. Ends ${SALE.endsLabel}.` : "Research compounds with a lab report for every lot."} compact />
+      <PageHeader icon={I.grid} eyebrow="Shop" title="All compounds" sub={SALE.active ? `Buy one, get one free: ${SALE.rule}. Ends ${SALE.endsLabel}.` : "Research compounds with a lab report for every lot."} compact art="shop" />
       <section className="mx-auto mt-6 max-w-[1320px] px-4" aria-label="Products">
         <div className="relative flex h-14 items-center rounded-full bg-white/90 shadow-[0_10px_30px_-20px_rgba(11,42,44,.5)] ring-1 ring-[rgba(11,42,44,.08)] backdrop-blur focus-within:ring-2 focus-within:ring-[#0E7F7A]">
           <label htmlFor="v3-shop-q" className="sr-only">Search compounds</label>
