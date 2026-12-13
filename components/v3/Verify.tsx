@@ -172,7 +172,7 @@ export default function Verify() {
               </div>
 
               <div className="mt-6 flex flex-col gap-2.5 sm:flex-row-reverse">
-                <button type="submit" disabled={entering} className="inline-flex h-14 items-center justify-center gap-2.5 rounded-full text-[15.5px] sm:flex-1 font-bold text-white transition-transform active:scale-[.98]" style={{ background: T.ink }}>
+                <button type="submit" disabled={entering} className="zb inline-flex h-14 items-center justify-center gap-2.5 rounded-full text-[15.5px] sm:flex-1 font-bold transition-transform active:scale-[.98]">
                   {entering ? <><Icon d={I.check} size={18} sw={2.4} />Verified</> : <>Confirm &amp; Enter<span className="grid size-8 place-items-center rounded-full" style={{ background: T.aqua, color: T.ink }}><Icon d={I.arrow} size={14} /></span></>}
                 </button>
                 <a href={FLOW.exitUrl} className="inline-flex h-14 items-center justify-center rounded-full border bg-white/70 px-7 text-[15px] font-bold transition-colors hover:bg-white" style={{ borderColor: "rgba(11,42,44,.14)" }}>Exit</a>
@@ -184,7 +184,7 @@ export default function Verify() {
               <span className="mx-auto grid size-16 place-items-center rounded-full" style={{ background: "#FDECEA", color: "#B42318" }}><Icon d={I.x} size={26} sw={2.2} /></span>
               <h1 ref={heading} tabIndex={-1} className="mt-5 text-[clamp(30px,8vw,42px)] font-extrabold leading-[1.04] tracking-[-0.045em] outline-none">Access denied</h1>
               <p className="mx-auto mt-3 max-w-[380px] text-[15px] leading-relaxed" style={{ color: T.muted }}>You must be {FLOW.minAge} or older to enter Zythex Labs. The date you entered wasn&apos;t saved.</p>
-              <a href={FLOW.exitUrl} className="mt-7 inline-flex h-14 w-full max-w-[320px] items-center justify-center rounded-full text-[15.5px] font-bold text-white" style={{ background: T.ink }}>Exit</a>
+              <a href={FLOW.exitUrl} className="zb mt-7 inline-flex h-14 w-full max-w-[320px] items-center justify-center rounded-full text-[15.5px] font-bold">Exit</a>
               <button type="button" onClick={retry} className="mx-auto mt-3 block min-h-11 px-4 text-[14px] font-semibold underline underline-offset-2" style={{ color: T.teal }}>Entered the wrong date? Go back</button>
             </div>
           )}

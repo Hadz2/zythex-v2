@@ -181,7 +181,7 @@ export function FaqSection() {
           })}
         </ul>
         <div className="flex justify-center pb-3 pt-4">
-          <a href={LINKS.faq} className="group inline-flex h-14 items-center gap-2.5 rounded-full px-8 text-[16px] font-bold transition-[transform,background] duration-200 hover:-translate-y-0.5 active:scale-[.98]" style={{ background: "#DDF3EF", color: T.deep }}>View all FAQs <span className="transition-transform duration-200 group-hover:translate-x-1"><Icon d={I.arrow} size={17} /></span></a>
+          <a href={LINKS.faq} className="zlink text-[16px]"><span>View all FAQs</span><span className="zlink-a" aria-hidden><Icon d={I.arrow} size={17} /></span></a>
         </div>
       </div>
       <div className="v3-rv mt-8" style={{ ["--i" as string]: 9 }}><SupportCard /></div>

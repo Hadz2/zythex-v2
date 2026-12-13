@@ -193,9 +193,8 @@ export function MixMatch() {
           <div className="flex justify-between"><dt style={{ color: full ? T.teal : T.muted }}>Mix &amp; Match savings</dt><dd className="tabular-nums" style={{ color: full ? T.teal : T.muted }}>{full ? `−${money(savings)}` : "—"}</dd></div>
           <div className="flex items-baseline justify-between"><dt className="font-semibold" style={{ color: T.ink }}>Set total</dt><dd className="text-[22px] font-bold tabular-nums" style={{ color: T.ink }}>{money(subtotal - savings)}</dd></div>
         </dl>
-        <button onClick={addSet} disabled={!full || state !== "idle"} aria-live="polite"
-          className="mt-4 flex h-14 w-full items-center justify-center gap-2 rounded-full text-[16px] font-bold text-white transition-[background,transform,opacity] duration-200 active:scale-[.98] disabled:cursor-not-allowed"
-          style={{ background: state === "added" ? T.teal : full ? "linear-gradient(180deg,#0E4F4E,#0A3D3E)" : "#A9C2BF" }}>
+        <button onClick={() => state === "idle" && addSet()} disabled={!full} aria-live="polite" data-state={state === "added" ? "ok" : undefined}
+          className="zb mt-4 flex h-14 w-full items-center justify-center gap-2 rounded-full text-[16px] font-bold">
           {state === "idle" && full && <Icon d={I.bag} size={18} />}{cta}
         </button>
       </div>

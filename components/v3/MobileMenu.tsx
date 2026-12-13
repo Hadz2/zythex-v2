@@ -118,7 +118,7 @@ export function MobileMenu({ open, onClose }: { open: boolean; onClose: () => vo
             <div className="mt-1 grid gap-3">
               {group("Shop", <>
                 <button onClick={() => setShop((v) => !v)} aria-expanded={shop} aria-controls="v3-menu-shop" className="flex min-h-14 w-full items-center gap-3.5 rounded-2xl px-2.5 py-2 text-left active:bg-white/70">
-                  <span className="grid size-10 shrink-0 place-items-center rounded-[14px] text-white" style={{ background: T.ink }}><Icon d={I.bag} size={18} /></span>
+                  <span className="zb grid size-10 shrink-0 place-items-center rounded-[14px]"><Icon d={I.bag} size={18} /></span>
                   <span className="flex-1 text-[16.5px] font-semibold" style={{ color: T.ink }}>Shop compounds</span>
                   <Icon d={I.chev} size={16} className={`opacity-50 transition-transform duration-300 ${shop ? "rotate-90" : ""}`} />
                 </button>

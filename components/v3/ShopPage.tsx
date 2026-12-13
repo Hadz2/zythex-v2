@@ -111,7 +111,7 @@ export function ShopPage() {
           <div className="mt-4 rounded-[28px] bg-white px-6 py-12 text-center">
             <p className="text-[20px] font-extrabold" style={{ color: T.ink }}>No compounds match “{q.trim()}”</p>
             <p className="mx-auto mt-2 max-w-[360px] text-[14.5px]" style={{ color: T.muted }}>Check the spelling, or clear the search to see every compound.</p>
-            <button onClick={() => { setQ(""); setCat("all"); }} className="mt-5 h-11 rounded-full px-6 text-[14px] font-bold text-white" style={{ background: T.ink }}>Clear filters</button>
+            <button onClick={() => { setQ(""); setCat("all"); }} className="zb mt-5 h-11 rounded-full px-6 text-[14px] font-bold">Clear filters</button>
           </div>
         )}
       </section>

@@ -372,7 +372,7 @@ function CaseStage({ onState, sound, onLater }: { onState: (n: number, phase: Ph
       <div className="mt-4 flex flex-wrap items-center justify-center gap-x-2">
         {!done && n === 0 && onLater && <button onClick={onLater} className="h-11 px-3 text-[14px] font-semibold underline underline-offset-4" style={{ color: T.muted }}>Maybe later</button>}
         {done && !landed ? <p className="h-12 text-[14px] font-semibold leading-[48px]" style={{ color: T.muted }} aria-hidden>Revealing…</p> : done
-          ? <button onClick={() => api.current.replay()} className="h-12 rounded-full px-7 text-[15px] font-bold text-white" style={{ background: T.ink }}>{LIVE_CASE ? "Watch again" : "Replay case"}</button>
+          ? <button onClick={() => api.current.replay()} className="zb h-12 rounded-full px-7 text-[15px] font-bold">{LIVE_CASE ? "Watch again" : "Replay case"}</button>
           : <button onClick={() => api.current.skip()} disabled={n === 3} className="h-11 px-3 text-[14px] font-semibold underline underline-offset-4" style={{ color: T.ink }}>Skip animation</button>}
       </div>
     </div>
@@ -465,7 +465,7 @@ function Claim({ w }: { w: Win }) {
         {w.code}<Icon d={copied ? I.check : I.doc} size={15} />
       </button>
       <p className="mt-2 text-[13.5px] leading-snug" style={{ color: T.ink }}>It goes on your cart automatically when you add something.</p>
-      <a href={LINKS.shop} className="mt-3 flex h-12 items-center justify-center rounded-full text-[15px] font-bold text-white" style={{ background: T.ink }}>Shop now</a>
+      <a href={LINKS.shop} className="zb mt-3 flex h-12 items-center justify-center rounded-full text-[15px] font-bold">Shop now</a>
     </div>
   );
 }
@@ -596,8 +596,7 @@ export function LaunchCase({ floating = true, invite = false }: { floating?: boo
         aria-label={LIVE_CASE ? "Open the Launch Case" : "Open the Launch Case preview"}
         tabIndex={blocked || open || nearFaq ? -1 : 0}
         aria-hidden={blocked || open || nearFaq || undefined}
-        className={`fixed bottom-[max(16px,env(safe-area-inset-bottom))] right-4 z-[80] flex h-12 items-center rounded-full pl-2 text-[13.5px] font-bold text-white shadow-[0_16px_40px_-14px_rgba(11,42,44,.6)] transition-[opacity,transform,padding] duration-300 sm:right-6 ${mini ? "pr-2" : "pr-4"} ${blocked || open || nearFaq ? "pointer-events-none translate-y-3 opacity-0" : ""} ${pulse ? "lc-pulse" : ""}`}
-        style={{ background: T.ink }}
+        className={`zb fixed bottom-[max(16px,env(safe-area-inset-bottom))] right-4 z-[80] flex h-12 items-center rounded-full pl-2 text-[13.5px] font-bold text-white shadow-[0_16px_40px_-14px_rgba(11,42,44,.6)] transition-[opacity,transform,padding] duration-300 sm:right-6 ${mini ? "pr-2" : "pr-4"} ${blocked || open || nearFaq ? "pointer-events-none translate-y-3 opacity-0" : ""} ${pulse ? "lc-pulse" : ""}`}
       >
         <span className="grid size-8 place-items-center rounded-full" style={{ background: T.aqua, color: T.deep }}><Icon d={I.case} size={16} /></span>
         <span className={`overflow-hidden whitespace-nowrap transition-[max-width,opacity,margin] duration-300 ${mini ? "ml-0 max-w-0 opacity-0" : "ml-2 max-w-[120px] opacity-100"}`}>Launch Case</span>

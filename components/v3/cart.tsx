@@ -223,15 +223,21 @@ const P = {
   clock: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM12 7v5l3 2",
 };
 
-/** One tracker, two real stops: free shipping and the free GHK-Cu (while the sale runs). */
-function Tracker({ net, live }: { net: number; live: boolean }) {
-  const reduce = useSafeReduce();
+/** The real spend tiers: free shipping, plus the sale's free BAC Water and GHK-Cu while it runs. */
+export function offerStops(live: boolean) {
   const ship = (WP && wpData()?.freeShipMin) || SHIPPING.freeOver;
-  const stops = [
+  return [
     ...(live && SALE.water ? [{ at: SALE.water.threshold, label: "Free BAC Water", img: "/c5f/vials/zythex-h2o-10ml-sm.webp", away: "free BAC Water" }] : []),
     { at: ship, label: "Free shipping", img: "/c5f/pouch/final-sm.webp", away: "free shipping" },
     ...(live ? [{ at: SALE.gift.threshold, label: "Free GHK-Cu", img: "/c5f/vials/ghk-cu-50mg-sm.webp", away: "your complimentary GHK-Cu" }] : []),
   ].sort((a, b) => a.at - b.at);
+}
+
+/** One tracker, two real stops: free shipping and the free GHK-Cu (while the sale runs). */
+function Tracker({ net, live }: { net: number; live: boolean }) {
+  const reduce = useSafeReduce();
+  const stops = offerStops(live);
+  const ship = (WP && wpData()?.freeShipMin) || SHIPPING.freeOver;
   const max = stops[stops.length - 1].at;
   const next = stops.find((s) => net < s.at);
   const left = next ? Math.ceil((next.at - net) * 100) / 100 : 0;
@@ -428,13 +434,13 @@ export function CartDrawer() {
                     <p className="mt-2.5 flex items-center gap-1.5 text-[12px]" style={{ color: MUTED }}><Svg d={P.clock} size={14} />{cutoff}</p>
                     {WP ? (
                       <>
-                        <a href={wpData()?.checkoutUrl ?? "/checkout/"} aria-disabled={busy} className={`mt-3 block w-full rounded-full py-4 text-center text-base font-bold ${busy ? "pointer-events-none opacity-60" : ""}`} style={{ background: INK, color: "#fff" }}>Check out</a>
+                        <a href={wpData()?.checkoutUrl ?? "/checkout/"} aria-disabled={busy} className={`zb mt-3 flex w-full items-center justify-center rounded-full py-4 text-base font-bold ${busy ? "pointer-events-none opacity-60" : ""}`}>Check out</a>
                         <a href={wpData()?.cartUrl ?? "/cart/"} className="mt-1 block py-2 text-center text-[13.5px] font-semibold underline underline-offset-4" style={{ color: INK }}>View full cart or add a code</a>
                         <p className="mt-1 text-center text-[11.5px] leading-snug" style={{ color: MUTED }}>Buyers must be 21+. For laboratory research use only.</p>
                       </>
                     ) : (
                       <>
-                        <button disabled aria-describedby="v3-preview-note" className="mt-3 w-full rounded-full py-4 text-base font-bold disabled:opacity-50" style={{ background: INK, color: "#fff" }}>Check out</button>
+                        <button disabled aria-describedby="v3-preview-note" className="zb mt-3 w-full rounded-full py-4 text-base font-bold">Check out</button>
                         <p id="v3-preview-note" className="mt-2.5 text-center text-[11.5px] leading-snug" style={{ color: MUTED }}>Design preview: checkout is not connected. An account is required to order, and buyers must be 21+. For laboratory research use only.</p>
                       </>
                     )}

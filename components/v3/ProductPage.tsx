@@ -1,157 +1,235 @@
 "use client";
 
-// Product template: one vial image (crossfades on strength), strength and quantity, the BOGO rule, the lot report,
-// and a sticky buy bar on phones once the main Add button scrolls away.
+// Product template: a full-width floating vial (crossfades on strength), one frosted info panel (name,
+// price, availability, tags, active offers, segmented strength selector, quantity cards, add to cart and
+// lab report), expandable details, related products and a sticky buy bar on phones.
+// Prices and stock come from WooCommerce on the live site; offers only reflect the existing rules
+// (BOGO while the sale runs, the cart's spend tiers). Nothing here invents a discount.
 
 import { useEffect, useRef, useState } from "react";
-import { CATALOG, LINKS, REPORTS, SALE, SHIPPING, byCompound, money } from "./config";
-import { WP, sizeKey, wcSlug, wpData } from "./site";
-import { saleLive, useCart } from "./cart";
+import { CATALOG, FAQ, LINKS, REPORTS, SALE, SHIPPING, byCompound, money } from "./config";
+import { WP, liveVariant } from "./site";
+import { offerStops, saleLive, useCart } from "./cart";
 import { Card } from "./Final";
 import { LotReport, liveLot } from "./LotReport";
+import { ReportModal } from "./ReportModal";
 import { I, Icon, T, VialImg, h2 } from "./ui";
+
+const TICK = <svg width="18" height="18" viewBox="0 0 24 24" fill="none" className="zb-tick" aria-hidden><path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>;
 
 export function ProductPage({ id }: { id: string }) {
   const c = byCompound(id);
-  const { add } = useCart();
+  const { add, net } = useCart();
   const [sku, setSku] = useState(c.variants[0].sku);
   const [qty, setQty] = useState(1);
-  const [added, setAdded] = useState(false);
+  const [state, setState] = useState<"idle" | "busy" | "ok">("idle");
   const [bar, setBar] = useState(false);
   const [live, setLive] = useState(SALE.active);
-  const buy = useRef<HTMLButtonElement>(null);
-  const base = c.variants.find((x) => x.sku === sku)!;
-  // Live price and stock from WooCommerce (window.ZXWP), read after mount so hydration matches.
-  const [liveRows, setLiveRows] = useState<{ size: string; price: number; stock: boolean }[]>([]);
-  useEffect(() => { const s = wcSlug(c.id); setLiveRows((wpData()?.products ?? []).filter((p) => p.slug === s)); }, [c.id]);
-  const row = (x: typeof base) => liveRows.find((p) => sizeKey(p.size) === sizeKey(x.strength)) ?? (c.variants.length === 1 ? liveRows[0] : undefined);
-  const priceOf = (x: typeof base) => row(x)?.price || x.price;
-  const v = { ...base, price: priceOf(base) };
-  const inStock = liveRows.length ? !!row(base)?.stock : c.inStock;
-  const bogo = live && SALE.bogo.kinds.includes(c.kind);
+  const [report, setReport] = useState(false);
+  const [mounted, setMounted] = useState(false);
+  const buy = useRef<HTMLDivElement>(null);
   const r = REPORTS.find((x) => x.id === c.id)!;
 
-  useEffect(() => setLive(saleLive()), []);
+  // live price/stock per strength (WooCommerce), read after mount so hydration matches
+  const info = (s: string) => {
+    const x = c.variants.find((y) => y.sku === s)!;
+    const l = mounted ? liveVariant(c.id, x.strength, c.variants.length === 1) : null;
+    return { ...x, price: l?.price || x.price, stock: l ? l.stock : c.inStock };
+  };
+  const v = info(sku);
+  const inStock = v.stock;
+  const bogo = live && SALE.bogo.kinds.includes(c.kind);
+  const freeOf = (k: number) => (bogo ? Math.floor(k / 2) : 0);
+  const total = v.price * (qty - freeOf(qty));
+
+  useEffect(() => { setLive(saleLive()); setMounted(true); }, []);
+  // first in-stock strength once live stock is known
+  useEffect(() => {
+    if (!mounted || info(sku).stock) return;
+    const first = c.variants.find((x) => info(x.sku).stock); if (first) setSku(first.sku);
+  }, [mounted]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const el = buy.current; if (!el) return;
     const io = new IntersectionObserver(([e]) => setBar(!e.isIntersecting && e.boundingClientRect.top < 0));
     io.observe(el); return () => io.disconnect();
   }, []);
-  useEffect(() => { if (!added) return; const t = setTimeout(() => setAdded(false), 1500); return () => clearTimeout(t); }, [added]);
 
-  const doAdd = () => { add(Array.from({ length: qty }, () => v.sku)); setAdded(true); };
+  const doAdd = () => {
+    if (!inStock || state !== "idle") return;
+    setState("busy");
+    add(Array.from({ length: qty }, () => v.sku));
+    setTimeout(() => setState("ok"), 450);
+    setTimeout(() => setState("idle"), 2000);
+  };
   const related = CATALOG.filter((x) => x.id !== c.id && x.kind === c.kind && x.inStock).slice(0, 4);
+  const idx = c.variants.findIndex((x) => x.sku === sku);
 
-  const pick = (s: string) => setSku(s);
+  // active offers: BOGO for this selection, then the next spend tier counting the cart plus this selection
+  const stops = offerStops(live);
+  const after = net + total;
+  const next = stops.find((s) => after < s.at);
+  const prev = [...stops].reverse().find((s) => after >= s.at);
+  const span = next ? Math.max(0, Math.min(1, after / next.at)) : 1;
+
+  const faqs = FAQ.filter(([q]) => /human use|certificate|ship\b|order ship|BOGO/i.test(q)).slice(0, 4);
+  const details: [string, React.ReactNode][] = [
+    ["Overview", <p key="o">{c.name} is supplied as a research compound in {c.variants.map((x) => x.strength).join(", ")} {c.variants.length > 1 ? "vials" : "vial"}, sealed in a Zythex pouch and packed in a plain mailer. Every lot is matched to its own lab report.</p>],
+    ["Specifications", (
+      <dl key="s" className="grid grid-cols-2 gap-x-4 gap-y-2">
+        {([["Strengths", c.variants.map((x) => x.strength).join(" · ")], ["Current lot", r.lot], ["Report date", r.tested], ["Tested by", r.lab], ["Category", c.kind === "peptide" ? "Peptide" : "Lab supply"], ["Use", "Laboratory research only"]] as const).map(([k, val]) => (
+          <div key={k}><dt className="text-[12.5px]" style={{ color: T.muted }}>{k}</dt><dd className={`font-semibold ${k === "Current lot" ? "break-all font-mono text-[13px]" : ""}`} style={{ color: k === "Current lot" ? T.teal : T.ink }}>{val}</dd></div>
+        ))}
+      </dl>
+    )],
+    ["Laboratory documentation", liveLot(r.lot) ? <LotReport key="l" lot={r.lot} href={r.pdf} /> : (
+      <div key="l"><p>Lot <b style={{ color: T.teal }}>{r.lot}</b>, tested {r.tested} by {r.lab}. {r.pdf ? "" : "The PDF for this lot is pending publication."}</p>
+        <a href={`${LINKS.labResults}?q=${encodeURIComponent(r.lot)}#library`} className="mt-2 inline-flex font-semibold underline underline-offset-4" style={{ color: T.teal }}>Open in Lab Results</a></div>
+    )],
+    ["Shipping & returns", <div key="sr" className="grid gap-2"><p>Flat ${SHIPPING.flat} shipping, free on orders of ${(WP ? stops.find((s) => s.label === "Free shipping")?.at : SHIPPING.freeOver)} or more. {SHIPPING.region}, by {SHIPPING.carriers.join(" or ")}{SHIPPING.delivery ? `, ${SHIPPING.delivery}` : ""}.</p><p>Sales are final, with exceptions for a wrong item, a broken vial or a verified certificate discrepancy. See <a href={LINKS.returns} className="font-semibold underline" style={{ color: T.teal }}>Returns &amp; Refunds</a> for the time limits.</p></div>],
+    ["FAQs", <div key="f" className="grid gap-3">{faqs.map(([q, a]) => <div key={q}><p className="font-semibold" style={{ color: T.ink }}>{q}</p><p className="mt-0.5">{a}</p></div>)}</div>],
+  ];
 
   return (
     <>
       <nav aria-label="Breadcrumb" className="mx-auto mt-6 max-w-[1320px] px-4 text-[13px]" style={{ color: T.muted }}>
         <a href={LINKS.home} className="hover:underline">Home</a> / <a href={LINKS.shop} className="hover:underline">Shop</a> / <span style={{ color: T.ink }}>{c.name}</span>
       </nav>
-      <section className="mx-auto mt-4 grid max-w-[1320px] gap-6 px-4 lg:grid-cols-[1.1fr_1fr] lg:gap-12">
-        {/* one image, card proportions; every strength is stacked so a switch is a 220ms crossfade with no reflow */}
+      <section className="mx-auto mt-4 grid max-w-[1320px] gap-4 px-4 lg:grid-cols-[1.05fr_1fr] lg:gap-10">
+        {/* image: full width, floating vial; strengths stacked so a switch is a crossfade with no reflow */}
         <div className="lg:sticky lg:top-24 lg:self-start">
-          <div className="relative mx-auto grid aspect-[1/1.1] w-full max-w-[320px] place-items-center overflow-hidden rounded-[26px] sm:max-w-[400px] sm:rounded-[30px]"
-            style={{ background: "linear-gradient(180deg,#EAF6F4 0%,#CCE9E3 100%)", boxShadow: "inset 0 1px 0 rgba(255,255,255,.9), 0 18px 40px -30px rgba(11,42,44,.5)" }}>
-            <div className="pointer-events-none absolute left-1/2 top-[14%] size-[70%] -translate-x-1/2 rounded-full opacity-70 blur-2xl" style={{ background: "radial-gradient(circle, #fff 0%, transparent 70%)" }} />
-            <div className="pointer-events-none absolute bottom-[8%] left-1/2 h-[7%] w-[44%] -translate-x-1/2 rounded-[50%]" style={{ background: "radial-gradient(closest-side, rgba(11,42,44,.3), transparent)" }} />
-            {bogo && <span className="absolute left-3 top-3 z-10 rounded-full px-3 py-1.5 text-[12px] font-bold text-white" style={{ background: T.teal }}>Buy one, get one free</span>}
-            {!inStock && <span className="absolute right-3 top-3 z-10 rounded-full bg-white px-3 py-1.5 text-[12px] font-bold" style={{ color: T.ink }}>Sold out</span>}
+          <div className="relative grid h-[340px] w-full place-items-center overflow-hidden rounded-[28px] sm:h-[440px] lg:h-[560px] lg:rounded-[36px]"
+            style={{ background: "radial-gradient(55% 55% at 50% 38%, #fff 0%, rgba(255,255,255,0) 70%), linear-gradient(180deg,#EAF6F4 0%,#CCE9E3 100%)", boxShadow: "inset 0 1px 0 rgba(255,255,255,.9), inset 0 -30px 60px -40px rgba(14,127,122,.25), 0 24px 50px -36px rgba(11,42,44,.5)" }}>
+            {bogo && <span className="absolute left-3.5 top-3.5 z-10 rounded-full px-3.5 py-1.5 text-[12.5px] font-bold text-white shadow-[0_8px_18px_-10px_rgba(14,127,122,.9)]" style={{ background: "linear-gradient(160deg,#15847C,#0B5553)" }}>Buy one, get one free</span>}
+            {!inStock && <span className="absolute right-3.5 top-3.5 z-10 rounded-full bg-white px-3 py-1.5 text-[12.5px] font-bold" style={{ color: T.ink }}>Sold out</span>}
+            <div className="v3-shadow pointer-events-none absolute bottom-[9%] left-1/2 h-[6%] w-[34%] -translate-x-1/2 rounded-[50%]" style={{ background: "radial-gradient(closest-side, rgba(11,42,44,.32), transparent)", ["--dur" as string]: "5s" }} />
             {c.variants.map((x, i) => (
-              <div key={x.sku} aria-hidden={x.sku !== sku} className="absolute inset-0 grid place-items-center transition-opacity duration-[220ms] ease-out" style={{ opacity: x.sku === sku ? 1 : 0 }}>
-                <VialImg src={x.image} alt={x.sku === sku ? `${c.name} ${x.strength} vial` : ""} sizes="(min-width: 640px) 200px, 160px" eager={i === 0} className={`h-auto w-[50%] drop-shadow-[0_24px_22px_rgba(11,42,44,.26)] ${inStock ? "" : "opacity-60 grayscale-[.3]"}`} />
+              <div key={x.sku} aria-hidden={x.sku !== sku} className="absolute inset-0 grid place-items-center transition-opacity duration-[240ms] ease-out" style={{ opacity: x.sku === sku ? 1 : 0 }}>
+                <div className="v3-float h-[80%]" style={{ ["--amp" as string]: "7px", ["--dur" as string]: "5s", ["--delay" as string]: "0s" }}>
+                  <VialImg src={x.image} alt={x.sku === sku ? `${c.name} ${x.strength} vial` : ""} sizes="(min-width: 1024px) 280px, 200px" eager={i === 0}
+                    className={`h-full w-auto drop-shadow-[0_26px_22px_rgba(11,42,44,.28)] ${inStock ? "" : "opacity-60 grayscale-[.3]"}`} />
+                </div>
               </div>
             ))}
           </div>
         </div>
 
-        {/* buy box */}
-        <div className="lg:pt-4">
-          <p className="inline-flex rounded-full bg-white px-3 py-1 text-[12.5px] font-bold" style={{ color: T.teal }}>{c.kind === "peptide" ? "Peptide" : "Lab supply"} · Research use only</p>
-          <h1 className="mt-3 text-[clamp(34px,8vw,56px)] font-extrabold leading-[1] tracking-[-0.05em]" style={{ color: T.ink }}>{c.name}</h1>
-          <p className="mt-4 flex items-baseline gap-3">
-            <span key={v.sku} className="v3-xfade text-[32px] font-extrabold tabular-nums tracking-[-0.03em]" style={{ color: T.ink }}>{money(v.price)}</span>
-            <span key={`s-${v.sku}`} className="v3-xfade text-[13px] font-semibold" style={{ color: inStock ? T.teal : T.muted }}>{inStock ? "In stock" : "Sold out"}</span>
-            {bogo && <span className="text-[14.5px] font-semibold" style={{ color: T.teal }}>2 for {money(v.price)}</span>}
-          </p>
+        {/* info panel */}
+        <div className="rounded-[28px] p-4 sm:p-6" style={{ background: "linear-gradient(160deg,rgba(255,255,255,.82),rgba(225,243,239,.66))", boxShadow: "inset 0 0 0 1px rgba(255,255,255,.95), 0 24px 50px -38px rgba(11,42,44,.55)", backdropFilter: "blur(16px)", WebkitBackdropFilter: "blur(16px)" }}>
+          <div className="flex items-start justify-between gap-3">
+            <h1 className="min-w-0 text-[clamp(30px,8vw,46px)] font-extrabold leading-[1] tracking-[-0.05em]" style={{ color: T.ink }}>{c.name}</h1>
+            <div className="shrink-0 text-right">
+              <p key={v.sku} className="v3-xfade text-[28px] font-extrabold leading-none tabular-nums tracking-[-0.03em] sm:text-[32px]" style={{ color: T.ink }}>{money(v.price)}</p>
+              {bogo && <p className="mt-1 text-[12.5px] font-semibold" style={{ color: T.teal }}>2 for {money(v.price)}</p>}
+            </div>
+          </div>
+          <div className="mt-3 flex flex-wrap items-center gap-1.5 text-[12px] font-semibold">
+            <span key={`a-${v.sku}`} className="v3-xfade inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-1" style={{ color: inStock ? T.teal : T.muted }}>
+              <span className={`size-2 rounded-full ${inStock ? "zx-live" : ""}`} style={{ background: inStock ? "#18B37E" : "#A8B8B5" }} />{inStock ? "In stock" : "Sold out"}
+            </span>
+            <span className="rounded-full bg-white/70 px-2.5 py-1" style={{ color: T.ink }}>{c.kind === "peptide" ? "Peptide" : "Lab supply"}</span>
+            <span className="rounded-full bg-white/70 px-2.5 py-1 font-mono text-[11.5px]" style={{ color: T.ink }}>Lot {r.lot}</span>
+            {r.pdf && <span className="rounded-full bg-white/70 px-2.5 py-1" style={{ color: T.ink }}>Lab tested</span>}
+          </div>
+
+          {/* active offers */}
+          {(bogo || next || prev) && (
+            <div className="mt-4 border-t pt-4" style={{ borderColor: "rgba(14,127,122,.16)" }}>
+              {bogo && (
+                <p className="flex items-center gap-2 text-[13.5px] font-semibold" style={{ color: T.ink }}>
+                  <span className="grid size-6 place-items-center rounded-full" style={{ background: "#DDF5EF", color: T.teal }}><Icon d={I.gift} size={13} /></span>
+                  {qty % 2 ? <>Add 1 more {c.name} for 1 free</> : <>{freeOf(qty)} free in this selection · save {money(v.price * freeOf(qty))}</>}
+                </p>
+              )}
+              {next ? (
+                <div className="mt-2.5">
+                  <p className="text-[13px]" style={{ color: T.muted }}><b className="tabular-nums" style={{ color: T.teal }}>{money(Math.ceil((next.at - after) * 100) / 100)}</b> more for {next.away}{net > 0 ? " (with your cart)" : ""}</p>
+                  <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full" style={{ background: "rgba(11,42,44,.08)" }}><span className="block h-full origin-left rounded-full transition-transform duration-500" style={{ background: "linear-gradient(90deg,#0E7F7A,#45C9B8)", transform: `scaleX(${span})` }} /></span>
+                </div>
+              ) : prev && <p className="mt-2 flex items-center gap-1.5 text-[13px] font-semibold" style={{ color: T.teal }}><Icon d={I.check} size={14} />{prev.label} unlocked with this selection</p>}
+            </div>
+          )}
+
+          {/* strength: segmented selector with a sliding teal background */}
           {c.variants.length > 1 && (
-            <fieldset className="mt-6">
-              <legend className="text-[14px] font-bold" style={{ color: T.ink }}>Strength</legend>
-              <div className="mt-2 flex flex-wrap gap-2">
-                {c.variants.map((x) => (
-                  <button key={x.sku} onClick={() => pick(x.sku)} aria-pressed={x.sku === sku} className="h-12 rounded-2xl px-5 text-[14.5px] font-semibold transition-colors" style={x.sku === sku ? { background: T.ink, color: "#fff" } : { background: "#fff", color: T.ink, boxShadow: "inset 0 0 0 1px rgba(11,42,44,.14)" }}>
-                    {x.strength} <span className="ml-1 opacity-60">{money(priceOf(x))}</span>
-                  </button>
-                ))}
+            <fieldset className="mt-4 border-t pt-4" style={{ borderColor: "rgba(14,127,122,.16)" }}>
+              <legend className="sr-only">Strength</legend>
+              <p className="mb-2 text-[13px] font-bold" style={{ color: T.ink }}>Strength</p>
+              <div className="relative grid rounded-[16px] p-1" style={{ gridTemplateColumns: `repeat(${c.variants.length}, minmax(0,1fr))`, background: "rgba(11,42,44,.06)", boxShadow: "inset 0 2px 4px rgba(11,42,44,.08)" }}>
+                <span aria-hidden className="absolute bottom-1 left-1 top-1 rounded-[12px] transition-transform duration-300 ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:transition-none"
+                  style={{ width: `calc((100% - 8px) / ${c.variants.length})`, transform: `translateX(${idx * 100}%)`, background: "linear-gradient(165deg,#15847C,#0B5553)", boxShadow: "inset 0 1px 0 rgba(255,255,255,.3), 0 6px 14px -8px rgba(6,52,53,.8)" }} />
+                {c.variants.map((x) => {
+                  const xi = info(x.sku), on = x.sku === sku;
+                  return (
+                    <button key={x.sku} onClick={() => setSku(x.sku)} disabled={!xi.stock} aria-pressed={on}
+                      className="relative z-[1] flex min-h-[52px] flex-col items-center justify-center rounded-[12px] px-1 text-[13.5px] font-bold transition-colors duration-200 disabled:cursor-not-allowed"
+                      style={{ color: on ? "#fff" : xi.stock ? T.ink : "rgba(11,42,44,.35)" }}>
+                      <span className={xi.stock ? "" : "line-through"}>{x.strength}</span>
+                      <span className="text-[11.5px] font-semibold tabular-nums" style={{ opacity: on ? 0.8 : 0.6 }}>{xi.stock ? money(xi.price) : "Sold out"}</span>
+                    </button>
+                  );
+                })}
               </div>
             </fieldset>
           )}
-          <fieldset className="mt-6">
-            <legend className="text-[14px] font-bold" style={{ color: T.ink }}>{bogo ? "Buy one, get one free" : "Quantity"}</legend>
-            <div className="mt-2 grid grid-cols-3 gap-2" role="radiogroup" aria-label="How many vials">
-              {[1, 2, 3].map((k) => {
+
+          {/* quantity cards */}
+          <fieldset className="mt-4 border-t pt-4" style={{ borderColor: "rgba(14,127,122,.16)" }}>
+            <legend className="sr-only">Quantity</legend>
+            <div className="mb-2 flex items-center justify-between">
+              <p className="text-[13px] font-bold" style={{ color: T.ink }}>Quantity</p>
+              <div className="flex h-10 items-center rounded-[12px] bg-white/80 px-0.5" style={{ boxShadow: "inset 0 1px 3px rgba(11,42,44,.1)" }}>
+                <button onClick={() => setQty((n) => Math.max(1, n - 1))} aria-label="Decrease quantity" className="grid size-9 place-items-center rounded-[10px] transition-transform active:scale-90" style={{ color: T.ink }}><Icon d="M5 12h14" size={15} /></button>
+                <span className="w-7 text-center text-[15px] font-bold tabular-nums" aria-live="polite" aria-label={`Quantity ${qty}`}>{qty}</span>
+                <button onClick={() => setQty((n) => Math.min(20, n + 1))} aria-label="Increase quantity" className="grid size-9 place-items-center rounded-[10px] transition-transform active:scale-90" style={{ color: T.ink }}><Icon d={I.plus} size={15} /></button>
+              </div>
+            </div>
+            <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="How many vials">
+              {([[1, "Single"], [2, "Double"], [3, "Triple"]] as const).map(([k, label]) => {
                 const on = qty === k || (k === 3 && qty > 3);
-                const free = bogo ? Math.floor(k / 2) : 0;
+                const n = k === 3 && qty > 3 ? qty : k;
+                const free = freeOf(n);
                 return (
                   <button key={k} role="radio" aria-checked={on} onClick={() => setQty(k)}
-                    className="relative flex flex-col items-center rounded-[22px] px-1 pb-3 pt-2 transition-[box-shadow,background,transform] duration-200 active:scale-[.97]"
-                    style={on ? { background: "#fff", boxShadow: `0 0 0 2px ${T.teal}, 0 14px 30px -18px rgba(11,42,44,.45)` } : { background: "rgba(255,255,255,.6)", boxShadow: "inset 0 0 0 1px rgba(11,42,44,.1)" }}>
-                    {free > 0 && <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-bold text-white" style={{ background: T.teal }}>{free} free</span>}
-                    <span className="flex h-[76px] items-end justify-center" aria-hidden>
+                    className="relative flex flex-col items-center rounded-[18px] px-1 pb-2.5 pt-2 transition-[box-shadow,background,transform] duration-200 active:scale-[.98]"
+                    style={on ? { background: "#fff", boxShadow: `0 0 0 2px ${T.teal}, 0 14px 28px -18px rgba(11,42,44,.5)` } : { background: "rgba(255,255,255,.55)", boxShadow: "inset 0 0 0 1px rgba(11,42,44,.08)" }}>
+                    {free > 0 && <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full px-2 py-0.5 text-[10.5px] font-bold text-white" style={{ background: T.teal }}>Save {money(v.price * free)}</span>}
+                    <span className="flex h-[64px] items-end justify-center transition-transform duration-300 ease-[cubic-bezier(.2,.8,.2,1)]" style={{ transform: on ? "translateY(-4px)" : undefined }} aria-hidden>
                       {Array.from({ length: k }, (_, j) => (
-                        <VialImg key={j} src={v.image} alt="" sizes="48px" className="h-[70px] w-auto drop-shadow-[0_8px_8px_rgba(11,42,44,.22)] transition-transform duration-300"
-                          style={{ marginLeft: j ? -14 : 0, zIndex: k - Math.abs(j - (k - 1) / 2), transform: on ? `translateY(${j % 2 ? -2 : 0}px)` : undefined }} />
+                        <VialImg key={j} src={v.image} alt="" sizes="40px" className="h-[58px] w-auto drop-shadow-[0_8px_6px_rgba(11,42,44,.22)]"
+                          style={{ marginLeft: j ? -12 : 0, zIndex: k - Math.abs(j - (k - 1) / 2), transform: on ? `translateY(${j % 2 ? -3 : 0}px)` : undefined, transition: "transform .3s" }} />
                       ))}
                     </span>
-                    <b className="mt-1 text-[14px]" style={{ color: T.ink }}>{k === 3 ? "3+" : k} {k === 1 ? "vial" : "vials"}</b>
-                    <span className="text-[12.5px] tabular-nums" style={{ color: free ? T.teal : T.muted }}>{money(v.price * (k - free))}</span>
+                    <b className="mt-1 text-[13px]" style={{ color: T.ink }}>{label}</b>
+                    <span className="text-[11.5px]" style={{ color: T.muted }}>{k === 3 ? "3+ vials" : k === 1 ? "1 vial" : "2 vials"}</span>
+                    <span className="text-[12.5px] font-semibold tabular-nums" style={{ color: free ? T.teal : T.ink }}>{money(v.price * (n - free))}</span>
                   </button>
                 );
               })}
             </div>
           </fieldset>
-          <div className="mt-4 flex gap-2.5">
-            <div className="flex h-14 items-center rounded-full bg-white px-1.5 ring-1 ring-[rgba(11,42,44,.1)]">
-              <button onClick={() => setQty((n) => Math.max(1, n - 1))} aria-label="Decrease quantity" className="grid size-11 place-items-center rounded-full" style={{ color: T.ink }}><Icon d="M5 12h14" size={16} /></button>
-              <span className="w-8 text-center text-[16px] font-bold tabular-nums" aria-live="polite" aria-label={`Quantity ${qty}`}>{qty}</span>
-              <button onClick={() => setQty((n) => Math.min(20, n + 1))} aria-label="Increase quantity" className="grid size-11 place-items-center rounded-full" style={{ color: T.ink }}><Icon d={I.plus} size={16} /></button>
-            </div>
-            <button ref={buy} disabled={!inStock} onClick={doAdd} className="flex h-14 flex-1 items-center justify-center gap-2 rounded-full text-[15.5px] font-bold text-white transition-colors disabled:cursor-not-allowed" style={{ background: !inStock ? "#B9CBC8" : added ? T.teal : T.ink }}>
-              {!inStock ? "Sold out" : added ? <><Icon d={I.check} size={18} />Added to cart</> : <>Add to cart · {money(v.price * (qty - (bogo ? Math.floor(qty / 2) : 0)))}</>}
+
+          {/* purchase */}
+          <div ref={buy} className="mt-4 grid gap-2">
+            <button onClick={doAdd} disabled={!inStock} data-state={state === "ok" ? "ok" : undefined}
+              className="zb zb-sq flex h-14 w-full items-center justify-center gap-2 text-[16px] font-bold">
+              {!inStock ? "Sold out" : state === "busy" ? <><span className="zb-spin" />Adding to cart…</> : state === "ok" ? <>{TICK}Added to cart</> : <><Icon d={I.bag} size={18} />Add to cart · <span className="tabular-nums">{money(total)}</span></>}
+            </button>
+            <button onClick={() => setReport(true)} className="zb2 flex h-12 w-full items-center justify-center gap-2 rounded-[16px] text-[14.5px] font-bold">
+              <Icon d={I.doc} size={17} />Lab report<span className="font-mono text-[12px] font-semibold" style={{ color: T.muted }}>{r.lot}</span>
             </button>
           </div>
-          {bogo && (
-            <div className="mt-4 flex items-start gap-3 rounded-[20px] p-4" style={{ background: "#DDF5EF" }}>
-              <span className="grid size-9 shrink-0 place-items-center rounded-full bg-white" style={{ color: T.teal }}><Icon d={I.gift} size={17} /></span>
-              <p className="text-[14px] leading-relaxed" style={{ color: T.ink }}>{WP ? <><b>Buy one, get one free.</b> The cheaper vial of every pair is free, worked out in your cart. Ends {SALE.endsLabel}.</> : <><b>Add 2 of the same strength and pay for 1.</b> The free unit is worked out in your cart. Ends {SALE.endsLabel}.</>}</p>
-            </div>
-          )}
-          <ul className="mt-5 grid gap-2.5 text-[14px]" style={{ color: T.ink }}>
-            <li className="flex items-center gap-3"><Icon d={I.truck} size={18} className="shrink-0 text-[#0E7F7A]" />Free shipping over ${SHIPPING.freeOver}. {WP ? "Ships the same day, 7 days a week, when ordered before 2 PM CT." : "Ships same business day before 2 PM CT."}</li>
-            <li className="flex items-center gap-3"><Icon d={I.box} size={18} className="shrink-0 text-[#0E7F7A]" />Sealed in a Zythex pouch, packed in a plain mailer.</li>
-          </ul>
+          <p className="mt-3 flex items-start gap-2 text-[12px] leading-snug" style={{ color: T.muted }}>
+            <Icon d={I.shield} size={14} className="mt-px shrink-0 text-[#0E7F7A]" />For laboratory research use only. Not for human or veterinary use. Buyers must be 21+.
+          </p>
 
-          {/* lot + report: the animated Axiom certificate where the live report is known, else the lot card */}
-          {liveLot(r.lot) ? <LotReport lot={r.lot} href={r.pdf} /> : <div className="mt-6 rounded-[24px] bg-white p-5" style={{ boxShadow: "inset 0 0 0 1px rgba(11,42,44,.06)" }}>
-            <div className="flex items-center justify-between gap-3">
-              <p className="text-[15px] font-bold" style={{ color: T.ink }}>Current lot</p>
-              <span className="rounded-full px-2.5 py-1 text-[11.5px] font-bold" style={r.pdf ? { background: "#DDF5EF", color: T.teal } : { background: "#FFF4E5", color: "#8A4B00" }}>{r.pdf ? "Report available" : "Report pending"}</span>
-            </div>
-            <dl className="mt-3 grid grid-cols-2 gap-2 text-[13.5px]">
-              <div><dt style={{ color: T.muted }}>Lot</dt><dd className="break-all font-bold" style={{ color: T.teal }}>{r.lot}</dd></div>
-              <div><dt style={{ color: T.muted }}>Report date</dt><dd className="font-semibold" style={{ color: T.ink }}>{r.tested}</dd></div>
-            </dl>
-            <a href={`${LINKS.labResults}?q=${encodeURIComponent(r.lot)}#library`} className="mt-4 inline-flex h-11 items-center gap-2 rounded-full px-5 text-[13.5px] font-bold text-white" style={{ background: T.ink }}><Icon d={I.doc} size={15} />View report</a>
-          </div>}
-
-          <div className="mt-4 grid gap-2">
-            {[["Research use", "For laboratory research use only. Not for human or veterinary use, and not a drug, food or cosmetic. Buyers must be 21 or older."],
-              ["Shipping", `Flat $${SHIPPING.flat} shipping, free on orders of $${SHIPPING.freeOver} or more. ${SHIPPING.region}, by ${SHIPPING.carriers.join(" or ")}${SHIPPING.delivery ? `, ${SHIPPING.delivery}` : ""}.`],
-              ["Returns", "Sales are final, with exceptions for a wrong item, a broken vial or a verified certificate discrepancy. See Returns & Refunds for the time limits."]].map(([h, b]) => (
-              <details key={h} className="group rounded-[18px] bg-white px-4" style={{ boxShadow: "inset 0 0 0 1px rgba(11,42,44,.06)" }}>
-                <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between text-[14.5px] font-bold" style={{ color: T.ink }}>{h}<Icon d={I.plus} size={16} className="transition-transform group-open:rotate-45" /></summary>
-                <p className="pb-4 text-[14px] leading-relaxed" style={{ color: T.muted }}>{b}</p>
+          {/* details */}
+          <div className="mt-4 border-t" style={{ borderColor: "rgba(14,127,122,.16)" }}>
+            {details.map(([h, body], i) => (
+              <details key={h} className="group border-b" style={{ borderColor: "rgba(14,127,122,.12)" }}>
+                <summary className="flex min-h-[52px] cursor-pointer list-none items-center justify-between gap-3 text-[14.5px] font-bold [&::-webkit-details-marker]:hidden" style={{ color: T.ink }}>
+                  {h}<span className="grid size-7 place-items-center rounded-full bg-white/80 transition-transform duration-300 group-open:rotate-45" style={{ color: T.teal }}><Icon d={I.plus} size={14} /></span>
+                </summary>
+                <div className="pb-4 text-[14px] leading-relaxed" style={{ color: T.muted }}>{body}</div>
               </details>
             ))}
           </div>
@@ -159,24 +237,27 @@ export function ProductPage({ id }: { id: string }) {
       </section>
 
       {related.length > 0 && (
-        <section className="mx-auto mt-20 max-w-[1320px] px-4" aria-labelledby="v3-related">
+        <section className="mx-auto mt-16 max-w-[1320px] px-4" aria-labelledby="v3-related">
           <h2 id="v3-related" className={h2} style={{ color: T.ink }}>You may also need</h2>
           <div className="mt-6 grid grid-cols-2 gap-x-3 gap-y-8 sm:gap-x-5 lg:grid-cols-4">{related.map((x) => <Card key={x.id} c={x} grid />)}</div>
         </section>
       )}
 
       {/* sticky mobile buy bar */}
-      <div aria-hidden={!bar} className={`fixed inset-x-0 bottom-0 z-[70] border-t bg-white/90 px-4 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 backdrop-blur-xl transition-transform duration-300 lg:hidden ${bar ? "" : "pointer-events-none translate-y-full"}`} style={{ borderColor: T.line }}>
+      <div aria-hidden={!bar} className={`fixed inset-x-0 bottom-0 z-[70] border-t bg-white/85 px-4 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 backdrop-blur-xl transition-transform duration-300 lg:hidden ${bar ? "" : "pointer-events-none translate-y-full"}`} style={{ borderColor: "rgba(11,42,44,.08)" }}>
         <div className="flex items-center gap-3">
           <VialImg src={v.image} alt="" sizes="40px" className="h-12 w-auto" />
           <div className="min-w-0 flex-1">
             <p className="truncate text-[14px] font-bold" style={{ color: T.ink }}>{c.name} · {v.strength}</p>
-            <p className="text-[13px] tabular-nums" style={{ color: T.muted }}>{money(v.price)}{bogo ? " · BOGO" : ""}</p>
+            <p className="text-[13px] tabular-nums" style={{ color: T.muted }}>{qty} × {money(v.price)}{freeOf(qty) ? ` · ${freeOf(qty)} free` : ""}</p>
           </div>
-          <button tabIndex={bar ? 0 : -1} disabled={!inStock} onClick={doAdd} className="h-12 shrink-0 rounded-full px-5 text-[14.5px] font-bold text-white" style={{ background: !inStock ? "#B9CBC8" : added ? T.teal : T.ink }}>{!inStock ? "Sold out" : added ? "Added" : "Add to cart"}</button>
+          <button tabIndex={bar ? 0 : -1} disabled={!inStock} onClick={doAdd} data-state={state === "ok" ? "ok" : undefined} className="zb zb-sq flex h-12 shrink-0 items-center gap-1.5 px-4 text-[14.5px] font-bold">
+            {!inStock ? "Sold out" : state === "ok" ? <>{TICK}Added</> : <><Icon d={I.bag} size={16} />{money(total)}</>}
+          </button>
         </div>
       </div>
 
+      <ReportModal id={c.id} open={report} onClose={() => setReport(false)} />
     </>
   );
 }

@@ -8,8 +8,9 @@
 import { AnimatePresence, motion, useMotionTemplate, useMotionValue, useSpring, useTransform } from "motion/react";
 import { memo, useCallback, useDeferredValue, useEffect, useRef, useState } from "react";
 import { BRAND, CATALOG, FLOW, FAQ, LAB, LINKS, SALE, SHIPPING, byCompound, money, type Compound } from "./config";
-import { WP, productHref } from "./site";
-import { CartDrawer, CartProvider, useCart } from "./cart";
+import { WP, liveVariant, productHref } from "./site";
+import { ReportModal, hasReport } from "./ReportModal";
+import { CartDrawer, CartProvider, saleLive, useCart } from "./cart";
 import { MixMatch } from "./MixMatch";
 import { Pouch } from "./Pouch";
 import { Rack, inCat, type Cat } from "./Rack";
@@ -79,7 +80,7 @@ function Nav() {
         </ul>
         <div className="flex items-center gap-1">
           <a href={LINKS.account} className="hidden size-11 place-items-center rounded-full transition-colors hover:bg-white sm:grid" aria-label="My account" style={{ color: T.ink }}><Icon d={I.user} size={19} /></a>
-          <button data-cart-target onClick={() => setOpen(true)} className="flex h-11 items-center gap-2 rounded-full pl-4 pr-2 text-[14px] font-semibold text-white transition-transform active:scale-[.97]" style={{ background: T.ink }} aria-label={`Open cart, ${count} items`}>
+          <button data-cart-target onClick={() => setOpen(true)} className="zb flex h-11 items-center gap-2 rounded-full pl-4 pr-2 text-[14px] font-semibold transition-transform active:scale-[.97]" aria-label={`Open cart, ${count} items`}>
             <Icon d={I.bag} size={16} />
             <span className="hidden min-[360px]:inline">Cart</span>
             <motion.span key={count} initial={{ scale: 0.6 }} animate={{ scale: 1 }} transition={{ type: "spring", stiffness: 500, damping: 20 }} className="grid h-7 min-w-7 place-items-center rounded-full px-1 text-[12px] font-bold tabular-nums" style={{ background: T.aqua, color: T.ink }}>{count}</motion.span>
@@ -164,11 +165,11 @@ function Hero() {
               Lyophilised research compounds with a published lab report for every lot. Same-day dispatch before 2 PM CT. For laboratory research use only.
             </motion.p>
             <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={reduce ? { duration: 0 } : { delay: 0.6, duration: 0.8, ease: EASE }} className="mt-5 flex flex-wrap items-center gap-3 sm:mt-7">
-              <a href={LINKS.shop} className="group inline-flex h-14 items-center gap-3 rounded-full pl-7 pr-2 text-[15px] font-bold text-white" style={{ background: T.ink }}>
+              <a href={LINKS.shop} className="zb group inline-flex h-14 items-center gap-3 rounded-full pl-7 pr-2 text-[15px] font-bold">
                 Shop compounds
                 <span className="grid size-10 place-items-center rounded-full transition-transform duration-300 group-hover:rotate-[-45deg]" style={{ background: T.aqua, color: T.ink }}><Icon d={I.arrow} size={15} /></span>
               </a>
-              <a href="#certificates" className="hidden h-14 items-center rounded-full border bg-white/60 px-6 text-[15px] font-bold backdrop-blur transition-colors hover:bg-white min-[400px]:inline-flex" style={{ color: T.ink, borderColor: "rgba(11,42,44,.12)" }}>Lab results</a>
+              <a href="#certificates" className="zb2 hidden h-14 items-center rounded-full px-6 text-[15px] font-bold min-[400px]:inline-flex">Lab results</a>
             </motion.div>
             <ul className="mt-8 hidden max-w-[540px] grid-cols-3 gap-4 border-t pt-6 sm:grid" style={{ borderColor: "rgba(11,42,44,.1)" }}>
               {[[I.doc, "Lab report for every lot"], [I.truck, "Ships same day before 2 PM CT"], [I.tag, `Free shipping over $${SHIPPING.freeOver}`]].map(([d, t]) => (
@@ -228,7 +229,7 @@ function HeroAdd({ c }: { c: Compound }) {
   const v = c.variants[0];
   return (
     <motion.button initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 1, duration: 0.8, ease: EASE }} onClick={() => add(v.sku)} className="flex items-center gap-2 rounded-full bg-white/90 py-1.5 pl-1.5 pr-3.5 text-left shadow-[0_20px_50px_-18px_rgba(11,42,44,.35)] backdrop-blur transition-transform active:scale-[.97] sm:gap-3 sm:py-2 sm:pl-2" aria-label={`Add ${c.name} ${v.strength} to cart`}>
-      <span className="grid size-9 place-items-center rounded-full text-white" style={{ background: T.ink }}><Icon d={I.plus} size={15} /></span>
+      <span className="zb grid size-9 place-items-center rounded-full"><Icon d={I.plus} size={15} /></span>
       <span>
         <span className="block text-[12.5px] font-bold sm:text-[13px]" style={{ color: T.ink }}>{c.name} {v.strength}</span>
         <span className="block text-[11.5px] sm:text-[12px]" style={{ color: T.muted }}>{money(v.price)} · add to cart</span>
@@ -243,51 +244,75 @@ export const Card = memo(function Card({ c, grid = false }: { c: Compound; grid?
   const { add } = useCart();
   const [sku, setSku] = useState(c.variants[0].sku);
   const [done, setDone] = useState(false);
-  useEffect(() => { if (!done) return; const t = setTimeout(() => setDone(false), 1400); return () => clearTimeout(t); }, [done]);
-  const v = c.variants.find((x) => x.sku === sku)!;
+  const [mounted, setMounted] = useState(false);
+  const [live, setLive] = useState(SALE.active);
+  const [report, setReport] = useState(false);
+  useEffect(() => { setMounted(true); setLive(saleLive()); }, []);
+  useEffect(() => { if (!done) return; const t = setTimeout(() => setDone(false), 1600); return () => clearTimeout(t); }, [done]);
+  // live price/stock per strength from WooCommerce (after mount, so hydration matches the static build)
+  const info = (s: string) => {
+    const x = c.variants.find((y) => y.sku === s)!;
+    const l = mounted ? liveVariant(c.id, x.strength, c.variants.length === 1) : null;
+    return { ...x, price: l?.price || x.price, stock: l ? l.stock : c.inStock };
+  };
+  const v = info(sku);
+  const bogo = live && SALE.bogo.kinds.includes(c.kind);
+  const doc = hasReport(c.id);
   return (
     <article className={`group relative flex flex-col ${grid ? "min-w-0" : "w-[236px] shrink-0 snap-start sm:w-[272px]"}`}>
-      <a href={productHref(c.id)} aria-label={`${c.name}: view details`} className="relative grid aspect-[1/1.1] place-items-center overflow-hidden rounded-[22px] sm:rounded-[26px]" style={{ background: "linear-gradient(180deg,#EAF6F4 0%,#CCE9E3 100%)", boxShadow: "inset 0 1px 0 rgba(255,255,255,.9), 0 18px 40px -30px rgba(11,42,44,.5)" }}>
-        <div className="pointer-events-none absolute left-1/2 top-[14%] size-[70%] -translate-x-1/2 rounded-full opacity-70 blur-2xl" style={{ background: "radial-gradient(circle, #fff 0%, transparent 70%)" }} />
-        {!c.inStock && <span className="absolute left-3 top-3 rounded-full bg-white/90 px-2.5 py-1 text-[11.5px] font-bold" style={{ color: T.ink }}>Sold out</span>}
-        <div className="pointer-events-none absolute bottom-[8%] left-1/2 h-[7%] w-[44%] -translate-x-1/2 rounded-[50%]" style={{ background: "radial-gradient(closest-side, rgba(11,42,44,.3), transparent)" }} />
-        <AnimatePresence mode="popLayout" initial={false}>
-          <motion.div key={v.sku} className="relative w-[50%] transition-transform duration-500 ease-[cubic-bezier(.16,1,.3,1)] [@media(hover:hover)]:group-hover:-translate-y-2" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }}>
-            <VialImg src={v.image} alt={`${c.name} ${v.strength} vial`} sizes="(min-width: 640px) 140px, 120px" className={`h-auto w-full ${c.inStock ? "" : "opacity-60 grayscale-[.3]"}`} />
-          </motion.div>
-        </AnimatePresence>
-      </a>
-      <div className="flex flex-1 flex-col px-1 pt-3 sm:pt-4">
-        <div className="flex items-baseline justify-between gap-2">
-          <h3 className="min-w-0 text-[15.5px] font-bold leading-snug sm:text-[17px]" style={{ color: T.ink }}><a href={productHref(c.id)} className="hover:underline">{c.name}</a></h3>
-          <span className="shrink-0 text-[15px] font-bold tabular-nums" style={{ color: T.ink }}>{money(v.price)}</span>
+      <div className="relative">
+        <a href={productHref(c.id)} aria-label={`${c.name}: view details`} className="relative grid aspect-[1/1.1] place-items-center overflow-hidden rounded-[22px] sm:rounded-[26px]" style={{ background: "linear-gradient(180deg,#EAF6F4 0%,#CCE9E3 100%)", boxShadow: "inset 0 1px 0 rgba(255,255,255,.9), 0 18px 40px -30px rgba(11,42,44,.5)" }}>
+          <div className="pointer-events-none absolute left-1/2 top-[10%] size-[70%] -translate-x-1/2 rounded-full opacity-70 blur-2xl" style={{ background: "radial-gradient(circle, #fff 0%, transparent 70%)" }} />
+          {bogo && v.stock && <span className="absolute left-2.5 top-2.5 rounded-full px-2.5 py-1 text-[11px] font-bold text-white sm:left-3 sm:top-3 sm:text-[11.5px]" style={{ background: "linear-gradient(160deg,#15847C,#0B5553)" }}>BOGO</span>}
+          <div className="pointer-events-none absolute bottom-[21%] left-1/2 h-[6%] w-[42%] -translate-x-1/2 rounded-[50%] transition-transform duration-500 [@media(hover:hover)]:group-hover:scale-90" style={{ background: "radial-gradient(closest-side, rgba(11,42,44,.3), transparent)" }} />
+          <AnimatePresence mode="popLayout" initial={false}>
+            <motion.div key={v.sku} className="relative mb-[16%] w-[44%] transition-transform duration-500 ease-[cubic-bezier(.16,1,.3,1)] group-active:-translate-y-1.5 [@media(hover:hover)]:group-hover:-translate-y-2.5" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }}>
+              <VialImg src={v.image} alt={`${c.name} ${v.strength} vial`} sizes="(min-width: 640px) 130px, 110px" className={`h-auto w-full ${v.stock ? "" : "opacity-60 grayscale-[.3]"}`} />
+            </motion.div>
+          </AnimatePresence>
+        </a>
+        {/* status bar: lab report (only when a document exists) | availability for the chosen strength */}
+        <div className="absolute inset-x-2 bottom-2 flex h-9 items-center rounded-[13px] px-1 text-[11.5px] font-semibold sm:inset-x-2.5 sm:bottom-2.5 sm:text-[12px]" style={{ background: "rgba(255,255,255,.62)", boxShadow: "inset 0 0 0 1px rgba(255,255,255,.85), 0 8px 18px -14px rgba(11,42,44,.6)", backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)" }}>
+          {doc && (
+            <>
+              <button onClick={() => setReport(true)} className="flex h-full min-w-0 flex-1 items-center justify-center gap-1 rounded-[10px] transition-colors hover:bg-white/60" style={{ color: T.teal }} aria-label={`${c.name} lab report`}>
+                <Icon d={I.doc} size={13} className="shrink-0" /><span className="truncate">Lab report</span><span aria-hidden>↗</span>
+              </button>
+              <span className="h-4 w-px shrink-0" style={{ background: "rgba(14,127,122,.25)" }} aria-hidden />
+            </>
+          )}
+          <span key={v.sku} className="v3-xfade flex min-w-0 flex-1 items-center justify-center gap-1.5" style={{ color: v.stock ? T.ink : T.muted }}>
+            <span className={`size-1.5 shrink-0 rounded-full ${v.stock ? "zx-live" : ""}`} style={{ background: v.stock ? "#18B37E" : "#A8B8B5" }} />{v.stock ? "Available" : "Sold out"}
+          </span>
         </div>
-        {c.variants.length > 1 && grid ? (
-          <div className="relative mt-2">
-            <label htmlFor={`v3-str-${c.id}`} className="sr-only">{c.name} strength</label>
-            <select id={`v3-str-${c.id}`} value={sku} onChange={(e) => setSku(e.target.value)} className="h-9 w-full appearance-none rounded-full bg-white pl-3.5 pr-8 text-[16px] sm:text-[13px] font-semibold shadow-[0_6px_16px_-12px_rgba(11,42,44,.5)] ring-1 ring-[rgba(11,42,44,.1)] focus:outline-none focus:ring-2 focus:ring-[#0E7F7A]" style={{ color: T.ink }}>
-              {c.variants.map((x) => <option key={x.sku} value={x.sku}>{x.strength} · {money(x.price)}</option>)}
+      </div>
+      <div className="flex flex-1 flex-col px-1 pt-3 sm:pt-4">
+        <div className="flex items-start justify-between gap-2">
+          <h3 className="min-w-0 text-[15px] font-bold leading-snug sm:text-[17px]" style={{ color: T.ink }}><a href={productHref(c.id)} className="hover:underline">{c.name}</a></h3>
+          <span key={v.sku} className="v3-xfade shrink-0 text-right text-[15px] font-bold leading-snug tabular-nums" style={{ color: T.ink }}>{money(v.price)}</span>
+        </div>
+        <p className="mt-0.5 h-[18px] truncate text-[12px] font-semibold" style={{ color: T.teal }}>{bogo && v.stock ? `2 for ${money(v.price)} · save ${money(v.price)}` : ""}</p>
+        {c.variants.length > 1 ? (
+          <div className="relative mt-1.5">
+            <label htmlFor={`v3-str-${c.id}-${grid ? "g" : "r"}`} className="sr-only">{c.name} strength</label>
+            <select id={`v3-str-${c.id}-${grid ? "g" : "r"}`} value={sku} onChange={(e) => setSku(e.target.value)} className="h-9 w-full appearance-none rounded-[12px] bg-white/90 pl-3 pr-8 text-[16px] font-semibold shadow-[inset_0_1px_3px_rgba(11,42,44,.08)] ring-1 ring-[rgba(11,42,44,.1)] focus:outline-none focus:ring-2 focus:ring-[#0E7F7A] sm:text-[13px]" style={{ color: T.ink }}>
+              {c.variants.map((x) => { const xi = info(x.sku); return <option key={x.sku} value={x.sku}>{x.strength} · {xi.stock ? money(xi.price) : "Sold out"}</option>; })}
             </select>
             <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 rotate-90" style={{ color: T.ink }}><Icon d={I.chev} size={13} /></span>
           </div>
-        ) : c.variants.length > 1 ? (
-          <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label={`${c.name} strength`}>
-            {c.variants.map((x) => (
-              <button key={x.sku} onClick={() => setSku(x.sku)} aria-pressed={x.sku === sku} className="h-8 rounded-full px-3 text-[12.5px] font-semibold transition-colors" style={x.sku === sku ? { background: T.ink, color: "#fff" } : { background: "#fff", color: T.ink, boxShadow: "inset 0 0 0 1px rgba(11,42,44,.14)" }}>{x.strength}</button>
-            ))}
-          </div>
-        ) : <p className="mt-2 flex h-8 items-center text-[13px]" style={{ color: T.muted }}>{v.strength}</p>}
-        <div className="min-h-3 flex-1" />
+        ) : <p className="mt-1.5 flex h-9 items-center px-1 text-[13px]" style={{ color: T.muted }}>{v.strength}</p>}
+        <div className="min-h-2.5 flex-1" />
         <button
-          disabled={!c.inStock}
+          disabled={!v.stock}
           onClick={() => { add(v.sku); setDone(true); }}
-          className="relative mt-1 flex h-11 w-full items-center justify-center overflow-hidden rounded-full text-[13.5px] font-bold transition-[transform,background-color] duration-200 active:scale-[.97] disabled:cursor-not-allowed"
-          style={!c.inStock ? { background: "#E3ECEA", color: T.muted } : { background: done ? T.teal : T.ink, color: "#fff" }}
-          aria-label={c.inStock ? `Add ${c.name} ${v.strength} to cart` : `${c.name} is sold out`}
+          data-state={done ? "ok" : undefined}
+          className="zb zb-sq mt-1 flex h-11 w-full items-center justify-center gap-1.5 text-[13.5px] font-bold"
+          aria-label={v.stock ? `Add ${c.name} ${v.strength} to cart` : `${c.name} ${v.strength} is sold out`}
         >
-          {!c.inStock ? "Sold out" : done ? <span className="flex items-center gap-1.5"><Icon d={I.check} size={16} /> Added</span> : "Add to cart"}
+          {!v.stock ? "Sold out" : done ? <><svg width="16" height="16" viewBox="0 0 24 24" fill="none" className="zb-tick" aria-hidden><path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>Added</> : <><Icon d={I.bag} size={15} />Add to cart</>}
         </button>
       </div>
+      {doc && <ReportModal id={c.id} open={report} onClose={() => setReport(false)} />}
     </article>
   );
 });
@@ -341,10 +366,7 @@ function Featured({ cat }: { cat: Cat }) {
       </div>
       {scrollable && <div className="mx-auto mt-1 h-1 w-full max-w-[220px] overflow-hidden rounded-full bg-[#0B2A2C]/10" aria-hidden><motion.div className="h-full rounded-full" style={{ width, background: T.teal }} /></div>}
       <div className="mt-8 flex justify-center">
-        <a href={LINKS.shop} className="group inline-flex h-14 items-center gap-3 rounded-full pl-7 pr-2 text-[15px] font-bold text-white" style={{ background: T.ink }}>
-          View All Products
-          <span className="grid size-10 place-items-center rounded-full transition-transform duration-300 group-hover:translate-x-0.5" style={{ background: T.aqua, color: T.ink }}><Icon d={I.arrow} size={15} /></span>
-        </a>
+        <a href={LINKS.shop} className="zlink text-[16px]"><span>View all products</span><span className="zlink-a" aria-hidden><Icon d={I.arrow} size={17} /></span></a>
       </div>
     </section>
   );

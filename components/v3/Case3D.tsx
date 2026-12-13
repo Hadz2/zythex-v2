@@ -515,7 +515,7 @@ export default function CaseStage3D({ onState, sound, onLater, locked = false, o
       <div className={`mt-4 flex flex-wrap items-center justify-center gap-x-2 ${locked ? "hidden" : ""}`}>
         {!done && n === 0 && onLater && <button onClick={onLater} className="h-11 px-3 text-[14px] font-semibold underline underline-offset-4" style={{ color: T.muted }}>Maybe later</button>}
         {phase === "cycling" ? <p className="h-12 text-[14px] font-semibold leading-[48px]" style={{ color: T.muted }} aria-hidden>Revealing…</p>
-          : phase === "landed" ? <button onClick={replay} className="h-12 rounded-full px-7 text-[15px] font-bold text-white" style={{ background: T.ink }}>{LIVE_CASE ? "Watch again" : "Replay case"}</button>
+          : phase === "landed" ? <button onClick={replay} className="zb h-12 rounded-full px-7 text-[15px] font-bold">{LIVE_CASE ? "Watch again" : "Replay case"}</button>
           : <button onClick={skip} disabled={n === 3} className="h-11 px-3 text-[14px] font-semibold underline underline-offset-4" style={{ color: T.ink }}>Skip animation</button>}
       </div>
     </div>

@@ -6,7 +6,7 @@
 import { useEffect, useRef, useState } from "react";
 import { PARTICLES as P } from "./particles.config";
 
-type Dot = { left: number; size: number; dur: number; delay: number; op: number; color: string; dx: number; speck: boolean };
+type Dot = { left: number; size: number; dur: number; delay: number; op: number; color: string; dx: number; sw: number; speck: boolean; blur: boolean };
 
 function rand(seed: number) {
   let s = seed >>> 0;
@@ -18,6 +18,14 @@ function make(mobile: boolean, global = false): Dot[] {
   const r = rand(P.seed + (mobile ? 1 : 0) + (global ? 7 : 0));
   const lerp = ([a, b]: readonly number[], t: number) => a + (b - a) * t;
   return Array.from({ length: c.count }, () => {
+    if (global) {
+      const blur = r() < P.blurShare, dur = lerp(c.duration, r());
+      return {
+        left: r() * 100, size: blur ? lerp([4, 7], r()) : lerp(c.size, r()), dur: blur ? dur * 1.3 : dur, delay: -r() * dur,
+        op: blur ? lerp(c.opacity, r()) * 0.7 : lerp(c.opacity, r()), color: P.siteColors[Math.floor(r() * P.siteColors.length)],
+        dx: (r() - 0.5) * 2 * P.siteDrift, sw: (r() - 0.5) * 2 * P.sway, speck: false, blur,
+      };
+    }
     const speck = r() < P.speckShare;
     const dur = lerp(c.duration, r());
     return {
@@ -28,7 +36,9 @@ function make(mobile: boolean, global = false): Dot[] {
       op: speck ? lerp(c.opacity, r()) * 0.6 : lerp(c.opacity, r()),
       color: speck ? P.speckColor : P.colors[Math.floor(r() * P.colors.length)],
       dx: (r() - 0.5) * 2 * P.drift,
+      sw: 0,
       speck,
+      blur: false,
     };
   });
 }
@@ -61,7 +71,7 @@ export function Particles({ global = false }: { global?: boolean }) {
 
   if (!dots) return null;
   return (
-    <div ref={box} aria-hidden className={`v3-particles pointer-events-none inset-0 overflow-hidden ${global ? "fixed z-0" : "absolute"}`} data-run={run ? "1" : "0"}>
+    <div ref={box} aria-hidden className={`v3-particles pointer-events-none inset-0 overflow-hidden ${global ? "v3-site fixed z-[30]" : "absolute"}`} data-run={run ? "1" : "0"}>
       {dots.map((d, i) => (
         <span
           key={i}
@@ -75,7 +85,9 @@ export function Particles({ global = false }: { global?: boolean }) {
             animationDelay: `${d.delay}s`,
             ["--o" as string]: d.op,
             ["--dx" as string]: `${d.dx}px`,
-            boxShadow: d.speck || d.size < 2.5 ? undefined : `0 0 ${d.size * 2}px ${d.color}`,
+            ["--sw" as string]: `${d.sw}px`,
+            filter: d.blur ? "blur(1.5px)" : undefined,
+            boxShadow: d.speck || d.size < 2.5 || global ? undefined : `0 0 ${d.size * 2}px ${d.color}`,
           }}
         />
       ))}

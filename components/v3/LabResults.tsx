@@ -83,7 +83,7 @@ export function CertificateScan({ heading = true, id: forced, onPick }: { headin
             {REPORTS.map((x) => <option key={x.id} value={x.id}>{x.compound}</option>)}
           </select>
           <div className="mt-6 flex flex-wrap gap-2.5">
-            <a href={`${LINKS.labResults}?q=${encodeURIComponent(r.lot)}#library`} className="inline-flex h-12 items-center gap-2 rounded-full px-6 text-[14.5px] font-bold text-white" style={{ background: T.ink }}><Icon d={I.doc} size={16} />View report</a>
+            <a href={`${LINKS.labResults}?q=${encodeURIComponent(r.lot)}#library`} className="zb inline-flex h-12 items-center gap-2 rounded-full px-6 text-[14.5px] font-bold"><Icon d={I.doc} size={16} />View report</a>
             <button onClick={() => setRun((n) => n + 1)} className="inline-flex h-12 items-center gap-2 rounded-full bg-white px-5 text-[14.5px] font-bold shadow-sm" style={{ color: T.ink }}>Replay scan</button>
           </div>
           <p className="mt-4 text-[12.5px]" style={{ color: T.muted }}>The certificate shown is a sample layout. {r.pdf ? "" : "This lot's PDF is pending publication."}</p>
@@ -137,7 +137,7 @@ export function Library() {
           <div className="mt-3 rounded-[24px] bg-white p-8 text-center">
             <p className="text-[18px] font-extrabold" style={{ color: T.ink }}>No report matches “{q}”</p>
             <p className="mt-2 text-[14.5px]" style={{ color: T.muted }}>Check the lot number printed on your vial label, or search by compound name.</p>
-            <button onClick={() => setQ("")} className="mt-5 h-11 rounded-full px-6 text-[14px] font-bold text-white" style={{ background: T.ink }}>Show all reports</button>
+            <button onClick={() => setQ("")} className="zb mt-5 h-11 rounded-full px-6 text-[14px] font-bold">Show all reports</button>
           </div>
         )}
       </section>
@@ -168,7 +168,7 @@ function ReportCard({ r, open, toggle, onScan }: { r: Report; open: boolean; tog
             </dl>
             {r.note && <p className="mt-3 rounded-lg px-2.5 py-1.5 text-[12.5px] font-semibold" style={{ background: T.mist, color: T.teal }}>{r.note}</p>}
             <div className="mt-4 flex flex-wrap gap-2">
-              <button onClick={onScan} className="inline-flex h-11 items-center gap-2 rounded-full px-5 text-[13.5px] font-bold text-white" style={{ background: T.ink }}><Icon d={I.doc} size={15} />View report</button>
+              <button onClick={onScan} className="zb inline-flex h-11 items-center gap-2 rounded-full px-5 text-[13.5px] font-bold"><Icon d={I.doc} size={15} />View report</button>
               {r.pdf
                 ? <a href={r.pdf} target="_blank" rel="noopener" className="inline-flex h-11 items-center rounded-full bg-white px-5 text-[13.5px] font-bold ring-1 ring-[rgba(11,42,44,.12)]" style={{ color: T.ink }}>{r.pdf.endsWith(".pdf") ? "Download PDF" : "View certificate"}</a>
                 : <span className="inline-flex h-11 items-center rounded-full px-5 text-[13.5px] font-semibold" style={{ background: T.mist, color: T.muted }}>PDF pending publication</span>}

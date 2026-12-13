@@ -93,7 +93,7 @@ export function LaunchCasePage() {
   return (
     <>
       <PageHeader icon={I.case} eyebrow="Preview" title="The Zythex Launch Case" sub="Swipe to unlock the case and reveal one of five rewards. This is a design preview: nothing is issued." vials={["ghk-cu", "zythex-h2o", "bpc-157", "zl-r3"]}>
-        <button onClick={openLaunchCase} className="inline-flex h-14 items-center gap-3 rounded-full pl-6 pr-2 text-[15px] font-bold text-white" style={{ background: T.ink }}>
+        <button onClick={openLaunchCase} className="zb inline-flex h-14 items-center gap-3 rounded-full pl-6 pr-2 text-[15px] font-bold">
           Open the Launch Case<span className="grid size-10 place-items-center rounded-full" style={{ background: T.aqua, color: T.ink }}><Icon d={I.case} size={17} /></span>
         </button>
       </PageHeader>
@@ -143,7 +143,7 @@ export function ContactPage() {
           </div>
           <label htmlFor="c-msg" className="mt-4 block text-[14px] font-bold" style={{ color: T.ink }}>Message</label>
           <textarea id="c-msg" required rows={5} className="mt-1.5 w-full rounded-2xl border bg-white p-4 text-[16px] outline-none focus:border-[#0E7F7A]" style={{ borderColor: "rgba(11,42,44,.14)", color: T.ink }} />
-          <button className="mt-5 h-13 w-full rounded-full py-3.5 text-[15px] font-bold text-white sm:w-auto sm:px-8" style={{ background: T.ink }}>Send message</button>
+          <button className="zb mt-5 h-13 w-full rounded-full py-3.5 text-[15px] font-bold sm:w-auto sm:px-8">Send message</button>
           <p className="mt-3 min-h-5 text-[13px]" aria-live="polite" style={{ color: sent ? T.teal : T.muted }}>{sent ? "Preview only: the form isn't connected yet, so nothing was sent. Please email us instead." : "We use your details only to reply."}</p>
         </form>
       </section>
@@ -230,7 +230,7 @@ export function TrackPage() {
             <Field id="t-order" label="Order number" />
             <Field id="t-email" label="Email" type="email" autoComplete="email" />
           </div>
-          <button className="mt-5 h-12 w-full rounded-full text-[15px] font-bold text-white" style={{ background: T.ink }}>Track order</button>
+          <button className="zb mt-5 h-12 w-full rounded-full text-[15px] font-bold">Track order</button>
         </form>
         <div className={card} style={ring} aria-live="polite">
           {shown ? (

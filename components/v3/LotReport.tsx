@@ -147,7 +147,7 @@ export function LotReport({ lot, href }: { lot: string; href?: string }) {
 
       <div className="flex flex-wrap items-center gap-2 px-5 pb-5 pt-3">
         <p className="mr-auto text-[13px] font-semibold" style={{ color: T.teal }}>{r.overall}</p>
-        {href && <a href={href} target="_blank" rel="noopener" className="inline-flex h-11 items-center gap-2 rounded-full px-5 text-[13.5px] font-bold text-white" style={{ background: T.ink }}><Icon d={I.doc} size={15} />Open the certificate</a>}
+        {href && <a href={href} target="_blank" rel="noopener" className="zb inline-flex h-11 items-center gap-2 rounded-full px-5 text-[13.5px] font-bold"><Icon d={I.doc} size={15} />Open the certificate</a>}
       </div>
       {r.note && <p className="px-5 pb-5 text-[12px] leading-snug" style={{ color: T.muted }}>{r.note}</p>}
     </section>

@@ -46,7 +46,7 @@ export function AccountAuth() {
             {mode === "register" && (
               <label className="flex items-start gap-3 text-[14px]" style={{ color: T.ink }}><input type="checkbox" required className="mt-1 size-5 accent-[#0E7F7A]" />I am 21 or older and purchasing for laboratory research only.</label>
             )}
-            <button className="mt-1 h-13 rounded-full py-3.5 text-[15px] font-bold text-white" style={{ background: T.ink }}>{mode === "forgot" ? "Send reset link" : mode === "register" ? "Create account" : "Sign in"}</button>
+            <button className="zb mt-1 h-13 rounded-full py-3.5 text-[15px] font-bold">{mode === "forgot" ? "Send reset link" : mode === "register" ? "Create account" : "Sign in"}</button>
             <p className="min-h-5 text-[13px]" aria-live="polite" style={{ color: T.teal }}>{sent ? "Preview only: no email was sent." : ""}</p>
           </form>
           <div className="mt-2 text-center text-[14px]">
@@ -153,7 +153,7 @@ export function OrderDetail({ id }: { id: string }) {
             <div className="flex justify-between"><dt style={{ color: T.muted }}>Shipping</dt><dd className="font-semibold tabular-nums">{o.shipping ? money(o.shipping) : "Free"}</dd></div>
             <div className="flex justify-between border-t pt-2 text-[16px]" style={{ borderColor: T.line }}><dt className="font-bold">Total</dt><dd className="font-extrabold tabular-nums">{money(total(o))}</dd></div>
           </dl>
-          <a href={LINKS.orderStatus} className="mt-5 flex h-12 items-center justify-center rounded-full text-[14.5px] font-bold text-white" style={{ background: T.ink }}>Track this order</a>
+          <a href={LINKS.orderStatus} className="zb mt-5 flex h-12 items-center justify-center rounded-full text-[14.5px] font-bold">Track this order</a>
         </Box>
       </div>
     </AccountShell>
@@ -187,7 +187,7 @@ export function MembershipStatus() {
   return (
     <AccountShell path={`${LINKS.account}/membership`} title="Membership">
       <div className="grid gap-4 md:grid-cols-2">
-        {PLANS.map((p) => <Box key={p.id}><p className="text-[15px] font-bold" style={{ color: T.ink }}>{p.name}</p><p className="mt-1 text-[28px] font-extrabold" style={{ color: T.ink }}>{money(p.price)}<span className="text-[14px] opacity-50">/mo</span></p><button disabled className="mt-4 h-11 rounded-full px-5 text-[14px] font-bold text-white opacity-70" style={{ background: T.ink }}>Coming soon</button></Box>)}
+        {PLANS.map((p) => <Box key={p.id}><p className="text-[15px] font-bold" style={{ color: T.ink }}>{p.name}</p><p className="mt-1 text-[28px] font-extrabold" style={{ color: T.ink }}>{money(p.price)}<span className="text-[14px] opacity-50">/mo</span></p><button disabled className="zb mt-4 h-11 rounded-full px-5 text-[14px] font-bold opacity-70">Coming soon</button></Box>)}
       </div>
       <p className="mt-4 text-[13.5px]" style={{ color: T.muted }}>Billing is switched off in this preview. You are not a member and nothing will be charged.</p>
     </AccountShell>
@@ -201,7 +201,7 @@ export function CaseRewards() {
         <span className="mx-auto grid size-14 place-items-center rounded-2xl" style={{ background: T.mist, color: T.teal }}><Icon d={I.case} size={24} /></span>
         <p className="mt-4 text-[20px] font-extrabold" style={{ color: T.ink }}>No rewards yet</p>
         <p className="mx-auto mt-2 max-w-[420px] text-[14.5px]" style={{ color: T.muted }}>The Launch Case is a preview, so rewards from it are never saved here. When a live campaign starts, its rewards will appear on this page.</p>
-        <a href={LINKS.launchCase} className="mt-5 inline-flex h-11 items-center rounded-full px-6 text-[14px] font-bold text-white" style={{ background: T.ink }}>About the Launch Case</a>
+        <a href={LINKS.launchCase} className="zb mt-5 inline-flex h-11 items-center rounded-full px-6 text-[14px] font-bold">About the Launch Case</a>
       </Box>
     </AccountShell>
   );
@@ -215,7 +215,7 @@ export function Settings() {
         <Field id="s-name" label="Full name" autoComplete="name" defaultValue="Sample Researcher" />
         <Field id="s-email" label="Email" type="email" autoComplete="email" defaultValue="researcher@example.com" />
         <label className="flex items-center gap-3 text-[14.5px]" style={{ color: T.ink }}><input type="checkbox" defaultChecked className="size-5 accent-[#0E7F7A]" />Email me about restocks and new lab reports</label>
-        <button className="h-12 rounded-full text-[15px] font-bold text-white sm:w-48" style={{ background: T.ink }}>Save changes</button>
+        <button className="zb h-12 rounded-full text-[15px] font-bold sm:w-48">Save changes</button>
         <p className="min-h-5 text-[13px]" aria-live="polite" style={{ color: T.teal }}>{saved ? "Preview only: changes aren't saved." : ""}</p>
       </form>
     </AccountShell>
