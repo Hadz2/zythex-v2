@@ -43,7 +43,7 @@ export function ProductPage({ id }: { id: string }) {
 
   const shots = [...c.variants.map((x) => ({ src: `${x.image}.webp`, sm: `${x.image}-sm.webp`, alt: `${c.name} ${x.strength} vial`, sku: x.sku })), { src: "/c5f/pouch/final.webp", sm: "/c5f/pouch/final-sm.webp", alt: "The sealed Zythex pouch your vials ship in", sku: "" }];
   const cur = shots[Math.min(shot, shots.length - 1)];
-  const doAdd = () => { for (let i = 0; i < qty; i++) add(v.sku); setAdded(true); };
+  const doAdd = () => { add(Array.from({ length: qty }, () => v.sku)); setAdded(true); };
   const related = CATALOG.filter((x) => x.id !== c.id && x.kind === c.kind && x.inStock).slice(0, 4);
 
   const pick = (s: string) => { setSku(s); const i = shots.findIndex((x) => x.sku === s); if (i >= 0) setShot(i); };

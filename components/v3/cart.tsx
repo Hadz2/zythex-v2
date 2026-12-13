@@ -139,9 +139,11 @@ function WooCartProvider({ children }: { children: ReactNode }) {
     setOpen(true);
     run(async () => {
       let c: WCCart | null = null;
-      for (const sku of list) {
+      const n = new Map<string, number>();
+      for (const sku of list) n.set(sku, (n.get(sku) ?? 0) + 1);
+      for (const [sku, q] of n) {
         if (!ids[sku]) throw new Error("This item can’t be added right now. Please try again later.");
-        c = await wc.add(ids[sku], 1);
+        c = await wc.add(ids[sku], q);
       }
       return c ?? wc.cart();
     });
