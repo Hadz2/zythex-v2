@@ -22,6 +22,8 @@ cd "$WORK/app"
 mkdir "(site)"
 for r in page.tsx layout.tsx error.tsx shop product mix-match lab-results verify page-shell; do cp -r "v3/$r" "(site)/$r"; done
 find . -mindepth 1 -maxdepth 1 ! -name "(site)" ! -name globals.css -exec rm -rf {} +
+# the home page title comes from WordPress, not the preview's metadata
+sed -i 's/^export const metadata: Metadata = { title: "Zythex Labs · v3 preview" };/export const metadata: Metadata = {};/' "(site)/page.tsx"
 cat > layout.tsx <<'TSX'
 import { Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
