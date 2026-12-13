@@ -1,0 +1,161 @@
+"use client";
+
+// "Questions, answered." Used twice from one answer source (config FAQ):
+// a compact homepage section, and the full /faq page with search and category filters.
+
+import { AnimatePresence, motion } from "motion/react";
+import { useDeferredValue, useId, useMemo, useState } from "react";
+import { BRAND, FAQ, FAQ_CATS, LINKS } from "./config";
+import { useSafeReduce } from "./useSafeReduce";
+import { I, Icon, T, VialImg, h2 } from "./ui";
+
+type CatId = (typeof FAQ_CATS)[number]["id"] | "all";
+const catOf = (i: number) => FAQ_CATS.find((c) => (c.qs as readonly number[]).includes(i))!;
+
+function PlusMinus({ on }: { on: boolean }) {
+  return (
+    <span className="relative grid size-9 shrink-0 place-items-center rounded-full transition-colors duration-300" style={{ background: on ? T.ink : T.mist, color: on ? "#fff" : T.ink }} aria-hidden>
+      <span className="absolute h-[1.8px] w-3.5 rounded-full bg-current" />
+      <span className="absolute h-3.5 w-[1.8px] rounded-full bg-current transition-transform duration-300" style={{ transform: on ? "scaleY(0)" : "scaleY(1)" }} />
+    </span>
+  );
+}
+
+function Mark({ text, q }: { text: string; q: string }) {
+  if (!q) return <>{text}</>;
+  const i = text.toLowerCase().indexOf(q.toLowerCase());
+  if (i < 0) return <>{text}</>;
+  return <>{text.slice(0, i)}<mark className="rounded bg-[#BFF0E8] px-0.5 text-inherit">{text.slice(i, i + q.length)}</mark>{text.slice(i + q.length)}</>;
+}
+
+export function FaqList({ items, query = "", first = 0 }: { items: number[]; query?: string; first?: number | null }) {
+  const [open, setOpen] = useState<number | null>(first);
+  const reduce = useSafeReduce();
+  const uid = useId();
+  return (
+    <ul className="grid gap-2.5">
+      <AnimatePresence initial={false}>
+        {items.map((i) => {
+          const [q, a] = FAQ[i], on = open === i, cat = catOf(i);
+          return (
+            <motion.li key={i} layout={!reduce} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: reduce ? 0 : 0.22 }} className="rounded-[22px] bg-white transition-shadow duration-300" style={{ boxShadow: on ? "0 18px 40px -26px rgba(11,42,44,.45), inset 0 0 0 1px rgba(14,127,122,.2)" : "inset 0 0 0 1px rgba(11,42,44,.06)" }}>
+              <h3>
+                <button onClick={() => setOpen(on ? null : i)} aria-expanded={on} aria-controls={`${uid}-a${i}`} id={`${uid}-q${i}`} className="flex min-h-[64px] w-full items-center gap-3.5 px-4 py-3.5 text-left sm:px-5">
+                  <span className="grid size-10 shrink-0 place-items-center rounded-[14px]" style={{ background: on ? "#DDF5EF" : T.mist, color: T.teal }}><Icon d={I[cat.icon]} size={18} /></span>
+                  <span className="flex-1 text-[15.5px] font-bold leading-snug sm:text-[16.5px]" style={{ color: T.ink }}><Mark text={q} q={query} /></span>
+                  <PlusMinus on={on} />
+                </button>
+              </h3>
+              <div id={`${uid}-a${i}`} role="region" aria-labelledby={`${uid}-q${i}`} className="grid transition-[grid-template-rows] duration-300 ease-out motion-reduce:transition-none" style={{ gridTemplateRows: on ? "1fr" : "0fr" }}>
+                <div className="overflow-hidden" inert={!on}>
+                  <p className="pb-5 pl-[72px] pr-5 text-[14.5px] leading-relaxed max-sm:pl-4" style={{ color: T.muted }}><Mark text={a} q={query} /></p>
+                </div>
+              </div>
+            </motion.li>
+          );
+        })}
+      </AnimatePresence>
+    </ul>
+  );
+}
+
+function Chips({ cat, setCat, counts }: { cat: CatId; setCat: (c: CatId) => void; counts?: Record<string, number> }) {
+  const all: { id: CatId; label: string }[] = [{ id: "all", label: "All" }, ...FAQ_CATS.map((c) => ({ id: c.id as CatId, label: c.label }))];
+  return (
+    <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]" role="group" aria-label="Filter questions by topic">
+      {all.map((c) => (
+        <button key={c.id} onClick={() => setCat(c.id)} aria-pressed={cat === c.id} className="h-10 shrink-0 rounded-full px-4 text-[13.5px] font-semibold transition-colors" style={cat === c.id ? { background: T.ink, color: "#fff" } : { background: "#fff", color: T.ink, boxShadow: "inset 0 0 0 1px rgba(11,42,44,.1)" }}>
+          {c.label}{counts && <span className="ml-1.5 tabular-nums opacity-60">{counts[c.id] ?? 0}</span>}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function Visual() {
+  return (
+    <div aria-hidden className="relative mx-auto aspect-square w-full max-w-[300px]">
+      <div className="absolute inset-[6%] overflow-hidden rounded-full">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/c5v/hero/ripple-disc-sm.webp" alt="" width={640} height={640} loading="lazy" className="c5v-rotate h-full w-full" style={{ ["--rot" as string]: "90s" }} />
+        <div className="absolute inset-0 rounded-full" style={{ background: "radial-gradient(circle at 34% 28%, rgba(255,255,255,.5), transparent 50%)" }} />
+      </div>
+      <div className="absolute inset-0 flex items-end justify-center pb-[14%]">
+        <div className="c5v-float w-[34%]" style={{ ["--amp" as string]: "7px", ["--dur" as string]: "5s", ["--delay" as string]: "0s" }}>
+          <VialImg src="/c5f/vials/ghk-cu-50mg" alt="" sizes="110px" className="h-auto w-full drop-shadow-[0_18px_16px_rgba(11,42,44,.25)]" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function ContactBlock() {
+  return (
+    <div className="rounded-[26px] p-5 text-white sm:p-6" style={{ background: `linear-gradient(150deg, ${T.deep} 0%, #0C5654 100%)` }}>
+      <p className="flex items-center gap-2 text-[17px] font-extrabold"><Icon d={I.mail} size={18} />Still have questions?</p>
+      <p className="mt-1.5 text-[14px] leading-relaxed text-white/70">Email the team and we&apos;ll help. {BRAND.response}</p>
+      <a href={`mailto:${BRAND.email}`} className="mt-4 inline-flex h-11 items-center gap-2 rounded-full px-5 text-[14px] font-bold" style={{ background: T.aqua, color: T.deep }}>{BRAND.email}</a>
+    </div>
+  );
+}
+
+/** Homepage section: category chips, five questions at a time, a link to the full page. */
+export function FaqSection() {
+  const [cat, setCat] = useState<CatId>("all");
+  const items = useMemo(() => (cat === "all" ? FAQ.map((_, i) => i) : [...FAQ_CATS.find((c) => c.id === cat)!.qs]), [cat]);
+  return (
+    <section id="faq" className="mx-auto mt-20 max-w-[1320px] scroll-mt-24 px-4 sm:mt-28" aria-labelledby="c5v-faq">
+      <div className="grid gap-8 lg:grid-cols-[0.8fr_1.2fr] lg:gap-14 [&>*]:min-w-0">
+        <div className="lg:sticky lg:top-28 lg:self-start">
+          <h2 id="c5v-faq" className={h2} style={{ color: T.ink }}>Questions, <span style={{ color: T.teal }}>answered.</span></h2>
+          <p className="mt-3 max-w-[380px] text-[15.5px] leading-relaxed" style={{ color: T.muted }}>Testing, shipping, the current offers and how ordering works.</p>
+          <div className="mt-6 hidden lg:block"><Visual /></div>
+          <div className="mt-6 hidden lg:block"><ContactBlock /></div>
+        </div>
+        <div>
+          <Chips cat={cat} setCat={setCat} />
+          <div className="mt-4"><FaqList key={cat} items={items.slice(0, cat === "all" ? 6 : undefined)} /></div>
+          <a href={LINKS.faq} className="mt-5 inline-flex h-12 items-center gap-2 rounded-full bg-white px-6 text-[14.5px] font-bold shadow-sm" style={{ color: T.ink }}>See all questions <Icon d={I.arrow} size={15} /></a>
+          <div className="mt-6 lg:hidden"><ContactBlock /></div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** Full FAQ page body: search plus category filters over the same answers. */
+export function FaqPage() {
+  const [cat, setCat] = useState<CatId>("all");
+  const [raw, setRaw] = useState("");
+  const q = useDeferredValue(raw.trim());
+  const match = (i: number) => !q || (FAQ[i][0] + " " + FAQ[i][1]).toLowerCase().includes(q.toLowerCase());
+  const pool = (c: CatId) => (c === "all" ? FAQ.map((_, i) => i) : [...FAQ_CATS.find((x) => x.id === c)!.qs]);
+  const items = pool(cat).filter(match);
+  const counts = Object.fromEntries((["all", ...FAQ_CATS.map((c) => c.id)] as CatId[]).map((c) => [c, pool(c).filter(match).length]));
+  return (
+    <section className="mx-auto max-w-[1320px] px-4 pt-10 sm:pt-16" aria-labelledby="c5v-faq-page">
+      <div className="grid gap-8 lg:grid-cols-[0.8fr_1.2fr] lg:gap-14 [&>*]:min-w-0">
+        <div className="lg:sticky lg:top-28 lg:self-start">
+          <h1 id="c5v-faq-page" className="text-[38px] font-extrabold leading-[1.02] tracking-[-0.045em] sm:text-[56px]" style={{ color: T.ink }}>Questions, <span style={{ color: T.teal }}>answered.</span></h1>
+          <p className="mt-3 max-w-[400px] text-[16px] leading-relaxed" style={{ color: T.muted }}>Everything about testing, shipping, offers and ordering in one place.</p>
+          <div className="mt-6 hidden lg:block"><Visual /></div>
+        </div>
+        <div>
+          <label htmlFor="c5v-faq-search" className="sr-only">Search questions</label>
+          <div className="relative">
+            <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2" style={{ color: T.muted }}><Icon d={I.search} size={18} /></span>
+            <input id="c5v-faq-search" type="search" value={raw} onChange={(e) => setRaw(e.target.value)} placeholder="Search, e.g. shipping, BOGO, certificate" className="h-14 w-full rounded-full bg-white pl-12 pr-5 text-[16px] shadow-[0_10px_30px_-22px_rgba(11,42,44,.5)] outline-none ring-1 ring-[rgba(11,42,44,.08)] focus:ring-2 focus:ring-[#0E7F7A]" style={{ color: T.ink }} />
+          </div>
+          <div className="mt-4"><Chips cat={cat} setCat={setCat} counts={counts} /></div>
+          <p className="mt-4 text-[13px]" style={{ color: T.muted }} aria-live="polite">{items.length} {items.length === 1 ? "question" : "questions"}{q ? ` matching "${q}"` : ""}</p>
+          <div className="mt-3">
+            {items.length ? <FaqList key={cat + q} items={items} query={q} first={items[0] ?? null} /> : (
+              <div className="rounded-[22px] bg-white p-6 text-[15px]" style={{ color: T.muted }}>No questions match &ldquo;{q}&rdquo;. Try another word, or email <a className="font-semibold underline" style={{ color: T.teal }} href={`mailto:${BRAND.email}`}>{BRAND.email}</a>.</div>
+            )}
+          </div>
+          <div className="mt-8"><ContactBlock /></div>
+        </div>
+      </div>
+    </section>
+  );
+}

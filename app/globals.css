@@ -68,3 +68,45 @@ html:has(.c5) { scrollbar-color: #0E7F7A #EEF6F5; background: #EEF6F5; }
 .c5f { caret-color: #0E7F7A; }
 .c5f :focus-visible { outline: 2px solid #0E7F7A; outline-offset: 3px; }
 html:has(.c5f) { background: #EEF6F5; }
+
+/* Concept 5 v2: hero particles, floating vials, ripple rotation */
+.c5v-p{position:absolute;top:-8px;border-radius:999px;opacity:0;will-change:transform,opacity;animation-name:c5v-fall;animation-timing-function:linear;animation-iteration-count:infinite}
+.c5v-particles{container-type:size}
+.c5v-particles[data-run="0"] .c5v-p,.c5v-paused,.c5v-paused *{animation-play-state:paused!important}
+@keyframes c5v-fall{0%{transform:translate3d(0,0,0);opacity:0}8%{opacity:var(--o)}88%{opacity:var(--o)}100%{transform:translate3d(var(--dx),calc(100cqh + 16px),0);opacity:0}}
+@keyframes c5v-float{0%,100%{transform:translate3d(0,calc(var(--amp) * -1),0)}50%{transform:translate3d(0,var(--amp),0)}}
+@keyframes c5v-shadow{0%,100%{transform:scale(.9);opacity:.7}50%{transform:scale(1.04);opacity:1}}
+.c5v-float{animation:c5v-float var(--dur) ease-in-out infinite;animation-delay:var(--delay);will-change:transform}
+.c5v-shadow{animation:c5v-shadow var(--dur) ease-in-out infinite;animation-delay:var(--delay)}
+@keyframes c5v-rot{to{transform:rotate(360deg)}}
+.c5v-rotate{animation:c5v-rot var(--rot,75s) linear infinite;will-change:transform}
+@media (prefers-reduced-motion:reduce){.c5v-p{display:none}.c5v-float,.c5v-shadow,.c5v-rotate{animation:none}}
+html:has(.c5v),body:has(.c5v){overflow-x:clip}
+
+/* Launch Case (components/c5v/LaunchCase.tsx), sizes and timings from the approved handoff demo */
+.lc-backdrop{background:rgba(8,47,49,.47);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)}
+.lc-dialog{background:radial-gradient(ellipse at 52% 62%,#8adad5 0%,transparent 62%),linear-gradient(150deg,#ffffff 0%,#d4f4ee 100%);box-shadow:0 30px 90px -20px rgba(2,40,42,.55),inset 0 0 0 1px #fff}
+.lc-stage{position:relative;margin:0 auto;width:min(100%,480px);padding:15% 0 44px;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.lc-stage:active{cursor:grabbing}
+.lc-ready .lc-stage{cursor:default;touch-action:auto}
+.lc-art{position:relative;width:88%;margin:0 auto;aspect-ratio:4/3;pointer-events:none;filter:drop-shadow(0 16px 12px #00383440)}
+.lc-model{position:absolute;top:50%;left:50%;width:109%;aspect-ratio:1;transform:translate(-50%,-46%);transform-origin:50% 60%}
+.lc-model>img,.lc-face img,.lc-lining img{position:absolute;left:0;top:0;width:100%;height:100%;display:block;max-width:none}
+.lc-base{clip-path:polygon(0 45%,33% 45%,63% 48.5%,79% 51.5%,100% 52%,100% 100%,0 100%)}
+.lc-edge,.lc-face,.lc-lining{position:absolute;inset:0;width:100%;height:100%;transform-origin:0 0;pointer-events:none}
+.lc-face,.lc-lining{border-radius:10%/14%;overflow:hidden;background:#063937}
+.lc-latch{position:absolute;top:67%;left:22.2%;width:5.6%;height:9%;border-radius:18%;border:1px solid #888;background:linear-gradient(175deg,#fff,#656364 20%,#edece7 35%,#aaa 63%,#fff);box-shadow:0 2px 3px #0008;transform:rotate(6deg);transform-origin:top;transition:transform .2s,opacity .23s}
+.lc-latch.r{top:71%;left:58.5%}
+.lc-latch.on{transform:rotate(8deg) scaleY(.55);opacity:0}
+.lc-ready .lc-latch{opacity:0}
+.lc-hint{position:absolute;bottom:4px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:8px;white-space:nowrap;padding:8px 15px;background:#ffffffc9;border:1px solid #fff;border-radius:50px;font-size:13px;font-weight:700;color:#082f31;box-shadow:0 6px 22px #023f4412;pointer-events:none}
+.lc-hint svg{animation:lc-wave 2.2s ease-in-out infinite}
+@keyframes lc-wave{50%{transform:translateX(4px) rotate(12deg)}}
+.lc-rise{position:absolute;inset:0;filter:drop-shadow(0 4px 10px #45ffe6b0);animation:lc-lift .76s .12s cubic-bezier(.17,.76,.25,1) backwards}
+.lc-bob{position:absolute;inset:0;transform-origin:50% 45%;animation:lc-bob 3s .88s ease-in-out infinite}
+/* card corners measured from the demo's clip path, in model units: TL .384/.352, TR .652/.384, BL .343/.507 */
+.lc-place{position:absolute;left:0;top:0;width:100%;height:59.2%;transform-origin:0 0;transform:translate(38.4%,59.5%) matrix(.268,.032,-.069,.262,0,0)}
+.lc-card{position:absolute;inset:0;border-radius:6.5%/10.5%;overflow:hidden;container-type:inline-size}
+@keyframes lc-lift{0%{opacity:0;transform:translateY(18%) scale(.73);clip-path:inset(0 0 49%)}35%{opacity:1}80%{transform:translateY(-1%) scale(1.03)}100%{transform:none;clip-path:inset(0)}}
+@keyframes lc-bob{50%{transform:translateY(-3.1%) rotate(-1.3deg)}}
+@media (prefers-reduced-motion:reduce){.lc-rise,.lc-bob,.lc-hint svg{animation:none}}

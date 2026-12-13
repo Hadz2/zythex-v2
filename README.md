@@ -1,6 +1,7 @@
 # Zythex Labs: brand concepts
 
 Interactive homepage directions for the new Zythex Labs identity. Round 1 explored three directions; round 2 (`/concept-4`) refines Tide; round 3 (`/concept-5`) combines the original Tide and Grove; round 4 (`/concept-5-refined`) refines Concept 5's homepage; round 5 (`/concept-5-final`) is the launch candidate.
+- `/concept-5-v2`: Concept 5 v2 (ripple hero, floating vials, particles, grouped mobile menu, two-stop cart, FAQ page, Launch Case preview)
 
 | Route | Concept | Direction |
 |---|---|---|
