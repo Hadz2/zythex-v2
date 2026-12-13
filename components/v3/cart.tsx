@@ -6,12 +6,22 @@
 
 import { AnimatePresence, motion } from "motion/react";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { LINKS, SALE, SHIPPING, bySku, money } from "./config";
+import { CATALOG, LINKS, SALE, SHIPPING, bySku, money } from "./config";
+import { WP, sizeKey, wcSlug, wpData } from "./site";
+import { dollars, wc, type WCCart } from "./wc";
 import { useSafeReduce } from "./useSafeReduce";
 
 type Line = { sku: string; qty: number };
 export type Priced = Line & { name: string; strength: string; image: string; unit: number; free: number; total: number };
-type Totals = { lines: Priced[]; count: number; subtotal: number; discount: number; net: number; gift: boolean; shipping: number; total: number };
+type Totals = {
+  lines: Priced[]; count: number; subtotal: number; discount: number; net: number; gift: boolean; shipping: number; total: number;
+  /** free items WooCommerce added (WordPress build) */
+  gifts: Priced[];
+  /** true while a cart change is being saved */
+  busy: boolean;
+  /** shipping is an estimate (WooCommerce prices it at checkout) */
+  shipEstimate: boolean;
+};
 type CartCtx = Totals & {
   open: boolean;
   setOpen: (v: boolean) => void;
@@ -41,10 +51,115 @@ export function price(lines: Line[], now = Date.now()): Totals {
   const net = subtotal - discount;
   const gift = live && net >= SALE.gift.threshold;
   const shipping = !lines.length || net >= SHIPPING.freeOver ? 0 : SHIPPING.flat;
-  return { lines: priced, count: priced.reduce((a, l) => a + l.qty, 0), subtotal, discount, net, gift, shipping, total: net + shipping };
+  return { lines: priced, count: priced.reduce((a, l) => a + l.qty, 0), subtotal, discount, net, gift, shipping, total: net + shipping, gifts: [], busy: false, shipEstimate: false };
 }
 
 export function CartProvider({ children }: { children: ReactNode }) {
+  return WP ? <WooCartProvider>{children}</WooCartProvider> : <LocalCartProvider>{children}</LocalCartProvider>;
+}
+
+/* ------------------------------------------------------------------ WooCommerce cart (WordPress build) */
+
+/** Our variant sku → WooCommerce product/variation id, matched on product slug and size. */
+let idCache: Record<string, number> | null = null;
+export function wooIds(): Record<string, number> {
+  if (idCache) return idCache;
+  const list = wpData()?.products ?? [];
+  const out: Record<string, number> = {};
+  for (const c of CATALOG) for (const v of c.variants) {
+    const slug = wcSlug(c.id);
+    const hit = list.find((p) => p.slug === slug && sizeKey(p.size) === sizeKey(v.strength)) ?? (c.variants.length === 1 ? list.find((p) => p.slug === slug) : undefined);
+    if (hit) out[v.sku] = hit.id;
+  }
+  return (idCache = list.length ? out : {});
+}
+
+const EMPTY: Totals = { lines: [], count: 0, subtotal: 0, discount: 0, net: 0, gift: false, shipping: 0, total: 0, gifts: [], busy: false, shipEstimate: true };
+
+/** WooCommerce cart → the drawer's shape. Prices, the BOGO fee and gifts all come from WooCommerce. */
+function fromWoo(c: WCCart): Totals {
+  const ids = wooIds();
+  const skuOf = (id: number) => Object.keys(ids).find((k) => ids[k] === id);
+  const all: Priced[] = c.items.map((it) => {
+    const sku = skuOf(it.id) ?? `wc-${it.id}`;
+    const known = CATALOG.some((x) => x.variants.some((v) => v.sku === sku)) ? bySku(sku) : null;
+    const unit = dollars(it.prices.price, it.prices.currency_minor_unit) ?? 0;
+    return {
+      sku, qty: it.quantity, name: known?.c.name ?? it.name, strength: known?.v.strength ?? it.variation.map((v) => v.value).join(" "),
+      image: known?.v.image ?? "/c5f/pouch/final", unit, free: 0, total: dollars(it.totals.line_total, it.totals.currency_minor_unit) ?? 0,
+    };
+  });
+  const lines = all.filter((l) => l.unit > 0);
+  const gifts = all.filter((l) => l.unit === 0);
+  const u = c.totals.currency_minor_unit;
+  const subtotal = dollars(c.totals.total_items, u) ?? 0;
+  const fees = dollars(c.totals.total_fees, u) ?? 0;
+  const coupons = dollars(c.totals.total_discount, u) ?? 0;
+  const discount = Math.max(0, -fees) + coupons;
+  const net = Math.max(0, subtotal - discount);
+  const wooShip = dollars(c.totals.total_shipping, u);
+  const shipping = wooShip ?? (!lines.length || net >= (wpData()?.freeShipMin || SHIPPING.freeOver) ? 0 : SHIPPING.flat);
+  return { lines, count: c.items_count, subtotal, discount, net, gift: gifts.length > 0, shipping, total: net + shipping, gifts, busy: false, shipEstimate: wooShip == null };
+}
+
+function WooCartProvider({ children }: { children: ReactNode }) {
+  const [totals, setTotals] = useState<Totals>(EMPTY);
+  const [busy, setBusy] = useState(false);
+  const [open, setOpen] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const raw = useRef<WCCart | null>(null);
+  const gifts = useRef<string[] | null>(null);
+
+  const say = useCallback((t: string) => { setNotice(t); setTimeout(() => setNotice((n) => (n === t ? null : n)), 3600); }, []);
+  const apply = useCallback((c: WCCart) => {
+    raw.current = c;
+    const t = fromWoo(c);
+    // announce gifts WooCommerce added or removed (not on the first load)
+    const now = t.gifts.map((g) => g.name);
+    if (gifts.current) {
+      const added = now.filter((g) => !gifts.current!.includes(g)), gone = gifts.current.filter((g) => !now.includes(g));
+      if (added.length) say(`Free ${added.join(" and ")} added to your cart`);
+      else if (gone.length) say(`Free ${gone.join(" and ")} removed from your cart`);
+    }
+    gifts.current = now;
+    setTotals(t);
+  }, [say]);
+  const run = useCallback(async (job: () => Promise<WCCart>) => {
+    setBusy(true);
+    try { apply(await job()); }
+    catch (e) { say(e instanceof Error ? e.message : "Something went wrong. Please try again."); }
+    finally { setBusy(false); }
+  }, [apply, say]);
+
+  useEffect(() => { run(wc.cart); }, [run]);
+
+  const add = useCallback((skus: string | string[]) => {
+    const list = Array.isArray(skus) ? skus : [skus];
+    const ids = wooIds();
+    setOpen(true);
+    run(async () => {
+      let c: WCCart | null = null;
+      for (const sku of list) {
+        if (!ids[sku]) throw new Error("This item can’t be added right now. Please try again later.");
+        c = await wc.add(ids[sku], 1);
+      }
+      return c ?? wc.cart();
+    });
+  }, [run]);
+  const setQty = useCallback((sku: string, qty: number) => {
+    const ids = wooIds();
+    const item = raw.current?.items.find((it) => it.id === ids[sku] || `wc-${it.id}` === sku);
+    if (!item) return;
+    run(() => (qty <= 0 ? wc.remove(item.key) : wc.update(item.key, qty)));
+  }, [run]);
+
+  const value = useMemo(() => ({ ...totals, busy, open, setOpen, add, setQty, notice }), [totals, busy, open, add, setQty, notice]);
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
+
+/* ------------------------------------------------------------------ demo cart (preview build) */
+
+function LocalCartProvider({ children }: { children: ReactNode }) {
   const [lines, setLines] = useState<Line[]>([]);
   const [open, setOpen] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -99,10 +214,12 @@ const P = {
 /** One tracker, two real stops: free shipping and the free GHK-Cu (while the sale runs). */
 function Tracker({ net, live }: { net: number; live: boolean }) {
   const reduce = useSafeReduce();
+  const ship = (WP && wpData()?.freeShipMin) || SHIPPING.freeOver;
   const stops = [
-    { at: SHIPPING.freeOver, label: "Free shipping", img: "/c5f/pouch/final-sm.webp", away: "free shipping" },
+    ...(live && SALE.water ? [{ at: SALE.water.threshold, label: "Free BAC Water", img: "/c5f/vials/zythex-h2o-10ml-sm.webp", away: "free BAC Water" }] : []),
+    { at: ship, label: "Free shipping", img: "/c5f/pouch/final-sm.webp", away: "free shipping" },
     ...(live ? [{ at: SALE.gift.threshold, label: "Free GHK-Cu", img: "/c5f/vials/ghk-cu-50mg-sm.webp", away: "your complimentary GHK-Cu" }] : []),
-  ];
+  ].sort((a, b) => a.at - b.at);
   const max = stops[stops.length - 1].at;
   const next = stops.find((s) => net < s.at);
   const left = next ? Math.ceil((next.at - net) * 100) / 100 : 0;
@@ -110,13 +227,13 @@ function Tracker({ net, live }: { net: number; live: boolean }) {
     return (
       <div className="mx-5 flex items-center gap-3 rounded-2xl px-4 py-3" style={{ background: MINT }}>
         <span className="grid size-8 place-items-center rounded-full text-white" style={{ background: TEAL }}><Svg d={P.check} size={16} /></span>
-        <p className="text-[13.5px] font-semibold">{live ? "Free shipping + complimentary GHK-Cu unlocked." : "Free shipping unlocked."}</p>
+        <p className="text-[13.5px] font-semibold">{live ? (SALE.water ? "Free shipping, BAC Water and GHK-Cu unlocked." : "Free shipping + complimentary GHK-Cu unlocked.") : "Free shipping unlocked."}</p>
       </div>
     );
   }
   return (
     <div className="mx-5 rounded-[20px] px-4 pb-4 pt-3.5" style={{ background: "rgba(255,255,255,.7)", boxShadow: "inset 0 0 0 1px rgba(255,255,255,.9)" }}>
-      {net >= SHIPPING.freeOver && <p className="mb-1 flex items-center gap-1.5 text-[13px] font-semibold" style={{ color: TEAL }}><Svg d={P.check} size={14} />Free shipping unlocked.</p>}
+      {net >= ship && next.at !== ship && <p className="mb-1 flex items-center gap-1.5 text-[13px] font-semibold" style={{ color: TEAL }}><Svg d={P.check} size={14} />Free shipping unlocked.</p>}
       <p className="text-[13.5px] leading-snug">
         <b className="text-[17px] font-extrabold tabular-nums" style={{ color: TEAL }}>{money(left)}</b> away from <b>{next.away}</b>.
       </p>
@@ -150,18 +267,18 @@ function Tracker({ net, live }: { net: number; live: boolean }) {
   );
 }
 
-function Qty({ l, setQty }: { l: Priced; setQty: (sku: string, q: number) => void }) {
+function Qty({ l, setQty, busy = false }: { l: Priced; setQty: (sku: string, q: number) => void; busy?: boolean }) {
   return (
     <div className="inline-flex h-10 items-center rounded-full bg-white" style={{ boxShadow: `inset 0 0 0 1px ${LINE}` }}>
-      <button onClick={() => setQty(l.sku, l.qty - 1)} aria-label={`Remove one ${l.name} ${l.strength}`} className="grid size-10 place-items-center rounded-full text-lg active:bg-[#EEF6F5]">−</button>
+      <button disabled={busy} onClick={() => setQty(l.sku, l.qty - 1)} aria-label={`Remove one ${l.name} ${l.strength}`} className="grid size-10 place-items-center rounded-full text-lg active:bg-[#EEF6F5]">−</button>
       <span className="w-6 text-center text-[14px] font-semibold tabular-nums" aria-live="polite">{l.qty}</span>
-      <button onClick={() => setQty(l.sku, l.qty + 1)} aria-label={`Add one ${l.name} ${l.strength}`} className="grid size-10 place-items-center rounded-full text-lg active:bg-[#EEF6F5]">+</button>
+      <button disabled={busy} onClick={() => setQty(l.sku, l.qty + 1)} aria-label={`Add one ${l.name} ${l.strength}`} className="grid size-10 place-items-center rounded-full text-lg active:bg-[#EEF6F5]">+</button>
     </div>
   );
 }
 
 export function CartDrawer() {
-  const { lines, open, setOpen, setQty, count, subtotal, discount, net, gift, shipping, total, notice } = useCart();
+  const { lines, open, setOpen, setQty, count, subtotal, discount, net, gift, shipping, total, notice, gifts, busy, shipEstimate } = useCart();
   const reduce = useSafeReduce();
   const panel = useRef<HTMLDivElement>(null);
   const returnFocus = useRef<HTMLElement | null>(null);
@@ -191,8 +308,12 @@ export function CartDrawer() {
     };
   }, [open, setOpen]);
 
-  const gifted = gift ? bySku(SALE.gift.sku) : null;
-  const cutoff = `Order by ${SHIPPING.cutoffHour > 12 ? SHIPPING.cutoffHour - 12 : SHIPPING.cutoffHour} PM CT, Monday to Friday, and it ships the same day.`;
+  const gifted = gift && !WP ? bySku(SALE.gift.sku) : null;
+  // free items: WooCommerce's own gift lines in the WordPress build, the demo GHK-Cu in the preview
+  const freebies: Priced[] = WP ? gifts : gifted ? [{ sku: gifted.v.sku, qty: 1, name: gifted.c.name, strength: gifted.v.strength, image: gifted.v.image, unit: 0, free: 0, total: 0 }] : [];
+  const listPrice = (g: Priced) => { try { return bySku(g.sku).v.price; } catch { return null; } };
+  const paidUnits = lines.reduce((a, l) => a + l.qty, 0);
+  const cutoff = `Order by ${SHIPPING.cutoffHour > 12 ? SHIPPING.cutoffHour - 12 : SHIPPING.cutoffHour} PM CT, ${SHIPPING.daysLabel}, and it ships the same day.`;
 
   return (
     <>
@@ -238,13 +359,14 @@ export function CartDrawer() {
                     <div aria-hidden className="v3-shadow absolute bottom-4 left-1/2 h-3 w-20 -translate-x-1/2 rounded-[50%]" style={{ ["--dur" as string]: "4.6s", ["--delay" as string]: "0s", background: "radial-gradient(closest-side, rgba(10,61,62,.3), transparent)" }} />
                   </div>
                   <p className="text-[20px] font-extrabold tracking-[-0.02em]">Your cart is empty</p>
-                  <p className="mt-2 max-w-[300px] text-[14px] leading-relaxed" style={{ color: MUTED }}>{live ? "Buy one, get one free on every peptide, same compound and strength." : "Every compound ships with a published lab report."} Free shipping on orders of ${SHIPPING.freeOver}+.</p>
+                  <p className="mt-2 max-w-[300px] text-[14px] leading-relaxed" style={{ color: MUTED }}>{live ? (WP ? `Buy one, get one free until ${SALE.endsLabel}: the cheaper vial of every pair is free.` : "Buy one, get one free on every peptide, same compound and strength.") : "Every compound ships with a published lab report."} Free shipping on orders of ${SHIPPING.freeOver}+.</p>
                   <a href={LINKS.shop} onClick={() => setOpen(false)} className="mt-6 inline-flex h-12 items-center rounded-full px-7 text-[15px] font-bold text-white" style={{ background: INK }}>Browse products</a>
                 </div>
               ) : (
                 <>
                   <Tracker net={net} live={live} />
-                  <div className="mt-3 flex-1 overflow-y-auto overscroll-contain px-5 pb-3">
+                  {WP && live && paidUnits % 2 === 1 && <p className="mx-5 mt-2 text-[12.5px] font-semibold" style={{ color: TEAL }}>Add one more vial: the cheaper vial of every pair is free.</p>}
+                  <div className={`mt-3 flex-1 overflow-y-auto overscroll-contain px-5 pb-3 transition-opacity ${busy ? "opacity-60" : ""}`} aria-busy={busy}>
                     <ul className="grid gap-2.5">
                       <AnimatePresence initial={false}>
                         {lines.map((l) => (
@@ -256,9 +378,9 @@ export function CartDrawer() {
                                 <button onClick={() => setQty(l.sku, 0)} aria-label={`Remove ${l.name} ${l.strength}`} className="-mr-1 -mt-1 grid size-9 shrink-0 place-items-center rounded-full opacity-55 transition-opacity hover:opacity-100"><Svg d={P.trash} size={16} /></button>
                               </div>
                               {l.free > 0 && <p className="mt-1 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11.5px] font-bold" style={{ background: MINT, color: TEAL }}>BOGO: {l.free} of {l.qty} free · save {money(l.free * l.unit)}</p>}
-                              {l.free === 0 && live && bySku(l.sku).c.kind === "peptide" && <p className="mt-1 text-[11.5px] font-semibold" style={{ color: TEAL }}>Add one more for 1 free</p>}
+                              {!WP && l.free === 0 && live && bySku(l.sku).c.kind === "peptide" && <p className="mt-1 text-[11.5px] font-semibold" style={{ color: TEAL }}>Add one more for 1 free</p>}
                               <div className="mt-2 flex items-end justify-between gap-2">
-                                <Qty l={l} setQty={setQty} />
+                                <Qty l={l} setQty={setQty} busy={busy} />
                                 <p className="text-right tabular-nums">
                                   {l.free > 0 && <span className="block text-[12px] line-through" style={{ color: MUTED }}>{money(l.qty * l.unit)}</span>}
                                   <span className="text-[16px] font-extrabold" style={{ color: l.free > 0 ? TEAL : INK }}>{money(l.total)}</span>
@@ -267,17 +389,17 @@ export function CartDrawer() {
                             </div>
                           </motion.li>
                         ))}
-                        {gifted && (
-                          <motion.li key="gift" layout={!reduce} initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} className="flex items-center gap-3.5 rounded-[20px] p-3" style={{ background: MINT, boxShadow: "inset 0 0 0 1px rgba(14,127,122,.18)" }}>
-                            <Thumb src={gifted.v.image} alt={`${gifted.c.name} ${gifted.v.strength}`} tint />
+                        {freebies.map((g) => (
+                          <motion.li key={`gift-${g.sku}`} layout={!reduce} initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} className="flex items-center gap-3.5 rounded-[20px] p-3" style={{ background: MINT, boxShadow: "inset 0 0 0 1px rgba(14,127,122,.18)" }}>
+                            <Thumb src={g.image} alt={`${g.name} ${g.strength}`} tint />
                             <div className="min-w-0 flex-1">
                               <p className="flex items-center gap-1.5 text-[11.5px] font-bold" style={{ color: TEAL }}><Svg d={P.gift} size={14} />Free gift</p>
-                              <p className="text-[15px] font-bold leading-snug">{gifted.c.name} <span className="font-medium" style={{ color: MUTED }}>{gifted.v.strength}</span></p>
-                              <p className="text-[12px]" style={{ color: MUTED }}>Added automatically on orders of {money(SALE.gift.threshold)}+</p>
+                              <p className="text-[15px] font-bold leading-snug">{g.name} <span className="font-medium" style={{ color: MUTED }}>{g.strength}</span></p>
+                              <p className="text-[12px]" style={{ color: MUTED }}>Added automatically{g.qty > 1 ? ` · ${g.qty}` : ""}</p>
                             </div>
-                            <p className="text-right tabular-nums"><span className="block text-[12px] line-through" style={{ color: MUTED }}>{money(gifted.v.price)}</span><span className="rounded-full px-2 py-0.5 text-[12px] font-extrabold text-white" style={{ background: TEAL }}>FREE</span></p>
+                            <p className="text-right tabular-nums">{listPrice(g) != null && <span className="block text-[12px] line-through" style={{ color: MUTED }}>{money(listPrice(g)!)}</span>}<span className="rounded-full px-2 py-0.5 text-[12px] font-extrabold text-white" style={{ background: TEAL }}>FREE</span></p>
                           </motion.li>
-                        )}
+                        ))}
                       </AnimatePresence>
                     </ul>
                   </div>
@@ -285,14 +407,24 @@ export function CartDrawer() {
                   <div className="border-t bg-white/85 px-5 pb-[max(18px,env(safe-area-inset-bottom))] pt-4 text-[14px] backdrop-blur" style={{ borderColor: LINE }}>
                     <dl className="grid gap-1.5">
                       <div className="flex justify-between"><dt style={{ color: MUTED }}>Subtotal</dt><dd className="tabular-nums">{money(subtotal)}</dd></div>
-                      {discount > 0 && <div className="flex justify-between font-semibold" style={{ color: TEAL }}><dt>BOGO savings</dt><dd className="tabular-nums">−{money(discount)}</dd></div>}
-                      {gifted && <div className="flex justify-between font-semibold" style={{ color: TEAL }}><dt>Free GHK-Cu 50 mg</dt><dd>Free</dd></div>}
-                      <div className="flex justify-between"><dt style={{ color: MUTED }}>Shipping</dt><dd className="tabular-nums">{shipping ? money(shipping) : <span className="font-semibold" style={{ color: TEAL }}>Free</span>}</dd></div>
-                      <div className="mt-1 flex justify-between text-[17px] font-extrabold"><dt>Total</dt><dd className="tabular-nums">{money(total)}</dd></div>
+                      {discount > 0 && <div className="flex justify-between font-semibold" style={{ color: TEAL }}><dt>{WP ? "BOGO and discounts" : "BOGO savings"}</dt><dd className="tabular-nums">−{money(discount)}</dd></div>}
+                      {freebies.map((g) => <div key={g.sku} className="flex justify-between font-semibold" style={{ color: TEAL }}><dt>{g.name} {g.strength}</dt><dd>Free</dd></div>)}
+                      <div className="flex justify-between"><dt style={{ color: MUTED }}>Shipping{WP && shipEstimate ? " (estimate)" : ""}</dt><dd className="tabular-nums">{shipping ? money(shipping) : <span className="font-semibold" style={{ color: TEAL }}>Free</span>}</dd></div>
+                      <div className="mt-1 flex justify-between text-[17px] font-extrabold"><dt>{WP && shipEstimate ? "Estimated total" : "Total"}</dt><dd className="tabular-nums">{money(total)}</dd></div>
                     </dl>
                     <p className="mt-2.5 flex items-center gap-1.5 text-[12px]" style={{ color: MUTED }}><Svg d={P.clock} size={14} />{cutoff}</p>
-                    <button disabled aria-describedby="v3-preview-note" className="mt-3 w-full rounded-full py-4 text-base font-bold disabled:opacity-50" style={{ background: INK, color: "#fff" }}>Check out</button>
-                    <p id="v3-preview-note" className="mt-2.5 text-center text-[11.5px] leading-snug" style={{ color: MUTED }}>Design preview: checkout is not connected. An account is required to order, and buyers must be 21+. For laboratory research use only.</p>
+                    {WP ? (
+                      <>
+                        <a href={wpData()?.checkoutUrl ?? "/checkout/"} aria-disabled={busy} className={`mt-3 block w-full rounded-full py-4 text-center text-base font-bold ${busy ? "pointer-events-none opacity-60" : ""}`} style={{ background: INK, color: "#fff" }}>Check out</a>
+                        <a href={wpData()?.cartUrl ?? "/cart/"} className="mt-1 block py-2 text-center text-[13.5px] font-semibold underline underline-offset-4" style={{ color: INK }}>View full cart or add a code</a>
+                        <p className="mt-1 text-center text-[11.5px] leading-snug" style={{ color: MUTED }}>Buyers must be 21+. For laboratory research use only.</p>
+                      </>
+                    ) : (
+                      <>
+                        <button disabled aria-describedby="v3-preview-note" className="mt-3 w-full rounded-full py-4 text-base font-bold disabled:opacity-50" style={{ background: INK, color: "#fff" }}>Check out</button>
+                        <p id="v3-preview-note" className="mt-2.5 text-center text-[11.5px] leading-snug" style={{ color: MUTED }}>Design preview: checkout is not connected. An account is required to order, and buyers must be 21+. For laboratory research use only.</p>
+                      </>
+                    )}
                   </div>
                 </>
               )}

@@ -5,6 +5,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { CATALOG, LINKS, REPORTS, SALE, SHIPPING, byCompound, money } from "./config";
+import { WP } from "./site";
 import { saleLive, useCart } from "./cart";
 import { Card } from "./Final";
 import { I, Icon, T, VialImg, h2 } from "./ui";
@@ -109,11 +110,11 @@ export function ProductPage({ id }: { id: string }) {
           {bogo && (
             <div className="mt-4 flex items-start gap-3 rounded-[20px] p-4" style={{ background: "#DDF5EF" }}>
               <span className="grid size-9 shrink-0 place-items-center rounded-full bg-white" style={{ color: T.teal }}><Icon d={I.gift} size={17} /></span>
-              <p className="text-[14px] leading-relaxed" style={{ color: T.ink }}><b>Add 2 of the same strength and pay for 1.</b> The free unit is worked out in your cart. Ends {SALE.endsLabel}.</p>
+              <p className="text-[14px] leading-relaxed" style={{ color: T.ink }}>{WP ? <><b>Buy one, get one free.</b> The cheaper vial of every pair is free, worked out in your cart. Ends {SALE.endsLabel}.</> : <><b>Add 2 of the same strength and pay for 1.</b> The free unit is worked out in your cart. Ends {SALE.endsLabel}.</>}</p>
             </div>
           )}
           <ul className="mt-5 grid gap-2.5 text-[14px]" style={{ color: T.ink }}>
-            <li className="flex items-center gap-3"><Icon d={I.truck} size={18} className="shrink-0 text-[#0E7F7A]" />Free shipping over ${SHIPPING.freeOver}. Ships same business day before 2 PM CT.</li>
+            <li className="flex items-center gap-3"><Icon d={I.truck} size={18} className="shrink-0 text-[#0E7F7A]" />Free shipping over ${SHIPPING.freeOver}. {WP ? "Ships the same day, 7 days a week, when ordered before 2 PM CT." : "Ships same business day before 2 PM CT."}</li>
             <li className="flex items-center gap-3"><Icon d={I.box} size={18} className="shrink-0 text-[#0E7F7A]" />Sealed in a Zythex pouch, packed in a plain mailer.</li>
           </ul>
 
@@ -132,7 +133,7 @@ export function ProductPage({ id }: { id: string }) {
 
           <div className="mt-4 grid gap-2">
             {[["Research use", "For laboratory research use only. Not for human or veterinary use, and not a drug, food or cosmetic. Buyers must be 21 or older."],
-              ["Shipping", `Flat $${SHIPPING.flat} shipping, free on orders of $${SHIPPING.freeOver} or more. ${SHIPPING.region}, by ${SHIPPING.carriers.join(" or ")}, ${SHIPPING.delivery}.`],
+              ["Shipping", `Flat $${SHIPPING.flat} shipping, free on orders of $${SHIPPING.freeOver} or more. ${SHIPPING.region}, by ${SHIPPING.carriers.join(" or ")}${SHIPPING.delivery ? `, ${SHIPPING.delivery}` : ""}.`],
               ["Returns", "Sales are final, with exceptions for a wrong item, a broken vial or a verified certificate discrepancy. See Returns & Refunds for the time limits."]].map(([h, b]) => (
               <details key={h} className="group rounded-[18px] bg-white px-4" style={{ boxShadow: "inset 0 0 0 1px rgba(11,42,44,.06)" }}>
                 <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between text-[14.5px] font-bold" style={{ color: T.ink }}>{h}<Icon d={I.plus} size={16} className="transition-transform group-open:rotate-45" /></summary>

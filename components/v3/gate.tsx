@@ -6,13 +6,20 @@
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { FLOW } from "./config";
+import { WP } from "./site";
 import { T } from "./ui";
 
 const read = (k: string) => { try { return sessionStorage.getItem(k); } catch { return null; } };
 const write = (k: string, v: string) => { try { sessionStorage.setItem(k, v); } catch { /* private mode: the gate shows again next visit */ } };
 
-export const isVerified = () => read(FLOW.verifiedKey) === "1";
-export const markVerified = () => write(FLOW.verifiedKey, "1");
+// The live theme's gate stores the time of the visitor's confirmation in localStorage ("zx_gate") for 30 days.
+// The WordPress build shares it, so a visitor confirms once for both designs.
+const wpGate = () => { try { const t = Number(localStorage.getItem(FLOW.wpGateKey)); return t > 0 && Date.now() - t < FLOW.wpGateDays * 864e5; } catch { return false; } };
+export const isVerified = () => read(FLOW.verifiedKey) === "1" || (WP && wpGate());
+export const markVerified = () => {
+  write(FLOW.verifiedKey, "1");
+  if (WP) try { localStorage.setItem(FLOW.wpGateKey, String(Date.now())); } catch { /* private mode */ }
+};
 export const wasInvited = () => read(FLOW.invitedKey) === "1";
 export const markInvited = () => write(FLOW.invitedKey, "1");
 
@@ -23,13 +30,16 @@ export const overlayOpen = () => typeof document !== "undefined" && document.doc
 export function Gate({ children }: { children: ReactNode }) {
   const path = usePathname();
   const router = useRouter();
-  const free = FLOW.open.includes(path);
+  const bare = (p: string) => p.replace(/\/$/, "") || "/";
+  const free = FLOW.open.some((o) => bare(o) === bare(path));
   const [ok, setOk] = useState(false);
 
   useEffect(() => {
     if (free || isVerified()) { setOk(true); return; }
     const next = path + window.location.search + window.location.hash;
     const to = `${FLOW.open[0]}?next=${encodeURIComponent(next)}`;
+    // the WordPress build is served page by page by the theme, so leave with a full navigation
+    if (WP) { location.replace(to); return; }
     router.replace(to);
     // safety net: if a client-side redirect is ever interrupted, fall back to a full navigation
     const t = setTimeout(() => { if (!location.pathname.startsWith(FLOW.open[0])) location.replace(to); }, 1500);

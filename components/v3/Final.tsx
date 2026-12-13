@@ -8,6 +8,7 @@
 import { AnimatePresence, motion, useMotionTemplate, useMotionValue, useSpring, useTransform } from "motion/react";
 import { memo, useCallback, useDeferredValue, useEffect, useRef, useState } from "react";
 import { BRAND, CATALOG, FLOW, FAQ, LAB, LINKS, SALE, SHIPPING, byCompound, money, type Compound } from "./config";
+import { WP, productHref } from "./site";
 import { CartDrawer, CartProvider, useCart } from "./cart";
 import { MixMatch } from "./MixMatch";
 import { Pouch } from "./Pouch";
@@ -40,7 +41,7 @@ function PromoBar() {
         {SALE.active ? (
           <>
             <span className="hidden rounded-full px-2.5 py-0.5 text-[11px] font-bold sm:inline" style={{ background: T.aqua, color: T.deep }}>Sale</span>
-            <span className="font-semibold">BOGO on every peptide <span className="hidden min-[400px]:inline">+ free GHK-Cu on orders ${SALE.gift.threshold}+</span></span>
+            <span className="font-semibold">{WP ? "BOGO on every vial" : "BOGO on every peptide"} <span className="hidden min-[400px]:inline">+ free GHK-Cu on orders ${SALE.gift.threshold}+</span></span>
             <span className="hidden text-white/65 md:inline">Ends {SALE.endsLabel}</span>
           </>
         ) : (
@@ -51,7 +52,7 @@ function PromoBar() {
   );
 }
 
-const NAV: [string, string][] = [["Shop", LINKS.shop], ["Lab Results", LINKS.labResults], ["Mix & Match", LINKS.mixMatch], ["Membership", LINKS.membership], ["FAQ", LINKS.faq]];
+const NAV: [string, string][] = ([["Shop", LINKS.shop], ["Lab Results", LINKS.labResults], ["Mix & Match", LINKS.mixMatch], ["Membership", LINKS.membership], ["FAQ", LINKS.faq]] as [string, string][]).filter(([, h]) => h);
 
 function Nav() {
   const { count, setOpen } = useCart();
@@ -139,7 +140,7 @@ function Hero() {
             {SALE.active && (
               <motion.a href={LINKS.mixMatch} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={reduce ? { duration: 0 } : { duration: 0.7, ease: EASE }} className="hidden max-w-full items-center gap-2 rounded-full bg-white py-1.5 pl-1.5 pr-4 text-[13px] font-semibold shadow-sm transition-shadow hover:shadow-md sm:inline-flex" style={{ color: T.ink }}>
                 <span className="shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-bold text-white" style={{ background: T.teal }}>Sale</span>
-                <span className="truncate">Buy one, get one free on every peptide</span>
+                <span className="truncate">{WP ? `Buy one, get one free until ${SALE.endsLabel}` : "Buy one, get one free on every peptide"}</span>
               </motion.a>
             )}
             <h1 id="v3-hero" className="text-[clamp(28px,9.4vw,46px)] font-extrabold leading-[0.98] tracking-[-0.045em] sm:mt-6 sm:text-[60px] lg:text-[50px] xl:text-[64px]" style={{ color: T.ink }}>
@@ -198,9 +199,9 @@ function Hero() {
             {SALE.active && (
               <motion.div style={front} className="absolute -left-8 top-[1%] z-20 hidden sm:block xl:-left-12">
                 <motion.a href={LINKS.mixMatch} initial={{ rotate: -8, y: -30, opacity: 0 }} animate={{ rotate: -4, y: 0, opacity: 1 }} transition={reduce ? { duration: 0 } : { type: "spring", stiffness: 120, damping: 14, delay: 0.7 }} className="block w-[112px] origin-top-left rounded-[16px] bg-white px-3 pb-2.5 pt-2 shadow-[0_24px_50px_-18px_rgba(11,42,44,.45)] max-[359px]:scale-[.84] sm:w-[160px] sm:rounded-[22px] sm:px-4 sm:pb-4 sm:pt-3.5" style={{ color: T.ink }}>
-                  <p className="text-[11px] font-bold sm:text-[12.5px]" style={{ color: T.teal }}>On every peptide</p>
+                  <p className="text-[11px] font-bold sm:text-[12.5px]" style={{ color: T.teal }}>{WP ? `Until ${SALE.endsLabel}` : "On every peptide"}</p>
                   <p className="mt-0.5 text-[30px] font-extrabold leading-none tracking-[-0.05em] sm:text-[46px]">BOGO</p>
-                  <p className="mt-2 border-t border-dashed pt-2 text-[10.5px] font-medium leading-snug sm:text-[11.5px]" style={{ borderColor: "rgba(11,42,44,.2)", color: T.muted }}>Same compound and strength</p>
+                  <p className="mt-2 border-t border-dashed pt-2 text-[10.5px] font-medium leading-snug sm:text-[11.5px]" style={{ borderColor: "rgba(11,42,44,.2)", color: T.muted }}>{WP ? "Cheaper vial of each pair free" : "Same compound and strength"}</p>
                 </motion.a>
               </motion.div>
             )}
@@ -236,7 +237,7 @@ export const Card = memo(function Card({ c, grid = false }: { c: Compound; grid?
   const v = c.variants.find((x) => x.sku === sku)!;
   return (
     <article className={`group relative flex flex-col ${grid ? "min-w-0" : "w-[236px] shrink-0 snap-start sm:w-[272px]"}`}>
-      <a href={`${LINKS.product}/${c.id}`} aria-label={`${c.name}: view details`} className="relative grid aspect-[1/1.1] place-items-center overflow-hidden rounded-[22px] sm:rounded-[26px]" style={{ background: "linear-gradient(180deg,#EAF6F4 0%,#CCE9E3 100%)", boxShadow: "inset 0 1px 0 rgba(255,255,255,.9), 0 18px 40px -30px rgba(11,42,44,.5)" }}>
+      <a href={productHref(c.id)} aria-label={`${c.name}: view details`} className="relative grid aspect-[1/1.1] place-items-center overflow-hidden rounded-[22px] sm:rounded-[26px]" style={{ background: "linear-gradient(180deg,#EAF6F4 0%,#CCE9E3 100%)", boxShadow: "inset 0 1px 0 rgba(255,255,255,.9), 0 18px 40px -30px rgba(11,42,44,.5)" }}>
         <div className="pointer-events-none absolute left-1/2 top-[14%] size-[70%] -translate-x-1/2 rounded-full opacity-70 blur-2xl" style={{ background: "radial-gradient(circle, #fff 0%, transparent 70%)" }} />
         {!c.inStock && <span className="absolute left-3 top-3 rounded-full bg-white/90 px-2.5 py-1 text-[11.5px] font-bold" style={{ color: T.ink }}>Sold out</span>}
         <div className="pointer-events-none absolute bottom-[8%] left-1/2 h-[7%] w-[44%] -translate-x-1/2 rounded-[50%]" style={{ background: "radial-gradient(closest-side, rgba(11,42,44,.3), transparent)" }} />
@@ -248,7 +249,7 @@ export const Card = memo(function Card({ c, grid = false }: { c: Compound; grid?
       </a>
       <div className="flex flex-1 flex-col px-1 pt-3 sm:pt-4">
         <div className="flex items-baseline justify-between gap-2">
-          <h3 className="min-w-0 text-[15.5px] font-bold leading-snug sm:text-[17px]" style={{ color: T.ink }}><a href={`${LINKS.product}/${c.id}`} className="hover:underline">{c.name}</a></h3>
+          <h3 className="min-w-0 text-[15.5px] font-bold leading-snug sm:text-[17px]" style={{ color: T.ink }}><a href={productHref(c.id)} className="hover:underline">{c.name}</a></h3>
           <span className="shrink-0 text-[15px] font-bold tabular-nums" style={{ color: T.ink }}>{money(v.price)}</span>
         </div>
         {c.variants.length > 1 ? (
@@ -381,7 +382,7 @@ function Footer() {
               <div key={h}>
                 <p className="text-[13px] font-bold text-[#8FD9CF]">{h}</p>
                 <ul className="mt-3 grid gap-1">
-                  {links.map(([l, href]) => <li key={l}><a href={href} className="inline-block py-1.5 text-[14px] text-white/75 transition-colors hover:text-white">{l}</a></li>)}
+                  {links.filter(([, href]) => href).map(([l, href]) => <li key={l}><a href={href} className="inline-block py-1.5 text-[14px] text-white/75 transition-colors hover:text-white">{l}</a></li>)}
                 </ul>
               </div>
             ))}
@@ -414,7 +415,7 @@ export function Shell({ children, floatingCase = true }: { children: React.React
         <main>{children}</main>
         <Footer />
         <CartDrawer />
-        <LaunchCase floating={floatingCase} />
+        {!WP && <LaunchCase floating={floatingCase} />}
       </div>
     </CartProvider>
   );
@@ -440,7 +441,7 @@ export default function Final() {
         </main>
         <Footer />
         <CartDrawer />
-        <LaunchCase invite />
+        {!WP && <LaunchCase invite />}
       </div>
     </CartProvider>
   );

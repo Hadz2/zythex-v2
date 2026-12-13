@@ -217,15 +217,15 @@ function Barcode() {
 
 function Dispatch({ onReplay, canReplay, playing, compact = false }: { onReplay: () => void; canReplay: boolean; playing: boolean; compact?: boolean }) {
   const cutoff = useCutoff();
-  const steps = [["Packed", "Sealed in its pouch"], ["Shipped", "Tracking emailed"], ["Delivered", SHIPPING.delivery]];
+  const steps = [["Packed", "Sealed in its pouch"], ["Shipped", "Tracking emailed"], ["Delivered", SHIPPING.delivery || SHIPPING.carriers[0]]];
   return (
     <div className={`rounded-[24px] bg-white ${compact ? "p-4" : "p-6"}`} style={{ boxShadow: "0 24px 50px -30px rgba(11,42,44,.45), inset 0 0 0 1px rgba(11,42,44,.06)", color: INK }}>
       <div className="flex items-start justify-between gap-3">
         <div>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/c5f/logo/logo-teal-320.png" alt="Zythex Labs" width={320} height={66} className="h-[18px] w-auto" />
-          <p className={`mt-2.5 font-bold leading-snug ${compact ? "text-[15px]" : "text-[17px]"}`} aria-live="polite">{cutoff ?? "Orders before 2 PM CT, Mon–Fri, ship the same day"}</p>
-          <p className="mt-0.5 text-[12.5px]" style={{ color: MUTED }}>Same-day cut-off 2 PM Central, Monday to Friday</p>
+          <p className={`mt-2.5 font-bold leading-snug ${compact ? "text-[15px]" : "text-[17px]"}`} aria-live="polite">{cutoff ?? `Orders before 2 PM CT, ${SHIPPING.daysLabel}, ship the same day`}</p>
+          <p className="mt-0.5 text-[12.5px]" style={{ color: MUTED }}>Same-day cut-off 2 PM Central, {SHIPPING.daysLabel}</p>
         </div>
         <div className="shrink-0 text-right">
           <Barcode />

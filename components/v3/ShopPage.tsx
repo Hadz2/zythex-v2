@@ -47,7 +47,7 @@ export function ShopPage() {
 
   return (
     <>
-      <PageHeader icon={I.grid} eyebrow="Shop" title="All compounds" sub={SALE.active ? `Every peptide is buy one, get one free on the same compound and strength. Ends ${SALE.endsLabel}.` : "Research compounds with a lab report for every lot."} compact />
+      <PageHeader icon={I.grid} eyebrow="Shop" title="All compounds" sub={SALE.active ? `Buy one, get one free: ${SALE.rule}. Ends ${SALE.endsLabel}.` : "Research compounds with a lab report for every lot."} compact />
       <section className="mx-auto mt-6 max-w-[1320px] px-4" aria-label="Products">
         <div className="sticky top-[84px] z-20 -mx-4 bg-[#EEF6F5]/85 px-4 py-3 backdrop-blur-xl sm:static sm:mx-0 sm:bg-transparent sm:px-0 sm:backdrop-blur-none">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center">

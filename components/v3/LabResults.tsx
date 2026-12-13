@@ -7,6 +7,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { LINKS, REPORTS, byCompound, type Report } from "./config";
+import { productHref } from "./site";
 import { Particles } from "./Particles";
 import { I, Icon, Logo, T, VialImg, h2 } from "./ui";
 
@@ -169,9 +170,9 @@ function ReportCard({ r, open, toggle, onScan }: { r: Report; open: boolean; tog
             <div className="mt-4 flex flex-wrap gap-2">
               <button onClick={onScan} className="inline-flex h-11 items-center gap-2 rounded-full px-5 text-[13.5px] font-bold text-white" style={{ background: T.ink }}><Icon d={I.doc} size={15} />View report</button>
               {r.pdf
-                ? <a href={r.pdf} className="inline-flex h-11 items-center rounded-full bg-white px-5 text-[13.5px] font-bold ring-1 ring-[rgba(11,42,44,.12)]" style={{ color: T.ink }}>Download PDF</a>
+                ? <a href={r.pdf} target="_blank" rel="noopener" className="inline-flex h-11 items-center rounded-full bg-white px-5 text-[13.5px] font-bold ring-1 ring-[rgba(11,42,44,.12)]" style={{ color: T.ink }}>{r.pdf.endsWith(".pdf") ? "Download PDF" : "View certificate"}</a>
                 : <span className="inline-flex h-11 items-center rounded-full px-5 text-[13.5px] font-semibold" style={{ background: T.mist, color: T.muted }}>PDF pending publication</span>}
-              <a href={`${LINKS.product}/${r.id}`} className="inline-flex h-11 items-center px-2 text-[13.5px] font-semibold underline underline-offset-4" style={{ color: T.teal }}>View product</a>
+              <a href={productHref(r.id)} className="inline-flex h-11 items-center px-2 text-[13.5px] font-semibold underline underline-offset-4" style={{ color: T.teal }}>View product</a>
             </div>
           </div>
         </div>

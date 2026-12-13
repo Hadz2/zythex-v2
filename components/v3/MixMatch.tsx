@@ -7,6 +7,7 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 import { CATALOG, SALE, money, type Compound } from "./config";
+import { WP } from "./site";
 import { useCart } from "./cart";
 import { useSafeReduce } from "./useSafeReduce";
 import { I, Icon, T, VialImg, h2 } from "./ui";
@@ -98,7 +99,7 @@ export function MixMatch() {
               </button>
             </div>
           </div>
-          {SALE.active && <p className="mt-3 px-1 text-[13px]" style={{ color: T.muted }}>Two of the same compound and strength? BOGO makes the second one free in your cart.</p>}
+          {SALE.active && <p className="mt-3 px-1 text-[13px]" style={{ color: T.muted }}>{WP ? "BOGO applies in your cart: the cheaper vial of every pair is free." : "Two of the same compound and strength? BOGO makes the second one free in your cart."}</p>}
         </div>
 
         {/* compound picker */}

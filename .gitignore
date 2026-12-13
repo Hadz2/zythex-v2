@@ -7,3 +7,7 @@ next-env.d.ts
 .DS_Store
 # research material stays outside this public repo
 research/
+
+# WordPress theme build
+.wpbuild/
+wp-theme/zythex-v3/site/

@@ -8,6 +8,7 @@ import { motion } from "motion/react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { FLOW, LINKS, byCompound } from "./config";
+import { WP } from "./site";
 import { isVerified, markVerified } from "./gate";
 import { Particles } from "./Particles";
 import { I, Icon, Logo, T, VialImg } from "./ui";
@@ -35,7 +36,7 @@ function parseDob(mm: string, dd: string, yyyy: string): { y: number; m: number;
 }
 
 /** Only same-site v3 paths are allowed as the return address. */
-const safeNext = (n: string | null) => (n && n.startsWith("/v3") && !n.startsWith("//") ? n : LINKS.home);
+const safeNext = (n: string | null) => (n && n.startsWith(WP ? "/" : "/v3") && !n.startsWith("//") && !n.startsWith("/\\") ? n : LINKS.home);
 
 export default function Verify() {
   const router = useRouter();

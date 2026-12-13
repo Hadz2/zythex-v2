@@ -4,6 +4,9 @@
  * Change prices, stock, lots, the sale window or shipping rules here; components read from it.
  */
 
+import { WP } from "./site";
+import WP_REPORTS from "./wp-reports.json";
+
 export type Kind = "peptide" | "supply";
 export type Variant = { sku: string; strength: string; price: number; image: string };
 export type Lot = { code: string; tested: string; note?: string };
@@ -53,7 +56,7 @@ export const LAB = { name: "Axiom Analytics", scope: "Testing varies by lot. Eac
 
 /* ------------------------------------------------------------------ the current sale */
 
-export const SALE = {
+const PREVIEW_SALE = {
   active: true,
   /** Buy one, get one free on the same compound and strength. Every second unit of a line is free. */
   bogo: { kinds: ["peptide"] as Kind[] },
@@ -62,11 +65,27 @@ export const SALE = {
   /** Ends when the third Monday of January 2027 starts in Chicago: Jan 18, 2027, 00:00 CST (UTC−6). */
   endsAt: "2027-01-18T06:00:00Z",
   endsLabel: "Jan 18, 12:00 AM CT",
+  /** How BOGO is worded on the page. */
+  rule: "same compound and strength",
+  /** Smaller gift tier (WordPress build only). */
+  water: null as null | { sku: string; threshold: number },
 };
+/** The live Site Opening Sale on zythexlabs.com (parent theme inc/launch.php and inc/gifts.php):
+ *  Dec 11–25 Central, the cheaper vial of every pair free, BAC Water at $100, GHK-Cu 50 mg at $200. */
+const LIVE_SALE: typeof PREVIEW_SALE = {
+  active: true,
+  bogo: { kinds: ["peptide", "supply"] },
+  gift: { sku: "ghk-cu-50mg", threshold: 200 },
+  endsAt: "2026-12-26T05:59:59Z",
+  endsLabel: "Dec 25",
+  rule: "cheaper vial of every pair free",
+  water: { sku: "zythex-h2o-10ml", threshold: 100 },
+};
+export const SALE = WP ? LIVE_SALE : PREVIEW_SALE;
 
 /* ------------------------------------------------------------------ shipping and fulfilment */
 
-export const SHIPPING = {
+const PREVIEW_SHIPPING = {
   freeOver: 150,
   flat: 9.99,
   cutoffHour: 14, // 2 PM
@@ -76,8 +95,19 @@ export const SHIPPING = {
   region: "United States only",
   delivery: "1–3 business days",
   insurance: 100,
+  daysLabel: "Monday to Friday",
   packaging: "Vials are sealed in a branded Zythex pouch, then packed in a plain, discreet mailer.",
 };
+/** zythexlabs.com: USPS Priority Mail, $9.99 flat, free from $120, ships 7 days a week before 2 PM CT. */
+const LIVE_SHIPPING: typeof PREVIEW_SHIPPING = {
+  ...PREVIEW_SHIPPING,
+  freeOver: 120,
+  shipDays: [0, 1, 2, 3, 4, 5, 6],
+  carriers: ["USPS Priority Mail"],
+  delivery: "",
+  daysLabel: "7 days a week",
+};
+export const SHIPPING = WP ? LIVE_SHIPPING : PREVIEW_SHIPPING;
 
 /* ------------------------------------------------------------------ entrance flow */
 
@@ -95,12 +125,15 @@ export const FLOW = {
   /** Where Exit sends a visitor who leaves the gate. */
   exitUrl: "https://www.google.com",
   /** Pages readable without verification (legal pages linked from the gate). */
-  open: ["/v3/verify", "/v3/terms", "/v3/privacy", "/v3/research-use"],
+  open: WP ? ["/verify/"] : ["/v3/verify", "/v3/terms", "/v3/privacy", "/v3/research-use"],
+  /** The live theme's own gate remembers a visit in localStorage for 30 days; the WordPress build honours and sets it. */
+  wpGateKey: "zx_gate",
+  wpGateDays: 30,
 };
 
 /* ------------------------------------------------------------------ links (paths of the current site) */
 
-export const LINKS = {
+const PREVIEW_LINKS = {
   home: "/v3", // every link below is a v3 preview route; the base path changes in one place
   shop: "/v3/shop",
   product: "/v3/product", // + /[compound id]
@@ -127,6 +160,36 @@ export const LINKS = {
   researchUse: "/v3/research-use",
   verify: "/v3/verify",
 };
+/** zythexlabs.com: pages the child theme renders with this design, and the real WordPress pages for everything else.
+ *  An empty string hides the link (no such page on the live site yet). */
+const LIVE_LINKS: typeof PREVIEW_LINKS = {
+  home: "/",
+  shop: "/shop/",
+  product: "/product",
+  labResults: "/lab-results/",
+  mixMatch: "/mix-match/",
+  membership: "",
+  launchCase: "",
+  faq: "/faq/",
+  contact: "/contact/",
+  shipping: "/shipping-handling/",
+  returns: "/returns-refunds/",
+  about: "/about/",
+  quality: "/quality-standards/",
+  research: "/research-notes/",
+  partner: "/partner-program/",
+  orderStatus: "/order-status/",
+  search: "/shop/",
+  account: "/my-account/",
+  dashboard: "/my-account/",
+  orders: "/my-account/orders/",
+  rewards: "",
+  terms: "/terms-of-service/",
+  privacy: "/privacy-policy/",
+  researchUse: "/research-use-policy/",
+  verify: "/verify/",
+};
+export const LINKS = WP ? LIVE_LINKS : PREVIEW_LINKS;
 
 export const BRAND = {
   legal: "Zythex Labs LLC",
@@ -179,10 +242,17 @@ export const faqSlug = (i: number) => FAQ[i][0].toLowerCase().replace(/[^a-z0-9]
 
 export type Report = { id: string; compound: string; lot: string; tested: string; lab: string; note?: string; strengths: string[]; pdf?: string };
 /** One report per compound's current lot. Add a PDF path (public/…) to make "Download PDF" live; until then it shows as pending. */
-export const REPORTS: Report[] = CATALOG.map((c) => ({
-  id: c.id, compound: c.name, lot: c.lot.code, tested: c.lot.tested, lab: LAB.name, note: c.lot.note,
-  strengths: c.variants.map((v) => v.strength), pdf: undefined,
-}));
+/** In the WordPress build, wp-reports.json holds the live theme's assets/reports.json (copied at build time):
+ *  each compound links to its real certificate, matched by lot code. */
+type LiveReport = { id: string; lot: string; released: string };
+const liveReport = (lot: string) => (WP ? (WP_REPORTS as LiveReport[]).find((r) => r.lot === lot) : undefined);
+export const REPORTS: Report[] = CATALOG.map((c) => {
+  const r = liveReport(c.lot.code);
+  return {
+    id: c.id, compound: c.name, lot: c.lot.code, tested: r?.released ?? c.lot.tested, lab: LAB.name, note: c.lot.note,
+    strengths: c.variants.map((v) => v.strength), pdf: r ? `https://axiomanalyticslab.com/coa/${encodeURIComponent(r.id)}` : undefined,
+  };
+});
 
 /* ------------------------------------------------------------------ volume pricing (pending) */
 
