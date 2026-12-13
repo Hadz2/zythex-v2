@@ -8,6 +8,7 @@
 // then the card rises from the slot (760 ms) and bobs on a 3 s cycle. Sound is off by default.
 // The reward is fictional: nothing is issued, claimed or redeemed.
 
+import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { LAUNCH_CASE as C } from "./case.config";
 import { CAMPAIGN, RARITY_LABEL, REWARDS, pickReward, revealSequence, revealTimings, type Reward } from "./reward.config";
@@ -47,7 +48,7 @@ function faceAt(deg: number) {
 
 /* ------------------------------------------------------------------ sound (Web Audio, synthesised) */
 
-function useTone() {
+export function useTone() {
   const ctx = useRef<AudioContext | null>(null);
   const on = useRef(false);
   const tone = useCallback((f: number, to: number, t: number, d: number, vol: number) => {
@@ -396,6 +397,24 @@ function Odds() {
   );
 }
 
+/* ------------------------------------------------------------------ 3D stage (lazy) */
+
+// Three.js only downloads when the dialog opens with the 3D view. The image-based stage above stays
+// as the fallback for no WebGL, reduced motion, or when the visitor switches to the classic view.
+const CaseStage3D = dynamic(() => import("./Case3D"), {
+  ssr: false,
+  loading: () => <div className="mx-auto grid aspect-[1/0.92] w-full max-w-[520px] place-items-center text-[13px] font-semibold" style={{ color: T.muted }}>Loading the case…</div>,
+});
+
+let can3d: boolean | null = null;
+function canRun3D() {
+  if (typeof window === "undefined") return false;
+  if (can3d !== null) return can3d && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return false;
+  try { const c = document.createElement("canvas"); const gl = c.getContext("webgl2") || c.getContext("webgl"); can3d = !!gl; (gl as WebGLRenderingContext | null)?.getExtension("WEBGL_lose_context")?.loseContext(); } catch { can3d = false; }
+  return can3d;
+}
+
 /* ------------------------------------------------------------------ dialog + entry button */
 
 export function LaunchCase({ floating = true, invite = false }: { floating?: boolean; invite?: boolean }) {
@@ -406,12 +425,15 @@ export function LaunchCase({ floating = true, invite = false }: { floating?: boo
   const [state, setState] = useState<{ n: number; phase: Phase; r: Reward | null }>({ n: 0, phase: "closed", r: null });
   const [blocked, setBlocked] = useState(false);
   const [nearFaq, setNearFaq] = useState(false);
+  const [view, setView] = useState<"3d" | "2d" | null>(null);
   const dialog = useRef<HTMLDivElement>(null);
   const opener = useRef<HTMLElement | null>(null);
   const onState = useCallback((n: number, phase: Phase, r: Reward) => setState({ n, phase, r }), []);
   const landed = state.phase === "landed" && state.r;
 
   // close = minimise: the dialog shrinks into the floating button, which then pulses once
+  useEffect(() => { if (open && view === null) setView(canRun3D() ? "3d" : "2d"); }, [open, view]);
+
   const close = useCallback(() => {
     if (!floating || window.matchMedia("(prefers-reduced-motion: reduce)").matches) { setOpen(false); return; }
     setLeaving(true);
@@ -503,7 +525,14 @@ export function LaunchCase({ floating = true, invite = false }: { floating?: boo
               {landed ? <>{state.r!.title}<span style={{ color: T.teal }}>.</span></> : state.phase === "cycling" ? <>Revealing your <span style={{ color: T.teal }}>reward…</span></> : <>{C.copy.title[0]} <span style={{ color: T.teal }}>{C.copy.title[1]}</span></>}
             </h2>
             <p id="lc-desc" aria-live="polite" className="mx-auto mt-2 max-w-[330px] text-center text-[14.5px] leading-snug" style={{ color: T.muted }}>{landed ? `${state.r!.sub}. ${C.copy.doneDesc}` : state.phase === "cycling" ? "Watch the case." : C.copy.desc}</p>
-            <CaseStage onState={onState} sound={sound} onLater={floating ? close : undefined} />
+            {view === "3d" ? <CaseStage3D key="3d" onState={onState} sound={sound} onLater={floating ? close : undefined} />
+              : view === "2d" ? <CaseStage key="2d" onState={onState} sound={sound} onLater={floating ? close : undefined} />
+              : <div className="mx-auto aspect-[1/0.92] w-full max-w-[520px]" />}
+            {view && state.phase === "closed" && state.n === 0 && canRun3D() && (
+              <p className="relative mt-1 text-center text-[12.5px]" style={{ color: T.muted }}>
+                <button onClick={() => setView(view === "3d" ? "2d" : "3d")} className="h-9 px-2 font-semibold underline underline-offset-4">{view === "3d" ? "Use the classic view" : "Use the 3D view"}</button>
+              </p>
+            )}
             <Odds />
           </div>
         </div>

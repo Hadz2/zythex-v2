@@ -19,6 +19,8 @@ export type Reward = {
   weight: number;
   image?: string;
   finish: { bg: string; ink: string; soft: string; glow: string; logo: "teal" | "white" };
+  /** The same finish for the 3D card (canvas texture): gradient stops plus optional effects. */
+  tex: { stops: string[]; holo?: boolean; gold?: boolean };
 };
 
 export const RARITY_LABEL: Record<Rarity, string> = { common: "Common", uncommon: "Uncommon", rare: "Rare", epic: "Epic", legendary: "Legendary" };
@@ -27,25 +29,30 @@ export const REWARDS: Reward[] = [
   {
     id: "bogo", rarity: "common", title: "BOGO", sub: "Buy one, get one free", weight: 62,
     image: "/c5f/vials/bpc-157-10mg-sm.webp",
+    tex: { stops: ["#F7F9F9", "#CDD4D4", "#F0F3F3", "#BAC3C3"] },
     finish: { bg: "repeating-linear-gradient(90deg,rgba(255,255,255,.12) 0 1px,transparent 1px 3px),linear-gradient(128deg,#F7F9F9 0%,#CDD4D4 34%,#F0F3F3 56%,#BAC3C3 82%,#E5EAEA 100%)", ink: "#0A3D3E", soft: "#3E5F5F", glow: "#d9e6e6", logo: "teal" },
   },
   {
     id: "bogo-h2o", rarity: "uncommon", title: "BOGO + H₂O", sub: "Plus a free Zythex H₂O", weight: 20,
     image: "/c5f/vials/zythex-h2o-10ml-sm.webp",
+    tex: { stops: ["#E9FBF8", "#B4ECE4", "#8FD9CF"] },
     finish: { bg: "radial-gradient(circle at 80% 20%,rgba(255,255,255,.75),transparent 55%),linear-gradient(135deg,#E9FBF8 0%,#B4ECE4 45%,#8FD9CF 100%)", ink: "#0A3D3E", soft: "#2F6662", glow: "#8FD9CF", logo: "teal" },
   },
   {
     id: "bogo-ghk", rarity: "rare", title: "BOGO + GHK-Cu", sub: "Plus a free GHK-Cu 50 mg", weight: 12,
     image: "/c5f/vials/ghk-cu-50mg-sm.webp",
+    tex: { stops: ["#0E5E6B", "#0A3D52", "#0B2A44"] },
     finish: { bg: "radial-gradient(circle at 78% 18%,rgba(120,200,255,.45),transparent 55%),linear-gradient(140deg,#0E5E6B 0%,#0A3D52 55%,#0B2A44 100%)", ink: "#FFFFFF", soft: "rgba(220,240,255,.8)", glow: "#3AA8E0", logo: "white" },
   },
   {
     id: "bogo-ship", rarity: "epic", title: "BOGO + Free Shipping", sub: "Plus free shipping on the order", weight: 5.5,
     image: "/c5f/pouch/final-sm.webp",
+    tex: { stops: ["#F4F6F8", "#D9DEE4", "#F1F3F5"], holo: true },
     finish: { bg: "linear-gradient(115deg,rgba(143,243,230,.55),rgba(185,168,255,.5) 35%,rgba(255,198,230,.5) 60%,rgba(95,215,201,.55)),linear-gradient(135deg,#F4F6F8 0%,#D9DEE4 50%,#F1F3F5 100%)", ink: "#0B2A2C", soft: "#4A5560", glow: "#C9B8FF", logo: "teal" },
   },
   {
     id: "voucher-800", rarity: "legendary", title: "$800", sub: "Zythex store voucher", weight: 0.5,
+    tex: { stops: ["#0A3D3E", "#0B2A2C", "#06201F"], gold: true },
     finish: { bg: "radial-gradient(circle at 82% 22%,rgba(255,226,140,.55),transparent 50%),linear-gradient(135deg,#0A3D3E 0%,#0B2A2C 55%,#06201F 100%)", ink: "#F4D27A", soft: "rgba(244,210,122,.82)", glow: "#E8B84A", logo: "white" },
   },
 ];
