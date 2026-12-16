@@ -5,9 +5,9 @@
 // the two-stop cart, "Questions, answered." with a searchable FAQ page, and the Launch Case preview.
 // Every business fact comes from ./config.ts.
 
-import { AnimatePresence, motion, useMotionTemplate, useMotionValue, useSpring, useTransform } from "motion/react";
+import { AnimatePresence, motion, useMotionValue, useSpring, useTransform } from "motion/react";
 import { memo, useCallback, useDeferredValue, useEffect, useRef, useState } from "react";
-import { BRAND, CATALOG, FLOW, FAQ, LAB, LINKS, SALE, SHIPPING, byCompound, money, type Compound } from "./config";
+import { BRAND, CATALOG, FAQ, LAB, LINKS, SALE, SHIPPING, byCompound, money, type Compound } from "./config";
 import { WP, liveVariant, productHref } from "./site";
 import { ReportModal, hasReport } from "./ReportModal";
 import { CartDrawer, CartProvider, saleLive, useCart } from "./cart";
@@ -15,6 +15,8 @@ import { MixMatch } from "./MixMatch";
 import { Pouch } from "./Pouch";
 import { Rack, inCat, type Cat } from "./Rack";
 import { useSafeReduce } from "./useSafeReduce";
+import { PromoBar } from "./Promo";
+import { Droplets, HeroBackdrop, Wordmark, useOffscreenPause } from "./Atmos";
 import { Particles } from "./Particles";
 import { MobileMenu } from "./MobileMenu";
 import { FaqSection, FaqPage } from "./Faq";
@@ -35,24 +37,6 @@ function Reveal({ children, className, delay = 0 }: { children: React.ReactNode;
 }
 
 /* ------------------------------------------------------------------ announcement + nav */
-
-function PromoBar() {
-  return (
-    <div className="relative z-30 text-white" style={{ background: T.deep }}>
-      <a href={LINKS.shop} className="mx-auto flex max-w-[1320px] items-center justify-center gap-3 px-4 py-2.5 text-center text-[13px]">
-        {SALE.active ? (
-          <>
-            <span className="hidden rounded-full px-2.5 py-0.5 text-[11px] font-bold sm:inline" style={{ background: T.aqua, color: T.deep }}>Sale</span>
-            <span className="font-semibold">{WP ? "BOGO on every vial" : "BOGO on every peptide"} <span className="hidden min-[400px]:inline">+ free GHK-Cu on orders ${SALE.gift.threshold}+</span></span>
-            <span className="hidden text-white/65 md:inline">Ends {SALE.endsLabel}</span>
-          </>
-        ) : (
-          <span className="font-semibold">Free shipping on orders ${SHIPPING.freeOver}+</span>
-        )}
-      </a>
-    </div>
-  );
-}
 
 const NAV: [string, string][] = ([["Shop", LINKS.shop], ["Lab Results", LINKS.labResults], ["Mix & Match", LINKS.mixMatch], ["Membership", LINKS.membership], ["FAQ", LINKS.faq]] as [string, string][]).filter(([, h]) => h);
 
@@ -97,31 +81,15 @@ function Nav() {
 
 /* ------------------------------------------------------------------ hero */
 
-function Dial() {
-  const ticks = Array.from({ length: 72 }, (_, i) => i);
-  const r = (v: number) => Math.round(v * 100) / 100;
-  return (
-    <svg viewBox="0 0 400 400" className="absolute inset-0 h-full w-full" aria-hidden>
-      <g>
-        <circle cx="200" cy="200" r="192" fill="none" stroke={T.ink} strokeOpacity="0.1" />
-        {ticks.map((i) => {
-          const long = i % 6 === 0, a = (i * 5 * Math.PI) / 180, r2 = long ? 178 : 185;
-          return <line key={i} x1={r(200 + 192 * Math.cos(a))} y1={r(200 + 192 * Math.sin(a))} x2={r(200 + r2 * Math.cos(a))} y2={r(200 + r2 * Math.sin(a))} stroke={T.ink} strokeOpacity={long ? 0.32 : 0.14} strokeWidth={long ? 1.4 : 1} />;
-        })}
-      </g>
-    </svg>
-  );
-}
-
 function Hero() {
   const reduce = useSafeReduce();
+  const heroRef = useRef<HTMLElement>(null);
+  useOffscreenPause(heroRef);
   const mx = useMotionValue(0), my = useMotionValue(0);
   const sx = useSpring(mx, { stiffness: 60, damping: 18 }), sy = useSpring(my, { stiffness: 60, damping: 18 });
   const back = { x: useTransform(sx, (v) => v * -10), y: useTransform(sy, (v) => v * -8) };
   const mid = { x: useTransform(sx, (v) => v * 14), y: useTransform(sy, (v) => v * 10) };
   const front = { x: useTransform(sx, (v) => v * 22), y: useTransform(sy, (v) => v * 14) };
-  const gx = useMotionValue(70), gy = useMotionValue(30);
-  const spot = useMotionTemplate`radial-gradient(620px circle at ${useSpring(gx, { stiffness: 80, damping: 20 })}% ${useSpring(gy, { stiffness: 80, damping: 20 })}%, rgba(255,255,255,.75), transparent 55%)`;
   const ghk = byCompound("ghk-cu"), bpc = byCompound("bpc-157"), r3 = byCompound("zl-r3");
   const trio = [
     { c: r3, s: back, w: "w-[30%]", cls: "-mr-[7%] -translate-y-[7%]", d: 0.45, f: { amp: "7px", dur: "4.8s", delay: "-1.2s" } },
@@ -131,19 +99,17 @@ function Hero() {
 
   return (
     <section
+      ref={heroRef}
       className="relative mx-auto mt-5 max-w-[1320px] px-3 sm:px-4"
       onPointerMove={(e) => {
         if (reduce || e.pointerType !== "mouse") return;
         const b = e.currentTarget.getBoundingClientRect();
         mx.set((e.clientX - b.left) / b.width - 0.5); my.set((e.clientY - b.top) / b.height - 0.5);
-        gx.set(((e.clientX - b.left) / b.width) * 100); gy.set(((e.clientY - b.top) / b.height) * 100);
       }}
       aria-labelledby="v3-hero"
     >
-      <div className="relative overflow-hidden rounded-[32px] px-5 pb-8 pt-5 sm:rounded-[36px] sm:px-12 sm:pt-12 lg:px-16 lg:pb-16 lg:pt-16" style={{ background: "linear-gradient(160deg,#F7FBFB 0%,#E4F3F1 55%,#D3ECE8 100%)", boxShadow: "inset 0 1px 0 #fff, 0 30px 80px -40px rgba(11,42,44,.35)" }}>
-        <motion.div className="pointer-events-none absolute inset-0" style={{ background: spot }} aria-hidden />
-        <div className="pointer-events-none absolute -right-40 -top-40 size-[640px] rounded-full opacity-70 blur-3xl" style={{ background: "radial-gradient(circle, #A6E3DA 0%, transparent 65%)" }} aria-hidden />
-        <div className="pointer-events-none absolute -bottom-52 left-10 size-[520px] rounded-full opacity-45 blur-3xl" style={{ background: "radial-gradient(circle, #FFE1C6 0%, transparent 65%)" }} aria-hidden />
+      <HeroBackdrop />
+      <div className="relative px-2 pb-14 pt-3 sm:px-8 sm:pb-20 sm:pt-10 lg:px-12 lg:pb-24 lg:pt-14">
         <Particles />
 
         <div className="relative grid items-center gap-5 sm:gap-10 lg:grid-cols-[1.08fr_1fr] lg:gap-12 [&>*]:min-w-0">
@@ -181,15 +147,9 @@ function Hero() {
           </div>
 
           <div className="relative order-first mx-auto aspect-[1/0.86] w-full max-w-[330px] sm:aspect-square sm:max-w-[540px] lg:order-none">
-            <motion.div initial={{ scale: 0.85, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={reduce ? { duration: 0 } : { duration: 1.3, ease: EASE }} className="absolute inset-[4%] sm:inset-[6%]">
-              <Dial />
-              <motion.div style={back} className="absolute inset-[11%] overflow-hidden rounded-full" >
-                {/* option 5 ripple texture: rotates once every FLOW.heroRotateS seconds; ticks and lighting stay still */}
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/c5v/hero/ripple-disc.webp" srcSet="/c5v/hero/ripple-disc-sm.webp 640w, /c5v/hero/ripple-disc.webp 1200w" sizes="(min-width: 640px) 420px, 260px" alt="" width={1200} height={1200} draggable={false} className="v3-rotate block h-full w-full select-none" style={{ ["--rot" as string]: `${FLOW.heroRotateS}s` }} />
-                {/* stationary light: soft top-left sheen and teal rim, never rotates */}
-                <div className="absolute inset-0 rounded-full" style={{ background: "radial-gradient(circle at 34% 28%, rgba(255,255,255,.55) 0%, rgba(255,255,255,0) 46%), radial-gradient(circle at 50% 50%, transparent 62%, rgba(14,127,122,.22) 100%)", boxShadow: "inset 0 0 0 1px rgba(255,255,255,.6), 0 40px 80px -30px rgba(14,127,122,.5)" }} />
-              </motion.div>
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={reduce ? { duration: 0 } : { duration: 1.6, delay: 0.2, ease: EASE }} className="absolute inset-0">
+              <Wordmark style={back} />
+              <Droplets />
             </motion.div>
             <div className="absolute inset-0 flex items-end justify-center pb-[12%]">
               {trio.map(({ c, s, w, cls, d, f }) => {
@@ -379,6 +339,7 @@ export function Shell({ children, floatingCase = true }: { children: React.React
   return (
     <CartProvider>
       <div className="c5f v3 min-h-screen overflow-x-clip pb-0 font-[family-name:var(--font-jakarta)]" style={{ background: T.mist, color: T.ink }}>
+        <div className="zx-ambient" aria-hidden><span /><span /></div>
         <Particles global />
         <PromoBar />
         <Nav />
@@ -399,6 +360,7 @@ export default function Final() {
   return (
     <CartProvider>
       <div className="c5f v3 min-h-screen overflow-x-clip pb-0 font-[family-name:var(--font-jakarta)]" style={{ background: T.mist, color: T.ink }}>
+        <div className="zx-ambient" aria-hidden><span /><span /></div>
         <Particles global />
         <PromoBar />
         <Nav />
