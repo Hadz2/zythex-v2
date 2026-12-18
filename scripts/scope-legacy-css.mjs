@@ -76,7 +76,7 @@ const tail = `\n/* v3 components */\n` +
   `${B.split(",").map((x) => x + ":hover").join(",")}{background:#17191D!important}\n` +
   `${B.split(",").map((x) => x + ":active").join(",")}{background:#242424!important}\n` +
   `${B.split(",").map((x) => x + ":disabled").join(",")},${B.split(",").map((x) => x + ".disabled").join(",")}{background:#C9D0DA!important;color:#fff!important;border-color:#C9D0DA!important}\n` +
-  `${W} .zxa-ind{background:#000}\n` +
+  `${W} .zxa-ind{background:#000}\n${W} .zxa-tabs button[aria-selected=true]{color:#fff}\n` +
   // checkout: the parent hides WooCommerce's select2 boxes and styles the native <select>, but select2 still clips that
   // select to 0 × 0 (.select2-hidden-accessible), so Country and State could not be seen or chosen. Show the native select.
   `${W} .zx-co .form-row select.select2-hidden-accessible{position:static!important;clip:auto!important;clip-path:none!important;` +
