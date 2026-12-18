@@ -48,8 +48,12 @@ TS
 
 NEXT_PUBLIC_ZX_TARGET=wp NEXT_TELEMETRY_DISABLED=1 npx next build
 
-# images live in the theme folder, not at the site root
-python3 - "$WORK/out" "$PREFIX" <<'PY'
+# images live in the theme folder, not at the site root, under a folder named after their content
+# (site/i/<hash>/c5f/...). They are served with a one-year browser cache, so a changed image must get a new
+# URL or returning visitors keep the old copy; the hash changes whenever any image changes.
+IMGV=$(cd "$WORK/out" && find c5f c5v -type f -print0 | sort -z | xargs -0 sha1sum | sha1sum | cut -c1-10)
+mkdir -p "$WORK/out/i/$IMGV" && mv "$WORK/out/c5f" "$WORK/out/c5v" "$WORK/out/i/$IMGV/"
+python3 - "$WORK/out" "$PREFIX/i/$IMGV" <<'PY'
 import os, re, sys
 out, prefix = sys.argv[1], sys.argv[2]
 pat = re.compile(r'(?<=["\'`(,\s])/(c5[fv])/')
@@ -66,4 +70,9 @@ PY
 rm -rf "$THEME/site" && mkdir -p "$THEME/site"
 cp -r "$WORK/out/." "$THEME/site/"
 rm -f "$THEME/site/404.html" "$THEME/site/index.txt"
+# the parent theme's CSS scoped to the .zx3-app wrapper (cart, checkout, My Account, partner pages in the v3 frame)
+if [ -n "${1:-}" ] && [ -f "$(dirname "$(dirname "$1")")/style.css" ]; then
+  node "$ROOT/scripts/scope-legacy-css.mjs" "$(dirname "$(dirname "$1")")" "$THEME/zx3-app.css"
+fi
+echo "images: $PREFIX/i/$IMGV"
 echo "built: $(find "$THEME/site" -name index.html | wc -l) pages, $(du -sh "$THEME/site" | cut -f1)"

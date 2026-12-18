@@ -182,7 +182,7 @@ function Hero() {
         <div className="relative flex flex-col items-center text-center">
           {/* stage: the two vials float in front of the ZYTHEX watermark */}
           <div className="relative h-[400px] w-full sm:h-[500px] lg:h-[580px]">
-            <div aria-hidden className="zx-hero-word"><span>ZYTHEX</span></div>
+            <div aria-hidden className="zx-hero-word"><HeroWord /></div>
             <Molecules />
             <div className="absolute inset-0 flex items-center justify-center">
               <div className="flex w-[80%] max-w-[660px] items-end justify-center gap-[5%] sm:w-full">
@@ -404,6 +404,25 @@ function Featured({ cat, setCat }: { cat: Cat; setCat: (c: Cat) => void }) {
 /* ------------------------------------------------------------------ page */
 
 /** Every v3 page: announcement bar, nav, cart, footer and the Launch Case button around the content. */
+/** ZYTHEX behind the hero vials: the footer wordmark's lettering (the logo's own heavy, tightly spaced
+ *  letterforms) set in capitals, filled top to bottom #174BB8 → #4389E8 → #A8D4FF → transparent. */
+const HERO_WORD = ["M40 156H287V219L137 428H288V501H30V438L180 229H40Z", "M308 156L400 156L454 262L508 156L600 156L494 346L494 501L414 501L414 346Z", "M620 156L882 156L882 220L791 220L791 501L711 501L711 220L620 220Z", "M902 156L982 156L982 294L1094 294L1094 156L1174 156L1174 501L1094 501L1094 358L982 358L982 501L902 501Z", "M1194 156L1420 156L1420 220L1274 220L1274 294L1404 294L1404 358L1274 358L1274 437L1422 437L1422 501L1194 501Z", "M1446 156L1541 156L1594 250L1647 156L1742 156L1642 326L1746 501L1650 501L1594 402L1538 501L1442 501L1546 326Z"];
+function HeroWord() {
+  return (
+    <svg viewBox="22 150 1732 356" className="zx-hero-svg">
+      <defs>
+        <linearGradient id="zx-hw" x1="0" x2="0" y1="156" y2="501" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor="#174BB8" />
+          <stop offset=".45" stopColor="#4389E8" />
+          <stop offset=".8" stopColor="#A8D4FF" stopOpacity=".75" />
+          <stop offset="1" stopColor="#A8D4FF" stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <g fill="url(#zx-hw)">{HERO_WORD.map((d) => <path key={d} d={d} />)}</g>
+    </svg>
+  );
+}
+
 export function Shell({ children, floatingCase = true }: { children: React.ReactNode; floatingCase?: boolean }) {
   return (
     <CartProvider>
