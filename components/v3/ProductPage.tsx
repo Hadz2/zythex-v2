@@ -12,6 +12,7 @@ import { WP, liveVariant } from "./site";
 import { offerStops, saleLive, useCart } from "./cart";
 import { Card } from "./Final";
 import { LotReport, liveLot } from "./LotReport";
+import { CertPeek } from "./MotionFx";
 import { ReportModal } from "./ReportModal";
 import { I, Icon, T, VialImg, h2 } from "./ui";
 
@@ -101,10 +102,11 @@ export function ProductPage({ id }: { id: string }) {
             style={{ background: "radial-gradient(55% 55% at 50% 38%, #fff 0%, rgba(255,255,255,0) 70%), linear-gradient(180deg,#EAF6F4 0%,#CCE9E3 100%)", boxShadow: "inset 0 1px 0 rgba(255,255,255,.9), inset 0 -30px 60px -40px rgba(14,127,122,.25), 0 24px 50px -36px rgba(11,42,44,.5)" }}>
             {bogo && <span className="absolute left-3.5 top-3.5 z-10 rounded-full px-3.5 py-1.5 text-[12.5px] font-bold text-white shadow-[0_8px_18px_-10px_rgba(14,127,122,.9)]" style={{ background: "linear-gradient(160deg,#15847C,#0B5553)" }}>Buy one, get one free</span>}
             {!inStock && <span className="absolute right-3.5 top-3.5 z-10 rounded-full bg-white px-3 py-1.5 text-[12.5px] font-bold" style={{ color: T.ink }}>Sold out</span>}
-            <div className="v3-shadow pointer-events-none absolute bottom-[9%] left-1/2 h-[6%] w-[34%] -translate-x-1/2 rounded-[50%]" style={{ background: "radial-gradient(closest-side, rgba(11,42,44,.32), transparent)", ["--dur" as string]: "5s" }} />
+            <CertPeek lot={r.lot} lab={r.lab} onOpen={() => setReport(true)} />
+            <div className="zx-vshadow v3-shadow pointer-events-none absolute bottom-[9%] left-1/2 h-[6%] w-[34%] -translate-x-1/2 rounded-[50%]" style={{ background: "radial-gradient(closest-side, rgba(11,42,44,.32), transparent)", ["--dur" as string]: "5s" }} />
             {c.variants.map((x, i) => (
-              <div key={x.sku} aria-hidden={x.sku !== sku} className="absolute inset-0 grid place-items-center transition-opacity duration-[240ms] ease-out" style={{ opacity: x.sku === sku ? 1 : 0 }}>
-                <div className="v3-float h-[80%]" style={{ ["--amp" as string]: "7px", ["--dur" as string]: "5s", ["--delay" as string]: "0s" }}>
+              <div key={x.sku} aria-hidden={x.sku !== sku} className="zx-vlayer pointer-events-none absolute inset-0 grid place-items-center transition-opacity duration-[240ms] ease-out" style={{ opacity: x.sku === sku ? 1 : 0 }}>
+                <div className="v3-float h-[80%]" style={{ ["--amp" as string]: "7px", ["--dur" as string]: "5s", ["--delay" as string]: "0s", viewTransitionName: i === 0 ? "zx-vial" : undefined }}>
                   <VialImg src={x.image} alt={x.sku === sku ? `${c.name} ${x.strength} vial` : ""} sizes="(min-width: 1024px) 280px, 200px" eager={i === 0}
                     className={`h-full w-auto drop-shadow-[0_26px_22px_rgba(11,42,44,.28)] ${inStock ? "" : "opacity-60 grayscale-[.3]"}`} />
                 </div>

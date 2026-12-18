@@ -349,6 +349,38 @@ html:has(.v3),body:has(.v3){overflow-x:clip}
 .zlink .zlink-a{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#8FD9CF;color:#0A3D3E;box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 8px 18px -10px rgba(14,127,122,.8);transition:transform .25s cubic-bezier(.2,.8,.2,1)}
 .zlink:hover .zlink-a{transform:translateX(4px)}
 .zlink:active .zlink-a{transform:scale(.94)}
+/* Motion picks (Dec 2026). Fill rise: a lighter layer rises from the bottom on hover (fine pointers).
+   Magnetic: MotionFx sets the `translate` property, so it composes with the hover lift and the press. */
+.zb{background:linear-gradient(165deg,#1A9A8E 0%,#12726B 55%,#0C5653 100%) bottom/100% 0% no-repeat,linear-gradient(165deg,#15847C 0%,#0C5653 42%,#083B3C 100%)}
+.zb2{background:linear-gradient(0deg,rgba(143,217,207,.42),rgba(143,217,207,.42)) bottom/100% 0% no-repeat,rgba(255,255,255,.62)}
+.zb,.zb2{transition:transform .2s cubic-bezier(.2,.8,.2,1),box-shadow .2s,border-color .2s,opacity .2s,background-size .45s cubic-bezier(.22,1,.36,1),translate .35s cubic-bezier(.22,1,.36,1)}
+@media (hover:hover) and (pointer:fine){.zb:not(:disabled):not([data-state]):hover,.zb2:not(:disabled):hover{background-size:100% 100%,auto}}
+/* Announcement bar: continuous scroll, paused on hover or touch */
+.v3-mq-track{display:flex;width:max-content;animation:v3-mq 42s linear infinite}
+.v3-mq-run{display:flex;flex-shrink:0}
+.v3-mq-item{display:inline-flex;align-items:center;white-space:nowrap}
+.v3-mq-item::after{content:"";width:4px;height:4px;border-radius:50%;background:#8FD9CF;margin:0 22px;opacity:.8}
+.v3-mq:hover .v3-mq-track,.v3-mq:active .v3-mq-track,.v3-mq:focus-visible .v3-mq-track{animation-play-state:paused}
+@keyframes v3-mq{to{transform:translateX(-50%)}}
+/* Certificate slide-out on the product page (CertPeek) */
+.zx-cert{background:linear-gradient(160deg,rgba(255,255,255,.94),rgba(232,246,243,.88));box-shadow:inset 0 0 0 1px rgba(255,255,255,.95),0 18px 36px -22px rgba(11,42,44,.55);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);opacity:0;transform:translateX(-46%) scale(.9) rotate(-3deg);transition:transform .9s cubic-bezier(.22,1,.36,1) .25s,opacity .5s ease .25s,box-shadow .2s}
+.zx-cert[data-out]{opacity:1;transform:none}
+/* the vial steps aside as the certificate comes out, so the two never overlap */
+.zx-vlayer{transition:opacity .24s ease-out,transform .9s cubic-bezier(.22,1,.36,1) .25s}.zx-vshadow{transition:left .9s cubic-bezier(.22,1,.36,1) .25s}
+:has(>.zx-cert[data-out])>.zx-vlayer{transform:translateX(-21%)}:has(>.zx-cert[data-out])>.zx-vshadow{left:29%}
+@media (min-width:640px){:has(>.zx-cert[data-out])>.zx-vlayer{transform:translateX(-8%)}:has(>.zx-cert[data-out])>.zx-vshadow{left:42%}}
+@media (hover:hover){.zx-cert[data-out]:hover{box-shadow:inset 0 0 0 1px rgba(255,255,255,.95),0 0 0 4px rgba(143,217,207,.3),0 22px 40px -22px rgba(11,42,44,.6)}}
+.zx-cert:focus-visible{outline:2px solid #45C9B8;outline-offset:3px}
+/* Shared vial: the clicked card's vial morphs into the product page vial (cross-document view transition) */
+@view-transition{navigation:auto}
+::view-transition-group(zx-vial){animation-duration:.55s;animation-timing-function:cubic-bezier(.22,1,.36,1)}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.3s}
+@media (prefers-reduced-motion:reduce){
+ @view-transition{navigation:none}
+ .zb,.zb2{transition:none}.zb:hover,.zb2:hover{background-size:100% 0%,auto}
+ .v3-mq-track{animation:none;width:auto;justify-content:center}.v3-mq-run[aria-hidden]{display:none}.v3-mq-item:not(:first-child){display:none}.v3-mq-item::after{display:none}
+ .zx-cert,.zx-vlayer,.zx-vshadow{transition:none}
+}
 @media (prefers-reduced-motion:reduce){.zb,.zb2,.zb svg,.zlink .zlink-a{transition:none}.zb::after{display:none}.zb-tick path{animation:none;stroke-dashoffset:0}}
 
 /* Launch Case v3.4: 2D fallback card presentation and shine (the 3D stage draws its own) */

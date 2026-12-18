@@ -286,10 +286,16 @@ function Tracker({ net, live }: { net: number; live: boolean }) {
 }
 
 function Qty({ l, setQty, busy = false }: { l: Priced; setQty: (sku: string, q: number) => void; busy?: boolean }) {
+  const reduce = useSafeReduce();
   return (
     <div className="inline-flex h-10 items-center rounded-full bg-white" style={{ boxShadow: `inset 0 0 0 1px ${LINE}` }}>
       <button disabled={busy} onClick={() => setQty(l.key ?? l.sku, l.qty - 1)} aria-label={`Remove one ${l.name} ${l.strength}`} className="grid size-10 place-items-center rounded-full text-lg active:bg-[#EEF6F5]">−</button>
-      <span className="w-6 text-center text-[14px] font-semibold tabular-nums" aria-live="polite">{l.qty}</span>
+      {/* rolling number: the new count slides in from the direction it moved */}
+      <span className="relative h-6 w-6 overflow-hidden text-center text-[14px] font-semibold leading-6 tabular-nums" aria-live="polite">
+        <AnimatePresence initial={false} mode="popLayout">
+          <motion.span key={l.qty} className="block" initial={reduce ? false : { y: "-100%" }} animate={{ y: 0 }} exit={reduce ? { opacity: 0 } : { y: "100%" }} transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}>{l.qty}</motion.span>
+        </AnimatePresence>
+      </span>
       <button disabled={busy || l.set} onClick={() => setQty(l.key ?? l.sku, l.qty + 1)} aria-label={`Add one ${l.name} ${l.strength}`} className="grid size-10 place-items-center rounded-full text-lg active:bg-[#EEF6F5]">+</button>
     </div>
   );

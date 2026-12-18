@@ -135,9 +135,9 @@ export function MixMatch() {
                 <AnimatePresence mode="popLayout" initial={false}>
                   {c && info ? (
                     <motion.div key={c.id} className="grid h-full min-h-[inherit] grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] items-center gap-2 py-2 pl-2 pr-2 sm:pr-3"
-                      initial={reduce ? { opacity: 0 } : { opacity: 0, x: -28, scale: 1.06 }} animate={{ opacity: 1, x: 0, scale: 1 }}
+                      initial={reduce ? { opacity: 0 } : { opacity: 0, y: -40, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }}
                       exit={reduce ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, x: 40, transition: { duration: 0.2 } }}
-                      transition={reduce ? { duration: 0 } : { type: "spring", stiffness: 380, damping: 30 }}>
+                      transition={reduce ? { duration: 0 } : { type: "spring", stiffness: 420, damping: 22 }}>
                       {/* vial lying flat, cap to the left */}
                       <div className="relative h-[92px] sm:h-[108px]">
                         <AnimatePresence initial={false}>

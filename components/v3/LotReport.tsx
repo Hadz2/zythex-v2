@@ -15,7 +15,7 @@ export function liveLot(lot: string): Live | undefined {
   return (WP_REPORTS as unknown as Live[]).find((r) => r.lot === lot);
 }
 
-const purityOf = (r: Live) => {
+export const purityOf = (r: Live) => {
   if (r.purity) return r.purity;
   const t = r.tests.find((x) => /purity/i.test(x[0]));
   return t ? t[2] : "";
