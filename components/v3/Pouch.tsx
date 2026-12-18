@@ -273,7 +273,7 @@ export function Pouch() {
             </div>
 
             {/* the shipping card comes out from behind the pouch's base (clipped at the base line) */}
-            <div className="relative z-[1] -mx-3 -mt-[7%] overflow-hidden px-3 pb-8 pt-0">
+            <div className="relative z-[1] -mx-10 -mb-8 -mt-[7%] overflow-hidden px-10 pb-16 pt-0">
               <div data-c="card"><Dispatch /></div>
             </div>
           </div>
