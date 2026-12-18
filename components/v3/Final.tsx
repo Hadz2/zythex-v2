@@ -128,24 +128,8 @@ function Nav() {
 
 /* ------------------------------------------------------------------ hero */
 
-function Dial() {
-  const ticks = Array.from({ length: 72 }, (_, i) => i);
-  const r = (v: number) => Math.round(v * 100) / 100;
-  return (
-    <svg viewBox="0 0 400 400" className="absolute inset-0 h-full w-full" aria-hidden>
-      <g>
-        <circle cx="200" cy="200" r="192" fill="none" stroke={T.ink} strokeOpacity="0.1" />
-        {ticks.map((i) => {
-          const long = i % 6 === 0, a = (i * 5 * Math.PI) / 180, r2 = long ? 178 : 185;
-          return <line key={i} x1={r(200 + 192 * Math.cos(a))} y1={r(200 + 192 * Math.sin(a))} x2={r(200 + r2 * Math.cos(a))} y2={r(200 + r2 * Math.sin(a))} stroke={T.ink} strokeOpacity={long ? 0.32 : 0.14} strokeWidth={long ? 1.4 : 1} />;
-        })}
-      </g>
-    </svg>
-  );
-}
-
-/** Hero background: the brand's mist, aqua and teal tints, with one warm wave from the old peach glow. */
-const HERO_WAVE = ["#E6F4F1", "#BFE7E0", "#F7FBFB", "#FFE7D2", "#93D8CD"];
+/** Hero background: only the brand's mist, aqua and teal tints. */
+const HERO_WAVE = ["#E6F4F1", "#BFE7E0", "#F7FBFB", "#9ED9CF", "#D3EEE9"];
 const HERO_DEFORM = { incline: 0.35, noiseAmp: 220, noiseFlow: 4 };
 
 function Hero() {
@@ -224,16 +208,8 @@ function Hero() {
           </div>
 
           <div className="relative order-first mx-auto aspect-[1/0.86] w-full max-w-[330px] sm:aspect-square sm:max-w-[540px] lg:order-none">
-            <motion.div initial={{ scale: 0.85, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={reduce ? { duration: 0 } : { duration: 1.3, ease: EASE }} className="absolute inset-[4%] sm:inset-[6%]">
-              <Dial />
-              <motion.div style={back} className="absolute inset-[11%] overflow-hidden rounded-full" >
-                {/* option 5 ripple texture: rotates once every FLOW.heroRotateS seconds; ticks and lighting stay still */}
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/c5v/hero/ripple-disc.webp" srcSet="/c5v/hero/ripple-disc-sm.webp 640w, /c5v/hero/ripple-disc.webp 1200w" sizes="(min-width: 640px) 420px, 260px" alt="" width={1200} height={1200} draggable={false} className="v3-rotate block h-full w-full select-none" style={{ ["--rot" as string]: `${FLOW.heroRotateS}s` }} />
-                {/* stationary light: soft top-left sheen and teal rim, never rotates */}
-                <div className="absolute inset-0 rounded-full" style={{ background: "radial-gradient(circle at 34% 28%, rgba(255,255,255,.55) 0%, rgba(255,255,255,0) 46%), radial-gradient(circle at 50% 50%, transparent 62%, rgba(14,127,122,.22) 100%)", boxShadow: "inset 0 0 0 1px rgba(255,255,255,.6), 0 40px 80px -30px rgba(14,127,122,.5)" }} />
-              </motion.div>
-            </motion.div>
+            {/* soft light behind the vials, no hard shape */}
+            <div aria-hidden className="pointer-events-none absolute inset-[8%]" style={{ background: "radial-gradient(closest-side, rgba(255,255,255,.75), rgba(255,255,255,0) 75%)" }} />
             <div className="absolute inset-0 flex items-end justify-center pb-[12%]">
               {trio.map(({ c, s, w, cls, d, f }) => {
                 const vars = { ["--amp" as string]: f.amp, ["--dur" as string]: f.dur, ["--delay" as string]: f.delay };
