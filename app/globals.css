@@ -317,6 +317,12 @@ html:has(.v3),body:has(.v3){overflow-x:clip}
 .zx3-doc .qcta span{display:block;font-size:13px;color:#78ABED;font-weight:700}.zx3-doc .qcta b{display:block;font-size:18px;font-weight:700}
 .zx3-doc .qcta .btn{background:#fff;color:var(--ink)}
 .zx3-doc .qfoot{margin-top:16px;font-size:13px;color:var(--muted);text-align:center}
+/* the parent theme's particle canvas (its script adds one to every page it runs on): the frame has its own particles */
+body>canvas#fx{display:none!important}
+/* plain page heading (page not found; cart, checkout and My Account headings) */
+.zx3-doc .doc>.wrap>h1{margin:20px 0 0;font-size:clamp(34px,8vw,56px);font-weight:800;line-height:1.02;letter-spacing:-.05em;color:var(--ink)}
+.zx3-doc .doc>.wrap>h1+p{margin-top:10px;font-size:16px;line-height:1.55;color:var(--muted)}
+.zx3-doc .doc>.wrap>h1+p+p{margin-top:20px;display:flex;flex-wrap:wrap;gap:10px}
 .zx3-doc .zx-crumbs{display:flex;gap:6px;font-size:13px;color:var(--muted);margin-bottom:10px}
 @media (prefers-reduced-motion:reduce){.zx3-doc .zxh-v{animation:none}}
 
