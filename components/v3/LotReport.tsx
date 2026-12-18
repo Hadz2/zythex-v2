@@ -6,7 +6,7 @@
 // (retention time and area %), and says so. Reduced motion shows the finished report at once.
 
 import WP_REPORTS from "./wp-reports.json";
-import { I, Icon, T } from "./ui";
+import { I, Icon, T, UpRight } from "./ui";
 import { labUrl, layersOf, libraryHref, lotReport, reportFor, testedElsewhere } from "./reports";
 
 type Live = { id: string; product: string; size: string; lot: string; released: string; purity: string; overall: string; layers: string; note?: string; tests: [string, string, string, string][]; peaks?: [number, string, string][] };
@@ -61,7 +61,7 @@ export function ResultSummary({ compoundId, name, strength }: { compoundId: stri
       <div className="flex flex-wrap items-center justify-between gap-2 border-t px-4 py-3" style={{ borderColor: T.line }}>
         <span className="break-all font-mono text-[11.5px]" style={{ color: T.muted }}>{r.id}</span>
         <a href={labUrl(r.id)} target="_blank" rel="noopener" className="inline-flex min-h-11 items-center gap-1.5 text-[13.5px] font-bold underline-offset-4 hover:underline" style={{ color: T.teal }}>
-          <Icon d={I.doc} size={15} />Open original certificate<span aria-hidden>↗</span>
+          <Icon d={I.doc} size={15} />Open original certificate<UpRight size={15} />
         </a>
       </div>
     </section>

@@ -29,7 +29,8 @@ type CartCtx = Totals & {
   open: boolean;
   setOpen: (v: boolean) => void;
   /** opts.set: a Mix & Match set id; each sku is added as its own set line (one unit) */
-  add: (skus: string | string[], opts?: { set?: string }) => void;
+  /** Resolves true once the cart confirms the items were added (false on an error, which the drawer shows). */
+  add: (skus: string | string[], opts?: { set?: string }) => Promise<boolean>;
   setQty: (sku: string, qty: number) => void;
   notice: string | null;
 };
@@ -134,15 +135,16 @@ function WooCartProvider({ children }: { children: ReactNode }) {
   // Each response is a complete cart. Only the newest request's answer is applied, so a slow earlier
   // response (the page-load read racing an add) can never overwrite a newer confirmed cart.
   const seq = useRef(0);
-  const run = useCallback(async (job: () => Promise<WCCart>) => {
+  const run = useCallback(async (job: () => Promise<WCCart>): Promise<boolean> => {
     const id = ++seq.current;
     setBusy(true);
     try {
       const c = await job();
-      if (id !== seq.current) return;
+      if (id !== seq.current) return true;
       apply(c);
       try { sessionStorage.setItem(SNAP, JSON.stringify(c)); } catch { /* storage full or blocked: fine */ }
-    } catch (e) { if (id === seq.current) say(e instanceof Error ? e.message : "Something went wrong. Please try again."); }
+      return true;
+    } catch (e) { if (id === seq.current) say(e instanceof Error ? e.message : "Something went wrong. Please try again."); return false; }
     finally { if (id === seq.current) setBusy(false); }
   }, [apply, say]);
 
@@ -160,7 +162,7 @@ function WooCartProvider({ children }: { children: ReactNode }) {
     const list = Array.isArray(skus) ? skus : [skus];
     const ids = wooIds();
     setOpen(true);
-    run(async () => {
+    return run(async () => {
       let c: WCCart | null = null;
       if (opts?.set) {
         for (const sku of list) {
@@ -204,6 +206,7 @@ function LocalCartProvider({ children }: { children: ReactNode }) {
       return next;
     });
     setOpen(true);
+    return Promise.resolve(true);
   }, []);
   const setQty = useCallback((sku: string, qty: number) => {
     setLines((ls) => (qty <= 0 ? ls.filter((l) => l.sku !== sku) : ls.map((l) => (l.sku === sku ? { ...l, qty } : l))));

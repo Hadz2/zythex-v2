@@ -21,7 +21,7 @@ import { FaqSection, FaqPage } from "./Faq";
 import { LaunchCase } from "./LaunchCase";
 import { Footer } from "./Footer";
 import { CertificatePanel } from "./LabResults";
-import { I, Icon, Logo, T, VialImg, h2 } from "./ui";
+import { I, Icon, Logo, T, VialImg, h2, UpRight } from "./ui";
 import { GradientWave } from "@/components/ui/gradient-wave";
 import { MotionFx } from "./MotionFx";
 
@@ -282,7 +282,7 @@ export const Card = memo(function Card({ c, grid = false }: { c: Compound; grid?
           {doc && (
             <>
               <a href={doc} {...(exact ? { target: "_blank", rel: "noopener" } : {})} className="flex h-full min-w-0 flex-1 items-center justify-center gap-1 rounded-[10px] transition-colors hover:bg-white/60" style={{ color: T.teal }} aria-label={exact ? `${c.name} ${v.strength} lab report, lot ${exact.lot}` : `${c.name} lab reports`}>
-                <Icon d={I.doc} size={13} className="shrink-0" /><span className="truncate"><span className="sm:hidden">Report</span><span className="max-sm:hidden">Lab report</span></span><span aria-hidden>↗</span>
+                <Icon d={I.doc} size={13} className="shrink-0" /><span className="truncate"><span className="sm:hidden">Report</span><span className="max-sm:hidden">Lab report</span></span><UpRight size={14} />
               </a>
               <span className="h-4 w-px shrink-0" style={{ background: "rgba(35,87,181,.25)" }} aria-hidden />
             </>
@@ -404,18 +404,20 @@ function Featured({ cat, setCat }: { cat: Cat; setCat: (c: Cat) => void }) {
 /* ------------------------------------------------------------------ page */
 
 /** Every v3 page: announcement bar, nav, cart, footer and the Launch Case button around the content. */
-/** ZYTHEX behind the hero vials: the footer wordmark's lettering (the logo's own heavy, tightly spaced
- *  letterforms) set in capitals, filled top to bottom #174BB8 → #4389E8 → #A8D4FF → transparent. */
-const HERO_WORD = ["M40 156H287V219L137 428H288V501H30V438L180 229H40Z", "M308 156L400 156L454 262L508 156L600 156L494 346L494 501L414 501L414 346Z", "M620 156L882 156L882 220L791 220L791 501L711 501L711 220L620 220Z", "M902 156L982 156L982 294L1094 294L1094 156L1174 156L1174 501L1094 501L1094 358L982 358L982 501L902 501Z", "M1194 156L1420 156L1420 220L1274 220L1274 294L1404 294L1404 358L1274 358L1274 437L1422 437L1422 501L1194 501Z", "M1446 156L1541 156L1594 250L1647 156L1742 156L1642 326L1746 501L1650 501L1594 402L1538 501L1442 501L1546 326Z"];
+/** ZYTHEX behind the hero vials: heavy, tightly spaced capitals drawn in the footer wordmark's geometry
+ *  (square terminals, wide stems), filled top to bottom #174BB8 → #2563EB → #4389E8 → #78ABED → ice at 55%.
+ *  Full element opacity: the only transparency is the gradient's last stop. */
+const HERO_WORD = ["M0 0L270 0L270 80L155 340L270 340L270 420L0 420L0 340L115 80L0 80Z", "M286 0L404 0L436 130.2L468 0L586 0L486 235.2L486 420L386 420L386 235.2Z", "M602 0L872 0L872 80L787 80L787 420L687 420L687 80L602 80Z", "M888 0L988 0L988 170L1080 170L1080 0L1180 0L1180 420L1080 420L1080 250L988 250L988 420L888 420Z", "M1196 0L1434 0L1434 80L1296 80L1296 170L1420 170L1420 250L1296 250L1296 340L1434 340L1434 420L1196 420Z", "M1450 0L1568 0L1606 117.6L1644 0L1762 0L1668 210L1762 420L1644 420L1606 302.4L1568 420L1450 420L1544 210Z"];
 function HeroWord() {
   return (
-    <svg viewBox="22 150 1732 356" className="zx-hero-svg">
+    <svg viewBox="0 0 1762 420" className="zx-hero-svg">
       <defs>
-        <linearGradient id="zx-hw" x1="0" x2="0" y1="156" y2="501" gradientUnits="userSpaceOnUse">
+        <linearGradient id="zx-hw" x1="0" x2="0" y1="0" y2="420" gradientUnits="userSpaceOnUse">
           <stop offset="0" stopColor="#174BB8" />
-          <stop offset=".45" stopColor="#4389E8" />
-          <stop offset=".8" stopColor="#A8D4FF" stopOpacity=".75" />
-          <stop offset="1" stopColor="#A8D4FF" stopOpacity="0" />
+          <stop offset=".35" stopColor="#2563EB" />
+          <stop offset=".65" stopColor="#4389E8" />
+          <stop offset=".85" stopColor="#78ABED" />
+          <stop offset="1" stopColor="#A8D4FF" stopOpacity=".55" />
         </linearGradient>
       </defs>
       <g fill="url(#zx-hw)">{HERO_WORD.map((d) => <path key={d} d={d} />)}</g>
@@ -426,7 +428,7 @@ function HeroWord() {
 export function Shell({ children, floatingCase = true }: { children: React.ReactNode; floatingCase?: boolean }) {
   return (
     <CartProvider>
-      <div className="c5f v3 min-h-screen overflow-x-clip pb-0 font-[family-name:var(--font-jakarta)]" style={{ background: T.page, color: T.ink }}>
+      <div className="c5f v3 isolate min-h-screen overflow-x-clip pb-0 font-[family-name:var(--font-jakarta)]" style={{ background: T.page, color: T.ink }}>
         <Particles global />
         <MotionFx />
         <PromoBar />
@@ -447,7 +449,7 @@ export function FaqRoute() {
 export default function Final() {
   return (
     <CartProvider>
-      <div className="c5f v3 min-h-screen overflow-x-clip pb-0 font-[family-name:var(--font-jakarta)]" style={{ background: T.page, color: T.ink }}>
+      <div className="c5f v3 isolate min-h-screen overflow-x-clip pb-0 font-[family-name:var(--font-jakarta)]" style={{ background: T.page, color: T.ink }}>
         <Particles global />
         <MotionFx />
         <PromoBar />

@@ -1,14 +1,14 @@
 "use client";
 
-// "Inside every Zythex order": the pouch sequence and the dispatch card.
-// Flat image layers with 2D transforms only (no CSS 3D: WebKit rendered the old 3D box blank).
-// Stack, bottom to top: back-open, back-closed, vials, front-open, front-closed, zipper (ridges + slider).
+// "Inside every Zythex order": the pouch sequence and the shipping card, one 5-second timeline.
+// Flat image layers with 2D transforms (plus one rotateY on the whole pouch; no nested 3D).
+// Stack, bottom to top: back-open, back-closed, vials, front-open, front-closed, reflection, zipper (rails + slider).
 // The front layers have a see-through window, so vials between back and front show through it,
-// and front-open is cut away above the mouth so vials drop in from above.
+// and front-open is cut away above the mouth so vials drop in through the opening, behind the printed front.
 // The seal: one progress value (zp, 0 → 1) drives the slider, the seam mask on both closed layers and the
-// ridges, so the closed foil is always exactly behind the slider and the open mouth ahead of it.
-// Plays once (about 4.6 s) when half the stage is in view, pauses while offscreen, Replay restarts it.
-// No scroll pinning. Reduced motion and no-JS both show the finished, sealed pouch.
+// rails, so the closed foil is always exactly behind the slider and the open mouth ahead of it.
+// Plays once when half the stage is in view, pauses while offscreen, and replays when the pouch is tapped,
+// clicked or activated with the keyboard. No scroll pinning. Reduced motion and no-JS show the finished state.
 
 import { motion, useAnimate, useInView, useMotionValue, useTransform, type AnimationPlaybackControls, type MotionValue } from "motion/react";
 import { useEffect, useRef, useState } from "react";
@@ -94,72 +94,92 @@ export function Pouch() {
   const railB = useTransform(zp, (v) => rails(v).b);
   const railBs = useTransform(zp, (v) => rails(v).bs);
   const set = (sel: string, kf: Record<string, unknown>) => animate(sel, kf as never, { duration: 0 });
+  const DOTS = ["[data-s=d0]", "[data-s=d1]", "[data-s=d2]"];
+  /** Start of the sequence: an empty, sealed pouch out of view and the card tucked behind it. */
   const reset = () => {
-    set("[data-p=group]", { opacity: 0, y: "7%", rotate: 0, scale: 1 });
-    set("[data-p=closed]", { opacity: 0 });
-    zp.set(0);
-    set("[data-p=v0]", { opacity: 0, y: "-84%", rotate: -11, scale: 0.92 });
-    set("[data-p=v1]", { opacity: 0, y: "-84%", rotate: 10, scale: 0.92 });
-    set("[data-p=group]", { scaleY: 1 });
+    set("[data-p=group]", { opacity: 0, y: "9%", rotate: -4, scale: 0.96, scaleY: 1, rotateY: 0, transformPerspective: 1100 });
+    set("[data-p=lift]", { y: "0%" });
+    zp.set(1);
+    set("[data-p=v0]", { opacity: 0, y: "-84%", rotate: -7, scale: 0.94 });
+    set("[data-p=v1]", { opacity: 0, y: "-84%", rotate: 6, scale: 0.94 });
     set("[data-p=shadow]", { opacity: 0, scaleX: 0.8 });
+    set("[data-p=amb]", { opacity: 0, scale: 0.9 });
+    set("[data-p=sheen]", { x: "-130%" });
+    set("[data-c=card]", { y: "-104%", opacity: 0 });
+    set("[data-c=bar]", { clipPath: "inset(0 100% 0 0)" });
+    set("[data-c=cut]", { opacity: 0 });
     set("[data-s=line]", { scaleX: 0 });
-    set("[data-s=d0]", { backgroundColor: "#D5E2F9", color: "rgba(7,13,24,0)" });
-    set("[data-s=d1]", { backgroundColor: "#D5E2F9", color: "rgba(7,13,24,0)" });
+    DOTS.forEach((d) => set(d, { backgroundColor: IDLE, color: CLEAR }));
   };
 
+  /** One timeline, 5.0 s: pouch in and open (0–0.7), vials in (0.7–2.1), zipper closes (2.1–3.0),
+   *  turn and reflection (3.0–3.7), the card slides out from behind the pouch with barcode and status (3.7–5.0). */
   const play = () => {
     ctl.current?.stop();
     reset();
     const e = [0.16, 1, 0.3, 1] as const;
     const io = [0.65, 0, 0.35, 1] as const;
-    const zipAt = 2.05 + 0.22; // both vials settled at 2.05 s; the mouth stays visibly open for 220 ms
-    const sealed = zipAt + 0.95 + 0.14; // slider reaches the right stop, the last fold settles for 140 ms
-    const status = sealed + 0.45; // the sealed pouch holds for 450 ms before the status advances
+    const drop = [0.45, 0, 0.2, 1] as const;
+    const land = (at: number) => [
+      ["[data-p=group]", { y: ["0%", "0.7%", "0%"], scaleY: [1, 0.994, 1] }, { duration: 0.26, ease: "easeOut", at }],
+      ["[data-p=shadow]", { scaleX: [1, 1.04, 1] }, { duration: 0.26, ease: "easeOut", at }],
+    ] as const;
     ctl.current = animate([
-      // 1. the open pouch rises, slider parked at the left stop
-      ["[data-p=group]", { opacity: [0, 1], y: ["7%", "0%"] }, { duration: 0.6, ease: e, at: 0 }],
-      ["[data-p=shadow]", { opacity: [0, 1], scaleX: [0.8, 1] }, { duration: 0.6, ease: e, at: 0 }],
-      // 2. two vials appear above the mouth, staggered, with a little rotation
-      ["[data-p=v0]", { opacity: [0, 1], scale: [0.92, 1], rotate: [-11, -6] }, { duration: 0.4, ease: e, at: 0.7 }],
-      ["[data-p=v1]", { opacity: [0, 1], scale: [0.92, 1], rotate: [10, 5] }, { duration: 0.4, ease: e, at: 0.88 }],
-      // 3. they drop in behind the printed front panel and settle in the window
-      ["[data-p=v0]", { y: ["-84%", "0%"], rotate: [-6, 0] }, { duration: 0.75, ease: [0.5, 0, 0.2, 1], at: 1.15 }],
-      ["[data-p=v1]", { y: ["-84%", "0%"], rotate: [5, 0] }, { duration: 0.75, ease: [0.5, 0, 0.2, 1], at: 1.3 }],
-      // 4. the slider closes the track left to right; zp drives slider, seam mask and ridges together
-      ["[data-p=closed]", { opacity: [0, 1] }, { duration: 0.001, at: zipAt }],
-      [zp, [0, 1], { duration: 0.95, ease: [0.45, 0, 0.55, 1], at: zipAt }],
-      // 5. at the right stop the last fold flattens, then settles
-      ["[data-p=group]", { scaleY: [1, 0.996, 1] }, { duration: 0.14, ease: "easeOut", at: zipAt + 0.95 }],
-      // 6. dispatch status: packed, then on its way to shipped
-      ["[data-s=d0]", { backgroundColor: [IDLE, TEAL], color: [CLEAR, "#fff"] }, { duration: 0.25, at: status }],
-      ["[data-s=line]", { scaleX: [0, 1] }, { duration: 0.6, ease: io, at: status + 0.15 }],
-      ["[data-s=d1]", { backgroundColor: [IDLE, TEAL], color: [CLEAR, "#fff"] }, { duration: 0.25, at: status + 0.7 }],
-    ]);
+      // 1. the empty pouch rises, tilted, and settles upright; light crosses the foil; the zipper slides open
+      ["[data-p=group]", { opacity: [0, 1], y: ["9%", "0%"], rotate: [-4, 0], scale: [0.96, 1] }, { duration: 0.65, ease: e, at: 0 }],
+      ["[data-p=shadow]", { opacity: [0, 1], scaleX: [0.8, 1] }, { duration: 0.65, ease: e, at: 0 }],
+      ["[data-p=amb]", { opacity: [0, 0.7], scale: [0.9, 1] }, { duration: 0.7, ease: e, at: 0.05 }],
+      ["[data-p=sheen]", { x: ["-130%", "130%"] }, { duration: 0.7, ease: io, at: 0.05 }],
+      [zp, [1, 0], { duration: 0.4, ease: io, at: 0.3 }],
+      // 2. two vials above the mouth at slightly different angles; the second follows 300 ms later
+      ["[data-p=v0]", { opacity: [0, 1], scale: [0.94, 1] }, { duration: 0.25, ease: e, at: 0.7 }],
+      ["[data-p=v1]", { opacity: [0, 1], scale: [0.94, 1] }, { duration: 0.25, ease: e, at: 0.95 }],
+      ["[data-p=v0]", { y: ["-84%", "1.2%", "0%"], rotate: [-7, 0, 0] }, { duration: 0.75, times: [0, 0.82, 1], ease: drop, at: 0.82 }],
+      ["[data-p=v1]", { y: ["-84%", "1.2%", "0%"], rotate: [6, 0, 0] }, { duration: 0.75, times: [0, 0.82, 1], ease: drop, at: 1.12 }],
+      ...land(1.44),
+      ...land(1.74),
+      // 3. the slider closes the track left to right; zp drives slider, seam mask and rails together
+      [zp, [0, 1], { duration: 0.8, ease: [0.45, 0, 0.55, 1], at: 2.12 }],
+      ["[data-p=group]", { scaleY: [1, 0.993, 1] }, { duration: 0.14, ease: "easeOut", at: 2.92 }],
+      // 4. the sealed pouch turns a few degrees to show its depth; a reflection crosses the foil and logo
+      ["[data-p=group]", { rotateY: [0, 7, 0] }, { duration: 0.66, ease: io, at: 3.02 }],
+      ["[data-p=sheen]", { x: ["-130%", "130%"] }, { duration: 0.62, ease: io, at: 3.04 }],
+      ["[data-p=shadow]", { scaleX: [1, 0.93, 1], x: ["0%", "-2%", "0%"] }, { duration: 0.66, ease: io, at: 3.02 }],
+      ["[data-p=amb]", { opacity: [0.7, 1, 0.75] }, { duration: 0.66, ease: io, at: 3.02 }],
+      // 5. the pouch lifts a little and the shipping card slides down from behind it
+      ["[data-p=lift]", { y: ["0%", "-3%"] }, { duration: 0.45, ease: e, at: 3.7 }],
+      ["[data-c=card]", { y: ["-104%", "0%"], opacity: [0, 1] }, { duration: 0.55, ease: e, at: 3.72 }],
+      ["[data-c=bar]", { clipPath: ["inset(0 100% 0 0)", "inset(0 0% 0 0)"] }, { duration: 0.5, ease: "linear", at: 3.98 }],
+      ["[data-c=cut]", { opacity: [0, 1] }, { duration: 0.3, at: 4.05 }],
+      [DOTS[0], { backgroundColor: [IDLE, TEAL], color: [CLEAR, "#fff"] }, { duration: 0.18, at: 4.15 }],
+      ["[data-s=line]", { scaleX: [0, 0.5] }, { duration: 0.3, ease: io, at: 4.24 }],
+      [DOTS[1], { backgroundColor: [IDLE, TEAL], color: [CLEAR, "#fff"] }, { duration: 0.18, at: 4.5 }],
+      ["[data-s=line]", { scaleX: [0.5, 1] }, { duration: 0.28, ease: io, at: 4.56 }],
+      [DOTS[2], { backgroundColor: [IDLE, TEAL], color: [CLEAR, "#fff"] }, { duration: 0.16, at: 4.84 }],
+    ] as never);
     setPlaying(true);
     const id = ++run.current;
     ctl.current.finished.then(() => { if (run.current === id) setPlaying(false); }, () => {});
   };
 
-  // Replay works at any moment, mid-closure included: play() stops the run and resets slider, mask and status
-  // together. On phones the button sits under the pouch, so bring the pouch back into view first.
-  const replay = () => {
-    const r = stage.current?.getBoundingClientRect();
-    if (r && (r.top < 0 || r.bottom > innerHeight)) stage.current?.scrollIntoView({ block: "center", behavior: "smooth" });
-    play();
-  };
+  // Tap or click the pouch (or Enter / Space on it) to replay; a replay mid-run stops the run and resets everything together.
+  const replay = () => { if (!reduce) play(); };
 
-  // The sealed, finished pouch, all at once (reduced motion).
+  // The sealed, finished pouch with the card out, all at once (reduced motion).
   const finish = () => {
     ctl.current?.stop(); ctl.current = null; setPlaying(false);
-    set("[data-p=group]", { opacity: 1, y: "0%", rotate: 0, scale: 1, scaleY: 1 });
-    set("[data-p=shadow]", { opacity: 1, scaleX: 1 });
+    set("[data-p=group]", { opacity: 1, y: "0%", rotate: 0, scale: 1, scaleY: 1, rotateY: 0 });
+    set("[data-p=lift]", { y: "-3%" });
+    set("[data-p=shadow]", { opacity: 1, scaleX: 1, x: "0%" });
+    set("[data-p=amb]", { opacity: 0.75, scale: 1 });
     set("[data-p=v0]", { opacity: 1, y: "0%", rotate: 0, scale: 1 });
     set("[data-p=v1]", { opacity: 1, y: "0%", rotate: 0, scale: 1 });
-    set("[data-p=closed]", { opacity: 1 });
     zp.set(1);
+    set("[data-c=card]", { y: "0%", opacity: 1 });
+    set("[data-c=bar]", { clipPath: "inset(0 0% 0 0)" });
+    set("[data-c=cut]", { opacity: 1 });
     set("[data-s=line]", { scaleX: 1 });
-    set("[data-s=d0]", { backgroundColor: TEAL, color: "#fff" });
-    set("[data-s=d1]", { backgroundColor: TEAL, color: "#fff" });
+    DOTS.forEach((d) => set(d, { backgroundColor: TEAL, color: "#fff" }));
   };
   useEffect(() => {
     if (reduce && armed.current) finish();
@@ -181,67 +201,82 @@ export function Pouch() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [seen, reduce]);
 
+  // offscreen: pause; back in view: carry on from the same frame
   useEffect(() => {
     const c = ctl.current;
     if (!c || !playing) return;
     if (visible) c.play(); else c.pause();
   }, [visible, playing]);
 
+  const idle = !playing && !reduce;
   return (
     <section id="inside" className="mx-auto mt-6 max-w-[1320px] scroll-mt-24 px-4 sm:mt-8" aria-labelledby="v3-inside">
-      <div ref={scope} className="relative overflow-hidden rounded-[32px] px-5 pb-6 pt-7 sm:rounded-[36px] sm:px-10 sm:pb-10 sm:pt-10 lg:px-14" style={{ background: "#FFFFFF", boxShadow: "0 24px 50px -36px rgba(7,13,24,.35), inset 0 0 0 1px rgba(7,13,24,.05)" }}>
-        <div className="relative grid items-center gap-6 lg:grid-cols-[1.05fr_1fr] lg:gap-12">
+      <div ref={scope} className="relative isolate overflow-hidden rounded-[32px] px-5 pb-6 pt-7 sm:rounded-[36px] sm:px-10 sm:pb-10 sm:pt-10 lg:px-14" style={{ background: "#FFFFFF", boxShadow: "0 24px 50px -36px rgba(7,13,24,.35), inset 0 0 0 1px rgba(7,13,24,.05)" }}>
+        <div className="relative grid items-center gap-4 lg:grid-cols-[1fr_minmax(0,440px)] lg:gap-12">
           <div>
             <h2 id="v3-inside" className="text-[30px] font-extrabold leading-[1.04] tracking-[-0.04em] text-balance sm:text-[44px]" style={{ color: INK }}>Inside every Zythex order</h2>
             <p className="mt-3 max-w-[460px] text-[15.5px] leading-relaxed sm:text-[16.5px]" style={{ color: MUTED }}>{SHIPPING.packaging}</p>
-            <div className="mt-6 hidden lg:block"><Dispatch onReplay={replay} canReplay={!reduce} playing={playing} /></div>
           </div>
 
-          <div ref={stage} className="relative mx-auto aspect-[1/1.08] w-full max-w-[300px] min-[400px]:max-w-[340px] sm:max-w-[440px] lg:max-w-[520px]" role="img" aria-label="A sealed Zythex pouch holding a BPC-157 vial and a GHK-Cu vial, seen through its clear window">
-            <div aria-hidden className="absolute inset-[4%_-6%_0] rounded-[50%]" style={{ background: "radial-gradient(closest-side, #EDF5FF 0%, #F4F8FE 60%, rgba(255,255,255,0) 100%)" }} />
-            <div aria-hidden data-p="shadow" className="absolute inset-x-[18%] bottom-[1.5%] h-[5%] rounded-[50%]" style={{ background: "radial-gradient(closest-side, rgba(7,13,24,.32), transparent)" }} />
-            <div aria-hidden data-p="group" className="absolute inset-x-0 bottom-0 aspect-square will-change-transform" style={{ transformOrigin: "50% 80%" }}>
-              <Layer name="back-open" />
-              <Layer name="back-closed" data="closed" clip={clip} />
-              {VIALS.map((v, i) => (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  key={v.src}
-                  data-p={`v${i}`}
-                  src={`${v.src}-sm.webp`}
-                  srcSet={`${v.src}-sm.webp 320w, ${v.src}.webp 640w`}
-                  sizes="(min-width: 1024px) 150px, 26vw"
-                  alt=""
-                  width={320}
-                  height={570}
-                  draggable={false}
-                  className="absolute select-none will-change-transform"
-                  style={{ left: pct(v.left), top: pct(438 / 1254), width: pct(VIAL_W) }}
-                />
-              ))}
-              <Layer name="front-open" />
-              <Layer name="front-closed" data="closed" clip={clip} />
-              {/* resealable track: two rails, interlocked behind the slider, converging inside it, apart ahead of it (one path each, no seams) */}
-              <svg viewBox="0 0 960 960" className="pointer-events-none absolute inset-0 h-full w-full">
-                <motion.path d={railT} fill="none" stroke="rgba(255,255,255,.82)" strokeWidth="2.2" strokeLinejoin="round" />
-                <motion.path d={railTs} fill="none" stroke="rgba(7,13,24,.2)" strokeWidth="1.4" strokeLinejoin="round" />
-                <motion.path d={railB} fill="none" stroke="rgba(255,255,255,.8)" strokeWidth="2.2" strokeLinejoin="round" />
-                <motion.path d={railBs} fill="none" stroke="rgba(7,13,24,.2)" strokeWidth="1.4" strokeLinejoin="round" />
-                {/* end stops at the side seams */}
-                {[170, 782].map((x) => <rect key={x} x={x} y={104} width={8} height={26} rx={3} fill="#D7DDDD" stroke="rgba(7,13,24,.25)" strokeWidth="1" />)}
-              </svg>
-              {/* the film flexes a little where the track has just closed */}
-              <motion.span aria-hidden className="pointer-events-none absolute block h-[4.5%] w-[14%] -translate-x-full -translate-y-1/2 rounded-[50%]" style={{ left: sliderLeft, top: `${TRACK.y * 100 + 0.6}%`, opacity: crease, background: "radial-gradient(closest-side, rgba(255,255,255,.75), rgba(255,255,255,0))", mixBlendMode: "soft-light" }} />
-              {/* the slider: matte frosted silver, narrow rim, grip ribs, contact shadow; the front lip dips under the grip */}
-              <motion.span className="absolute z-[1] block h-[5.2%] w-[6.6%] -translate-x-1/2 -translate-y-1/2" style={{ left: sliderLeft, top: `${TRACK.y * 100}%` }}>
-                <span className="absolute left-[-30%] right-[-30%] top-[78%] h-[55%] rounded-[50%]" style={{ background: "radial-gradient(closest-side, rgba(7,13,24,.32), transparent)" }} />
-                <span className="absolute inset-0 rounded-[30%/40%]" style={{ background: "linear-gradient(180deg,#F3F5F5 0%,#DCE1E1 45%,#BCC4C4 100%)", boxShadow: "inset 0 0 0 1px rgba(7,13,24,.22), inset 0 1.5px 0 rgba(255,255,255,.9), 0 2px 3px rgba(7,13,24,.28)" }} />
-                <span className="absolute inset-x-[24%] inset-y-[26%] rounded-[3px]" style={{ background: "repeating-linear-gradient(90deg, rgba(7,13,24,.24) 0 1.5px, transparent 1.5px 4px)" }} />
-              </motion.span>
+          <div className="relative mx-auto w-full max-w-[440px] pt-[13%] lg:pt-[7%]">
+            {/* the pouch: tap, click, Enter or Space replays the sequence */}
+            <div ref={stage} role="button" tabIndex={0} aria-label="A sealed Zythex pouch holding a BPC-157 vial and a GHK-Cu vial. Activate to replay the packing animation."
+              onClick={replay} onKeyDown={(ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); replay(); } }}
+              className="relative z-[2] mx-auto aspect-[1/0.94] w-full max-w-[300px] cursor-pointer rounded-[28px] outline-none focus-visible:ring-2 focus-visible:ring-[#2357B5] focus-visible:ring-offset-4 min-[400px]:max-w-[330px] sm:max-w-[360px] lg:max-w-[350px]">
+              <div aria-hidden data-p="amb" className="absolute inset-[2%_-10%_4%] rounded-[50%]" style={{ background: "radial-gradient(closest-side, rgba(37,99,235,.2) 0%, rgba(120,171,237,.16) 45%, rgba(217,232,252,0) 100%)" }} />
+              <div className={`absolute inset-0 ${idle ? "zx-pouch-idle" : ""}`}>
+                <div data-p="lift" className="absolute inset-0">
+                  <div aria-hidden data-p="shadow" className="absolute inset-x-[20%] bottom-[2%] h-[5%] rounded-[50%]" style={{ background: "radial-gradient(closest-side, rgba(7,13,24,.32), transparent)" }} />
+                  <div aria-hidden data-p="group" className="absolute inset-x-0 bottom-0 aspect-square will-change-transform" style={{ transformOrigin: "50% 80%" }}>
+                    <Layer name="back-open" />
+                    <Layer name="back-closed" clip={clip} />
+                    {VIALS.map((v, i) => (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        key={v.src}
+                        data-p={`v${i}`}
+                        src={`${v.src}-sm.webp`}
+                        srcSet={`${v.src}-sm.webp 320w, ${v.src}.webp 640w`}
+                        sizes="(min-width: 1024px) 130px, 26vw"
+                        alt=""
+                        width={320}
+                        height={570}
+                        draggable={false}
+                        className="absolute select-none will-change-transform"
+                        style={{ left: pct(v.left), top: pct(438 / 1254), width: pct(VIAL_W) }}
+                      />
+                    ))}
+                    <Layer name="front-open" />
+                    <Layer name="front-closed" clip={clip} />
+                    {/* studio reflection, masked to the printed front (the clear window stays clear) */}
+                    <div className="pointer-events-none absolute inset-0 overflow-hidden" style={{ WebkitMaskImage: `url(${P}front-closed-sm.webp)`, maskImage: `url(${P}front-closed-sm.webp)`, WebkitMaskSize: "100% 100%", maskSize: "100% 100%" }}>
+                      <div data-p="sheen" className="absolute inset-y-0 left-0 w-full" style={{ transform: "translateX(-130%)", background: "linear-gradient(100deg, transparent 30%, rgba(255,255,255,.55) 46%, rgba(255,255,255,.12) 54%, transparent 66%)", mixBlendMode: "soft-light" }} />
+                    </div>
+                    {/* resealable track: two rails, interlocked behind the slider, converging inside it, apart ahead of it (one path each, no seams) */}
+                    <svg viewBox="0 0 960 960" className="pointer-events-none absolute inset-0 h-full w-full">
+                      <motion.path d={railT} fill="none" stroke="rgba(255,255,255,.82)" strokeWidth="2.2" strokeLinejoin="round" />
+                      <motion.path d={railTs} fill="none" stroke="rgba(7,13,24,.2)" strokeWidth="1.4" strokeLinejoin="round" />
+                      <motion.path d={railB} fill="none" stroke="rgba(255,255,255,.8)" strokeWidth="2.2" strokeLinejoin="round" />
+                      <motion.path d={railBs} fill="none" stroke="rgba(7,13,24,.2)" strokeWidth="1.4" strokeLinejoin="round" />
+                      {[170, 782].map((x) => <rect key={x} x={x} y={104} width={8} height={26} rx={3} fill="#D7DDDD" stroke="rgba(7,13,24,.25)" strokeWidth="1" />)}
+                    </svg>
+                    <motion.span aria-hidden className="pointer-events-none absolute block h-[4.5%] w-[14%] -translate-x-full -translate-y-1/2 rounded-[50%]" style={{ left: sliderLeft, top: `${TRACK.y * 100 + 0.6}%`, opacity: crease, background: "radial-gradient(closest-side, rgba(255,255,255,.75), rgba(255,255,255,0))", mixBlendMode: "soft-light" }} />
+                    {/* the slider: matte frosted silver, grip ribs, contact shadow; always on the junction of the rails */}
+                    <motion.span className="absolute z-[1] block h-[5.2%] w-[6.6%] -translate-x-1/2 -translate-y-1/2" style={{ left: sliderLeft, top: `${TRACK.y * 100}%` }}>
+                      <span className="absolute left-[-30%] right-[-30%] top-[78%] h-[55%] rounded-[50%]" style={{ background: "radial-gradient(closest-side, rgba(7,13,24,.32), transparent)" }} />
+                      <span className="absolute inset-0 rounded-[30%/40%]" style={{ background: "linear-gradient(180deg,#F3F5F5 0%,#DCE1E1 45%,#BCC4C4 100%)", boxShadow: "inset 0 0 0 1px rgba(7,13,24,.22), inset 0 1.5px 0 rgba(255,255,255,.9), 0 2px 3px rgba(7,13,24,.28)" }} />
+                      <span className="absolute inset-x-[24%] inset-y-[26%] rounded-[3px]" style={{ background: "repeating-linear-gradient(90deg, rgba(7,13,24,.24) 0 1.5px, transparent 1.5px 4px)" }} />
+                    </motion.span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* the shipping card comes out from behind the pouch's base (clipped at the base line) */}
+            <div className="relative z-[1] -mx-3 -mt-[7%] overflow-hidden px-3 pb-8 pt-0">
+              <div data-c="card"><Dispatch /></div>
             </div>
           </div>
-
-          <div className="lg:hidden"><Dispatch onReplay={replay} canReplay={!reduce} playing={playing} compact /></div>
         </div>
       </div>
     </section>
@@ -288,31 +323,32 @@ function Barcode() {
   );
 }
 
-function Dispatch({ onReplay, canReplay, playing, compact = false }: { onReplay: () => void; canReplay: boolean; playing: boolean; compact?: boolean }) {
+function Dispatch() {
   const cutoff = useCutoff();
+  // an illustration of how every order moves (not a real order's status, and no tracking number)
   const steps = [["Packed", "Sealed in its pouch"], ["Shipped", "Tracking emailed"], ["Delivered", SHIPPING.delivery || SHIPPING.carriers[0]]];
   return (
-    <div className={`rounded-[24px] bg-white ${compact ? "p-4" : "p-6"}`} style={{ boxShadow: "0 24px 50px -30px rgba(7,13,24,.45), inset 0 0 0 1px rgba(7,13,24,.06)", color: INK }}>
+    <div className="rounded-[24px] bg-white p-4 sm:p-5" style={{ boxShadow: "0 24px 50px -30px rgba(7,13,24,.45), inset 0 0 0 1px rgba(7,13,24,.06)", color: INK }}>
       <div className="flex items-start justify-between gap-3">
-        <div>
+        <div data-c="cut">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/c5f/logo/logo-teal-320.png" alt="Zythex Labs" width={320} height={66} className="h-[18px] w-auto" />
-          <p className={`mt-2.5 font-bold leading-snug ${compact ? "text-[15px]" : "text-[17px]"}`} aria-live="polite">{cutoff ?? `Orders before 2 PM CT, ${SHIPPING.daysLabel}, ship the same day`}</p>
+          <p className="mt-2.5 text-[15px] font-bold leading-snug sm:text-[16px]" aria-live="polite">{cutoff ?? `Orders before 2 PM CT, ${SHIPPING.daysLabel}, ship the same day`}</p>
           <p className="mt-0.5 text-[12.5px]" style={{ color: MUTED }}>Same-day cut-off 2 PM Central, {SHIPPING.daysLabel}</p>
         </div>
         <div className="shrink-0 text-right">
-          <Barcode />
+          <div data-c="bar"><Barcode /></div>
           <p className="mt-1 text-[9.5px] font-semibold tracking-[0.12em]" style={{ color: MUTED }}>LOMBARD, IL</p>
         </div>
       </div>
 
-      <ol className={`relative grid grid-cols-3 ${compact ? "mt-4" : "mt-6"}`} aria-label="How an order moves">
+      <ol className="relative mt-4 grid grid-cols-3 sm:mt-5" aria-label="How an order moves">
         <span aria-hidden className="absolute left-[16.6%] right-[16.6%] top-[13px] h-[2px] rounded-full" style={{ background: "#D5E2F9" }} />
-        <span aria-hidden data-s="line" className="absolute left-[16.6%] top-[13px] h-[2px] w-[33.3%] origin-left rounded-full" style={{ background: TEAL }} />
+        <span aria-hidden data-s="line" className="absolute left-[16.6%] top-[13px] h-[2px] w-[66.8%] origin-left rounded-full" style={{ background: TEAL }} />
         {steps.map(([t, d], i) => (
           <li key={t} className="relative flex flex-col items-center text-center">
-            <span data-s={i < 2 ? `d${i}` : undefined} className="grid size-7 place-items-center rounded-full" style={i < 2 ? { background: TEAL, color: "#fff" } : { background: "#fff", boxShadow: "inset 0 0 0 2px #D5E2F9" }}>
-              {i < 2 ? <svg width="13" height="13" viewBox="0 0 24 24" aria-hidden><path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" strokeWidth="2.6" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg> : <span className="size-2 rounded-full" style={{ background: "#BECAE0" }} />}
+            <span data-s={`d${i}`} className="grid size-7 place-items-center rounded-full" style={{ background: TEAL, color: "#fff" }}>
+              <svg width="13" height="13" viewBox="0 0 24 24" aria-hidden><path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" strokeWidth="2.6" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg>
             </span>
             <span className="mt-2 text-[13px] font-bold">{t}</span>
             <span className="text-[11.5px] leading-tight" style={{ color: MUTED }}>{d}</span>
@@ -320,22 +356,16 @@ function Dispatch({ onReplay, canReplay, playing, compact = false }: { onReplay:
         ))}
       </ol>
 
-      <dl className={`grid grid-cols-2 gap-x-4 gap-y-2 border-t text-[13px] ${compact ? "mt-4 pt-3" : "mt-6 pt-4"}`} style={{ borderColor: "rgba(7,13,24,.08)" }}>
+      <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-2 border-t pt-3 text-[13px] sm:mt-5 sm:pt-4" style={{ borderColor: "rgba(7,13,24,.08)" }}>
         {[["Carriers", SHIPPING.carriers.join(" and ")], ["Ships to", "United States"], ["Shipping", `Free over $${SHIPPING.freeOver}`], ["Insured", `Up to $${SHIPPING.insurance}`]].map(([k, v]) => (
           <div key={k}><dt className="text-[11.5px]" style={{ color: MUTED }}>{k}</dt><dd className="font-semibold">{v}</dd></div>
         ))}
       </dl>
 
-      <div className={`flex items-center justify-between gap-3 ${compact ? "mt-4" : "mt-5"}`}>
+      <div className="mt-3 flex items-center">
         <a href={LINKS.shipping} className="inline-flex h-11 items-center gap-1.5 text-[14px] font-semibold underline-offset-4 hover:underline" style={{ color: TEAL }}>Shipping details
           <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden><path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" /></svg>
         </a>
-        {canReplay && (
-          <button onClick={onReplay} className="inline-flex h-11 items-center gap-2 rounded-full px-5 text-[14px] font-semibold transition-[transform,opacity] active:scale-[.97] disabled:opacity-45" style={{ background: "#EFF5FD", color: INK }}>
-            <motion.svg width="15" height="15" viewBox="0 0 24 24" aria-hidden animate={{ rotate: playing ? -360 : 0 }} transition={playing ? { duration: 1.2, repeat: Infinity, ease: "linear" } : { duration: 0 }}><path d="M4 12a8 8 0 1 0 2.3-5.7M4 4v4h4" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" /></motion.svg>
-            Replay
-          </button>
-        )}
       </div>
     </div>
   );

@@ -43,7 +43,8 @@ function make(mobile: boolean, global = false): Dot[] {
   });
 }
 
-/** `global`: one fixed layer over the whole page (under the header, menus and dialogs), so particles fall everywhere. */
+/** `global`: one fixed layer for the whole page, behind all content (z-index -1 inside the isolated page root):
+ *  it shows only between surfaces, never over text, cards, imagery or controls. Decorative: no pointer events. */
 export function Particles({ global = false }: { global?: boolean }) {
   const box = useRef<HTMLDivElement>(null);
   const [dots, setDots] = useState<Dot[] | null>(null);
@@ -71,7 +72,7 @@ export function Particles({ global = false }: { global?: boolean }) {
 
   if (!dots) return null;
   return (
-    <div ref={box} aria-hidden className={`v3-particles pointer-events-none inset-0 overflow-hidden ${global ? "v3-site fixed z-[30]" : "absolute"}`} data-run={run ? "1" : "0"}>
+    <div ref={box} aria-hidden className={`v3-particles pointer-events-none inset-0 overflow-hidden ${global ? "v3-site fixed z-[-1]" : "absolute"}`} data-run={run ? "1" : "0"}>
       {dots.map((d, i) => (
         <span
           key={i}

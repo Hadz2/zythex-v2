@@ -1,5 +1,7 @@
 "use client";
 
+import { UpRight } from "./ui";
+
 // Site-wide motion from the owner's picks (Motion Lab, Dec 2026):
 //  - MotionFx: magnetic pull on .zb / .zb2 buttons (fine pointers only; the fill rise is CSS), and the
 //    shared-vial page transition: clicking a product card names its vial, so the browser morphs it into
@@ -83,7 +85,7 @@ export function CertPeek({ lot, lab, href }: { lot: string; lab: string; href: s
   return (
     <a ref={ref} href={href} target="_blank" rel="noopener" data-out={out || undefined} aria-label={`Certificate of analysis: ${purity} purity, lot ${lot}, tested by ${lab}. Open the lab's certificate.`}
       className="zx-cert block rounded-[20px] p-4 text-left sm:p-5">
-      <span className="flex items-center justify-between gap-2 text-[11px] font-bold uppercase tracking-[.12em] text-[#2357B5]">Certificate<span aria-hidden className="text-[13px] normal-case tracking-normal">↗</span></span>
+      <span className="flex items-center justify-between gap-2 text-[11px] font-bold uppercase tracking-[.12em] text-[#2357B5]">Certificate<UpRight size={14} /></span>
       <span className="mt-1.5 block text-[34px] font-extrabold leading-none tabular-nums tracking-[-0.04em] text-[#0A0A0A] sm:text-[40px]">{purity}</span>
       <span className="mt-1 block text-[12.5px] font-semibold text-[#343B48]">purity{method && ` · ${method}`}</span>
       <span className="mt-3 block border-t border-[#DFE6EF] pt-2.5 text-[12px] leading-snug text-[#343B48]"><span className="block font-mono font-semibold text-[#0A0A0A]">Lot {lot}</span><span className="block">{lab}</span></span>

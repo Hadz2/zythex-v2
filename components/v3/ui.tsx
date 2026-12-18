@@ -36,6 +36,8 @@ export const I = {
   pin: "M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11ZM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z",
   gear: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM19 12l2-1-1-3-2 .3-1.4-1.4.3-2-3-1-1 2h-2l-1-2-3 1 .3 2L5.8 7.3 4 7 3 10l2 1v2l-2 1 1 3 2-.3 1.4 1.4-.3 2 3 1 1-2h2l1 2 3-1-.3-2 1.4-1.4 2 .3 1-3-2-1z",
   out: "M15 4h4v16h-4M10 8l-4 4 4 4M6 12h11",
+  /** Lucide ArrowUpRight */
+  upRight: "M7 7h10v10M7 17 17 7",
 };
 
 export function Icon({ d, size = 18, className, sw = 1.8 }: { d: string; size?: number; className?: string; sw?: number }) {
@@ -70,4 +72,10 @@ export function VialImg({ src, alt, className = "", style, sizes = "160px", eage
 export function Logo({ light = false, className = "h-7 w-auto" }: { light?: boolean; className?: string }) {
   // eslint-disable-next-line @next/next/no-img-element
   return <img src={`/c5v/logo/zythex-${light ? "white" : "teal"}.svg`} alt="Zythex Labs" width={2160} height={510} className={className} />;
+}
+
+/** Lucide ArrowUpRight for links that open a report or another site: an SVG, never the ↗ character
+ *  (iOS draws that as a coloured emoji). Inherits the text colour. */
+export function UpRight({ size = 15, className = "" }: { size?: number; className?: string }) {
+  return <Icon d={I.upRight} size={size} sw={1.9} className={`inline-block shrink-0 align-[-0.15em] ${className}`} />;
 }
