@@ -35,20 +35,27 @@ export function layersOf(r: Rec) {
   return m ? { done: +m[1], total: +m[2] } : null;
 }
 
-/** A note when the compound is sold in strengths this certificate does not cover. */
-export function coversOnly(r: Rec) {
+/** Every strength of a compound is filled from the same lot: one batch of powder, different quantities
+ *  per vial (confirmed by the owner with the supplier). So a lot's report covers every strength of that
+ *  lot; the page still says which strength the lab tested. */
+export function sameBatch(r: Rec) {
   const c = compoundOf(r);
   if (!c) return "";
-  // say so whenever another strength is sold, so one strength's report is never read as proof for another
-  return c.variants.every((v) => sameSize(v.strength, r.size)) ? "" : `This report covers the ${r.size} vial only.`;
+  const others = c.variants.map((v) => v.strength).filter((s) => !sameSize(s, r.size));
+  return others.length ? `Tested at ${r.size}. The ${others.join(" and ")} ${others.length > 1 ? "vials come" : "vial comes"} from the same batch.` : "";
 }
 
-/** The report for one storefront strength: same lot and the same tested strength, or nothing. */
+/** The report for one storefront strength: the report on that compound's current lot. Prefers a report
+ *  tested at that exact strength when the lot has several. */
 export function reportFor(compoundId: string, strength?: string) {
   const c = CATALOG.find((x) => x.id === compoundId);
   if (!c) return undefined;
-  return RECORDS.find((r) => r.lot === c.lot.code && (!strength || sameSize(r.size, strength)));
+  const lot = RECORDS.filter((r) => r.lot === c.lot.code);
+  return (strength && lot.find((r) => sameSize(r.size, strength))) || lot[0];
 }
+
+/** True when the report was tested at a different strength than the one chosen. */
+export const testedElsewhere = (r: Rec, strength: string) => !sameSize(r.size, strength);
 
 /** Any report on the compound's current lot (used to say what it covers when the strength differs). */
 export const lotReport = (compoundId: string) => { const c = CATALOG.find((x) => x.id === compoundId); return c ? RECORDS.find((r) => r.lot === c.lot.code) : undefined; };

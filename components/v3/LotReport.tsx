@@ -7,7 +7,7 @@
 
 import WP_REPORTS from "./wp-reports.json";
 import { I, Icon, T } from "./ui";
-import { labUrl, layersOf, libraryHref, lotReport, reportFor } from "./reports";
+import { labUrl, layersOf, libraryHref, lotReport, reportFor, testedElsewhere } from "./reports";
 
 type Live = { id: string; product: string; size: string; lot: string; released: string; purity: string; overall: string; layers: string; note?: string; tests: [string, string, string, string][]; peaks?: [number, string, string][] };
 
@@ -43,6 +43,7 @@ export function ResultSummary({ compoundId, name, strength }: { compoundId: stri
         <p className="text-[14.5px] font-extrabold" style={{ color: T.ink }}>Lab results · {r.size}</p>
         <p className="text-[12px] tabular-nums" style={{ color: T.muted }}>Lot <span className="font-mono">{r.lot}</span>{layers ? ` · ${layers.done}/${layers.total} layers` : ""}{r.released ? ` · ${r.released}` : ""}</p>
       </header>
+      {testedElsewhere(r, strength) && <p className="px-4 pt-1 text-[12.5px] font-semibold" style={{ color: T.teal }}>Tested at {r.size}. Your {strength} vial comes from the same batch, lot {r.lot}.</p>}
       {r.tests?.length ? (
         <table className="mt-2 w-full text-left text-[12.5px]">
           <thead className="sr-only"><tr><th>Test</th><th>Result</th><th>Verdict</th></tr></thead>

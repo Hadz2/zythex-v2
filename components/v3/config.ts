@@ -27,7 +27,7 @@ export const CATALOG: Compound[] = [
   { id: "zl-r3", name: "ZL-R3", kind: "peptide", inStock: true, lot: { code: "R30011", tested: "Oct 15, 2026" },
     variants: [v("zl-r3-10mg", "10 mg", 55), v("zl-r3-20mg", "20 mg", 95), v("zl-r3-30mg", "30 mg", 130), v("zl-r3-60mg", "60 mg", 225)] },
   { id: "bpc-157", name: "BPC-157", kind: "peptide", inStock: true, lot: { code: "BPC0005", tested: "Oct 10, 2026" }, variants: [v("bpc-157-10mg", "10 mg", 35)] },
-  { id: "ghk-cu", name: "GHK-Cu", kind: "peptide", inStock: true, powder: "blue", lot: { code: "GHK0008", tested: "Sep 28, 2026", note: "Report covers the 100 mg vial." },
+  { id: "ghk-cu", name: "GHK-Cu", kind: "peptide", inStock: true, powder: "blue", lot: { code: "GHK0008", tested: "Sep 28, 2026" },
     variants: [v("ghk-cu-50mg", "50 mg", 25), v("ghk-cu-100mg", "100 mg", 40)] },
   { id: "tb-500", name: "TB-500", kind: "peptide", inStock: true, lot: { code: "TB50014", tested: "Sep 28, 2026" }, variants: [v("tb-500-10mg", "10 mg", 35)] },
   { id: "zl-t2", name: "ZL-T2", kind: "peptide", inStock: true, lot: { code: "T20007", tested: "Sep 28, 2026" },
@@ -71,13 +71,14 @@ const PREVIEW_SALE = {
   water: null as null | { sku: string; threshold: number },
 };
 /** The live Site Opening Sale on zythexlabs.com (parent theme inc/launch.php and inc/gifts.php):
- *  Dec 11–25 Central, the cheaper vial of every pair free, BAC Water at $100, GHK-Cu 50 mg at $200. */
+ *  Dec 11 – Jan 18 Central (extended by the owner), the cheaper vial of every pair free,
+ *  BAC Water at $100, GHK-Cu 50 mg at $200. */
 const LIVE_SALE: typeof PREVIEW_SALE = {
   active: true,
   bogo: { kinds: ["peptide", "supply"] },
   gift: { sku: "ghk-cu-50mg", threshold: 200 },
-  endsAt: "2026-12-26T05:59:59Z",
-  endsLabel: "Dec 25",
+  endsAt: "2027-01-19T05:59:59Z", // end of Jan 18, Central (matches zx_launch_window)
+  endsLabel: "Jan 18",
   rule: "cheaper vial of every pair free",
   water: { sku: "zythex-h2o-10ml", threshold: 100 },
 };
@@ -231,7 +232,7 @@ if (WP) {
     "Where do I find the certificate for my vial?": "Every compound has a lot report from Axiom Analytics on the Lab Results page and on its product page. Match the lot number on your vial and open the certificate.",
     "When will my order ship?": "We ship 7 days a week. Orders placed before 2 PM Central ship the same day; later orders ship the next day, by USPS Priority Mail with tracking.",
     "How much is shipping?": "Shipping is a flat $9.99, and free on orders of $120 or more. We ship within the United States only.",
-    "How does the BOGO offer work?": "During the Site Opening Sale (until Dec 25, Central), buy one, get one free: the cheaper vial of every pair in your cart is free, worked out automatically. Discount codes can't be combined with it.",
+    "How does the BOGO offer work?": "During the Site Opening Sale (until Jan 18, Central), buy one, get one free: the cheaper vial of every pair in your cart is free, worked out automatically. Discount codes can't be combined with it.",
     "How do I get the free GHK-Cu?": "Gifts are added to your cart automatically: a free BAC Water at $100 and a free GHK-Cu 50 mg at $200, counted on what you pay after BOGO. If the total drops, the gift is removed.",
     "How do I pay?": "Payment options are shown at checkout. You must be 21 or older to order.",
     "What is the Zythex Launch Case?": "Enter your email and open the case to win a real prize: a discount code, free shipping or free vials. One case per email; the prizes and odds are listed under the case. Codes are single use, valid 30 days and can't be combined with other offers.",

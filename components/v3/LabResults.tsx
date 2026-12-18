@@ -9,7 +9,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { LINKS, byCompound } from "./config";
-import { LAB_NAME, RECORDS, coversOnly, labUrl, layersOf, nameOf, purityOfRec, reportFor, searchRecords, type Rec } from "./reports";
+import { LAB_NAME, RECORDS, sameBatch, labUrl, layersOf, nameOf, purityOfRec, reportFor, searchRecords, type Rec } from "./reports";
 import { I, Icon, T, VialImg } from "./ui";
 
 const FEATURED = "bpc-157";
@@ -134,7 +134,7 @@ export function ReportLibrary() {
 
 function ReportCard({ r }: { r: Rec }) {
   const layers = layersOf(r);
-  const only = coversOnly(r);
+  const only = sameBatch(r);
   return (
     <li className="flex flex-col rounded-[22px] bg-white p-4 sm:p-5" style={{ boxShadow: "0 14px 36px -28px rgba(11,42,44,.5), inset 0 0 0 1px rgba(11,42,44,.06)" }}>
       <div className="flex items-start justify-between gap-3">

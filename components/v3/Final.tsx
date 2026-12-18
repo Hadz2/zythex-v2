@@ -44,7 +44,7 @@ function Reveal({ children, className, delay = 0 }: { children: React.ReactNode;
 function PromoBar() {
   const msgs = SALE.active
     ? [
-        <><b className="font-bold">{WP ? "BOGO on every vial" : "BOGO on every peptide"}</b> · ends {SALE.endsLabel}</>,
+        <><b className="font-bold">BOGO on every peptide</b> · ends {SALE.endsLabel}</>,
         <>Free GHK-Cu on orders <b className="font-bold">${SALE.gift.threshold}+</b></>,
         <>Free shipping on orders <b className="font-bold">${SHIPPING.freeOver}+</b></>,
         <>Order by <b className="font-bold">2 PM CT</b> for same-day dispatch</>,
@@ -173,7 +173,7 @@ function Hero() {
             {SALE.active && (
               <motion.a href={LINKS.shop} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={reduce ? { duration: 0 } : { delay: 1, duration: 0.8 }}
                 className="absolute bottom-0 right-0 z-[3] text-right text-[11.5px] font-semibold leading-snug sm:bottom-[14%] sm:right-[12%] sm:text-[12.5px]" style={{ color: T.muted }}>
-                <b className="block text-[15px] font-extrabold sm:text-[17px]" style={{ color: T.ink }}>2 for 1</b>{SALE.bogo.kinds.includes("supply") ? "on every vial" : "on every peptide"}
+                <b className="block text-[15px] font-extrabold sm:text-[17px]" style={{ color: T.ink }}>2 for 1</b>on every peptide
               </motion.a>
             )}
             <div className="absolute inset-0 flex items-center justify-center">
