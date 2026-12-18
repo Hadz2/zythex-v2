@@ -41,7 +41,7 @@ export function Legal({ doc }: { doc: Doc }) {
     <Shell>
       <PageHeader icon={I.shield} eyebrow="Draft: pending legal review" title={doc.title} sub={doc.intro} compact />
       <article className="mx-auto mt-10 max-w-[760px] px-4">
-        <div className="rounded-[28px] bg-white p-6 sm:p-10" style={{ boxShadow: "inset 0 0 0 1px rgba(11,42,44,.06)" }}>
+        <div className="rounded-[28px] bg-white p-6 sm:p-10" style={{ boxShadow: "inset 0 0 0 1px rgba(7,13,24,.06)" }}>
           {doc.sections.map(([h, b], i) => (
             <section key={h} className={i ? "mt-8" : ""}>
               <h2 className="text-[20px] font-extrabold tracking-[-0.02em]" style={{ color: T.ink }}>{h}</h2>

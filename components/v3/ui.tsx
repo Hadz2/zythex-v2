@@ -2,7 +2,7 @@
 
 import type { CSSProperties } from "react";
 
-export const T = { deep: "#0A3D3E", ink: "#0B2A2C", teal: "#0E7F7A", aqua: "#8FF0DD", mist: "#EEF6F5", page: "#F7FBFA", muted: "#365455", line: "rgba(11,42,44,.1)" };
+export const T = { deep: "#070D18", ink: "#0A0A0A", teal: "#2357B5", aqua: "#78ABED", mist: "#EFF5FD", page: "#F6F9FE", muted: "#343B48", line: "#DFE6EF", ice: "#D9E8FC", black: "#000000", hover: "#17428F" };
 export const h2 = "text-[30px] font-extrabold leading-[1.04] tracking-[-0.04em] text-balance sm:text-[44px]";
 
 export const I = {

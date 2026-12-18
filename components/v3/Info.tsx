@@ -15,7 +15,7 @@ import { I, Icon, T, VialImg, h2 } from "./ui";
 
 const wrap = "mx-auto max-w-[1320px] px-4";
 const card = "rounded-[26px] bg-white p-6 sm:p-7";
-const ring = { boxShadow: "inset 0 0 0 1px rgba(11,42,44,.06), 0 20px 40px -34px rgba(11,42,44,.5)" };
+const ring = { boxShadow: "inset 0 0 0 1px rgba(7,13,24,.06), 0 20px 40px -34px rgba(7,13,24,.5)" };
 
 function Tile({ icon, title, children }: { icon: string; title: string; children: ReactNode }) {
   return (
@@ -54,7 +54,7 @@ export function MixMatchPage() {
           <Tile icon={I.mix} title="Mix & Match">Choose any three in-stock peptides, each in the strength you need, at standard prices. {SALE.active ? "Matching vials still get BOGO in the cart." : ""}</Tile>
           <Tile icon={I.grid} title="Volume pricing">A per-unit discount once an order reaches a quantity tier. {VOLUME.live ? "" : "Coming soon."}</Tile>
         </div>
-        <p className="mt-5 flex items-center gap-2.5 rounded-[20px] px-5 py-4 text-[14.5px] font-semibold" style={{ background: "#DDF5EF", color: T.ink }}><Icon d={I.shield} size={18} className="shrink-0 text-[#0E7F7A]" />Offers don&apos;t stack: an item gets either BOGO or volume pricing, never both.</p>
+        <p className="mt-5 flex items-center gap-2.5 rounded-[20px] px-5 py-4 text-[14.5px] font-semibold" style={{ background: "#D9E8FC", color: T.ink }}><Icon d={I.shield} size={18} className="shrink-0 text-[#2357B5]" />Offers don&apos;t stack: an item gets either BOGO or volume pricing, never both.</p>
       </section>
     </>
   );
@@ -69,12 +69,12 @@ export function MembershipPage() {
       <section className={`${wrap} mt-10`} aria-label="Plans">
         <div className="mx-auto grid max-w-[920px] gap-4 md:grid-cols-2">
           {PLANS.map((p, i) => (
-            <div key={p.id} className="relative flex flex-col overflow-hidden rounded-[30px] p-7 sm:p-8" style={i ? { background: `linear-gradient(150deg, ${T.deep} 0%, #0B2A2C 100%)`, color: "#fff" } : { background: "#fff", ...ring }}>
-              {i === 1 && <div className="pointer-events-none absolute -right-16 -top-16 size-[260px] rounded-full opacity-40 blur-2xl" style={{ background: "radial-gradient(circle, #8FD9CF, transparent 60%)" }} />}
+            <div key={p.id} className="relative flex flex-col overflow-hidden rounded-[30px] p-7 sm:p-8" style={i ? { background: `linear-gradient(150deg, ${T.deep} 0%, #0A0A0A 100%)`, color: "#fff" } : { background: "#fff", ...ring }}>
+              {i === 1 && <div className="pointer-events-none absolute -right-16 -top-16 size-[260px] rounded-full opacity-40 blur-2xl" style={{ background: "radial-gradient(circle, #78ABED, transparent 60%)" }} />}
               <p className="relative text-[15px] font-bold" style={{ color: i ? T.aqua : T.teal }}>{p.name}</p>
               <p className="relative mt-2 text-[44px] font-extrabold tracking-[-0.05em]">{money(p.price)}<span className="text-[16px] font-semibold opacity-60">/mo</span></p>
               <ul className="relative mt-5 grid flex-1 gap-2.5 text-[15px]">
-                {p.perks.map((x) => <li key={x} className="flex items-start gap-2.5"><Icon d={I.check} size={18} className={`mt-0.5 shrink-0 ${i ? "text-[#8FD9CF]" : "text-[#0E7F7A]"}`} />{x}</li>)}
+                {p.perks.map((x) => <li key={x} className="flex items-start gap-2.5"><Icon d={I.check} size={18} className={`mt-0.5 shrink-0 ${i ? "text-[#78ABED]" : "text-[#2357B5]"}`} />{x}</li>)}
               </ul>
               {p.note && <p className="relative mt-4 text-[13px] opacity-70">{p.note}</p>}
               <button disabled className="relative mt-6 h-13 rounded-full py-3.5 text-[15px] font-bold opacity-80" style={i ? { background: T.aqua, color: T.deep } : { background: T.ink, color: "#fff" }}>Coming soon</button>
@@ -94,7 +94,7 @@ export function LaunchCasePage() {
     <>
       <PageHeader icon={I.case} eyebrow="Preview" title="The Zythex Launch Case" sub="Swipe to unlock the case and reveal one of nine rewards. This is a design preview: nothing is issued." vials={["ghk-cu", "zythex-h2o", "bpc-157", "zl-r3"]} art="rewards">
         <button onClick={openLaunchCase} className="zb inline-flex h-14 items-center gap-3 rounded-full pl-6 pr-2 text-[15px] font-bold">
-          Open the Launch Case<span className="grid size-10 place-items-center rounded-full" style={{ background: T.aqua, color: T.ink }}><Icon d={I.case} size={17} /></span>
+          Open the Launch Case<span className="grid size-10 place-items-center rounded-full" style={{ background: "#fff", color: "#000" }}><Icon d={I.case} size={17} /></span>
         </button>
       </PageHeader>
       <section className={`${wrap} mt-14`} aria-labelledby="v3-pool">
@@ -142,7 +142,7 @@ export function ContactPage() {
             <Field id="c-lot" label="Lot number (optional)" required={false} />
           </div>
           <label htmlFor="c-msg" className="mt-4 block text-[14px] font-bold" style={{ color: T.ink }}>Message</label>
-          <textarea id="c-msg" required rows={5} className="mt-1.5 w-full rounded-2xl border bg-white p-4 text-[16px] outline-none focus:border-[#0E7F7A]" style={{ borderColor: "rgba(11,42,44,.14)", color: T.ink }} />
+          <textarea id="c-msg" required rows={5} className="mt-1.5 w-full rounded-2xl border bg-white p-4 text-[16px] outline-none focus:border-[#2357B5]" style={{ borderColor: "rgba(7,13,24,.14)", color: T.ink }} />
           <button className="zb mt-5 h-13 w-full rounded-full py-3.5 text-[15px] font-bold sm:w-auto sm:px-8">Send message</button>
           <p className="mt-3 min-h-5 text-[13px]" aria-live="polite" style={{ color: sent ? T.teal : T.muted }}>{sent ? "Preview only: the form isn't connected yet, so nothing was sent. Please email us instead." : "We use your details only to reply."}</p>
         </form>
@@ -155,7 +155,7 @@ export function Field({ id, label, type = "text", autoComplete, required = true,
   return (
     <div>
       <label htmlFor={id} className="block text-[14px] font-bold" style={{ color: T.ink }}>{label}</label>
-      <input id={id} type={type} required={required} autoComplete={autoComplete} defaultValue={defaultValue} className="mt-1.5 h-12 w-full rounded-2xl border bg-white px-4 text-[16px] outline-none focus:border-[#0E7F7A] focus:shadow-[0_0_0_4px_rgba(14,127,122,.12)]" style={{ borderColor: "rgba(11,42,44,.14)", color: T.ink }} />
+      <input id={id} type={type} required={required} autoComplete={autoComplete} defaultValue={defaultValue} className="mt-1.5 h-12 w-full rounded-2xl border bg-white px-4 text-[16px] outline-none focus:border-[#2357B5] focus:shadow-[0_0_0_4px_rgba(35,87,181,.12)]" style={{ borderColor: "rgba(7,13,24,.14)", color: T.ink }} />
     </div>
   );
 }
@@ -268,7 +268,7 @@ export function SearchPage() {
         <form onSubmit={(e) => { e.preventDefault(); history.replaceState(history.state, "", `?q=${encodeURIComponent(q.trim())}`); }} className="relative mx-auto max-w-[520px]" role="search">
           <label htmlFor="v3-search" className="sr-only">Search compounds, lots and questions</label>
           <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2" style={{ color: T.muted }}><Icon d={I.search} size={18} /></span>
-          <input id="v3-search" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Compound, lot number or question" className="h-14 w-full rounded-full bg-white pl-12 pr-5 text-[16px] shadow-sm outline-none ring-1 ring-[rgba(11,42,44,.08)] focus:ring-2 focus:ring-[#0E7F7A]" style={{ color: T.ink }} />
+          <input id="v3-search" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Compound, lot number or question" className="h-14 w-full rounded-full bg-white pl-12 pr-5 text-[16px] shadow-sm outline-none ring-1 ring-[rgba(7,13,24,.08)] focus:ring-2 focus:ring-[#2357B5]" style={{ color: T.ink }} />
         </form>
       </PageHeader>
       <section className={`${wrap} mt-10`} aria-live="polite">
@@ -316,8 +316,8 @@ function Suggest() {
 export function NotFoundBody() {
   return (
     <section className={`${wrap} pt-8`}>
-      <div className="relative overflow-hidden rounded-[36px] px-6 py-16 text-center sm:py-24" style={{ background: "linear-gradient(180deg,#E9F7F4 0%,#D6EFEA 100%)" }}>
-        <div className="mx-auto w-[90px] rotate-[-12deg] opacity-90"><div className="v3-float" style={{ ["--amp" as string]: "8px", ["--dur" as string]: "5s", ["--delay" as string]: "0s" }}><VialImg src="/c5f/vials/bpc-157-10mg" alt="" className="h-auto w-full drop-shadow-[0_18px_16px_rgba(11,42,44,.22)]" /></div></div>
+      <div className="relative overflow-hidden rounded-[36px] px-6 py-16 text-center sm:py-24" style={{ background: "linear-gradient(180deg,#E7EEFC 0%,#DEE9FF 100%)" }}>
+        <div className="mx-auto w-[90px] rotate-[-12deg] opacity-90"><div className="v3-float" style={{ ["--amp" as string]: "8px", ["--dur" as string]: "5s", ["--delay" as string]: "0s" }}><VialImg src="/c5f/vials/bpc-157-10mg" alt="" className="h-auto w-full drop-shadow-[0_18px_16px_rgba(7,13,24,.22)]" /></div></div>
         <p className="mt-6 text-[14px] font-bold" style={{ color: T.teal }}>Error 404</p>
         <h1 className="mt-2 text-[clamp(32px,8vw,56px)] font-extrabold leading-[1.02] tracking-[-0.05em]" style={{ color: T.ink }}>This page isn&apos;t on the shelf</h1>
         <p className="mx-auto mt-3 max-w-[420px] text-[16px]" style={{ color: T.muted }}>The link may be old or mistyped. Try one of these instead.</p>

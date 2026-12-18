@@ -23,7 +23,7 @@ export function PageHeader({ icon, eyebrow, title, sub, vials = ["bpc-157", "ghk
   return (
     <section className="mx-auto mt-4 max-w-[1320px] px-3 sm:px-4">
       <div className={`relative overflow-hidden rounded-[30px] px-5 text-center sm:rounded-[40px] ${compact ? (art ? "pb-9 pt-5 sm:pb-12 sm:pt-9" : "pb-9 pt-7 sm:pb-12 sm:pt-14") : (art ? "pb-12 pt-6 sm:pb-16 sm:pt-10" : "pb-12 pt-8 sm:pb-16 sm:pt-20")}`}
-        style={{ background: "radial-gradient(60% 80% at 50% 0%, #ffffff 0%, transparent 70%), linear-gradient(180deg,#E9F7F4 0%,#D6EFEA 100%)", boxShadow: "inset 0 0 0 1px rgba(255,255,255,.8)" }}>
+        style={{ background: "radial-gradient(60% 80% at 50% 0%, #ffffff 0%, transparent 70%), linear-gradient(180deg,#E7EEFC 0%,#DEE9FF 100%)", boxShadow: "inset 0 0 0 1px rgba(255,255,255,.8)" }}>
         <Particles />
         {!art && vials.slice(0, 4).map((id, i) => {
           const s = SIDES[i], c = byCompound(id);
@@ -31,7 +31,7 @@ export function PageHeader({ icon, eyebrow, title, sub, vials = ["bpc-157", "ghk
           return (
             <div key={id + i} aria-hidden className={`pointer-events-none absolute ${s.pos} ${s.w} opacity-90`} style={{ rotate: s.rot }}>
               <div className="v3-float" style={vars}>
-                <VialImg src={c.variants[0].image} alt="" sizes="120px" className="h-auto w-full drop-shadow-[0_18px_16px_rgba(11,42,44,.22)]" />
+                <VialImg src={c.variants[0].image} alt="" sizes="120px" className="h-auto w-full drop-shadow-[0_18px_16px_rgba(7,13,24,.22)]" />
               </div>
             </div>
           );
@@ -42,7 +42,7 @@ export function PageHeader({ icon, eyebrow, title, sub, vials = ["bpc-157", "ghk
             {vials.slice(0, 3).map((id, i) => (
               <div key={id} className={i === 1 ? "w-[58px]" : "w-[46px]"} style={{ rotate: ["-10deg", "0deg", "10deg"][i] }}>
                 <div className="v3-float" style={{ ["--amp" as string]: "5px", ["--dur" as string]: ["4.6s", "5.2s", "4.2s"][i], ["--delay" as string]: ["-1s", "0s", "-2s"][i] }}>
-                  <VialImg src={byCompound(id).variants[0].image} alt="" sizes="60px" className="h-auto w-full drop-shadow-[0_10px_10px_rgba(11,42,44,.22)]" />
+                  <VialImg src={byCompound(id).variants[0].image} alt="" sizes="60px" className="h-auto w-full drop-shadow-[0_10px_10px_rgba(7,13,24,.22)]" />
                 </div>
               </div>
             ))}

@@ -16,7 +16,7 @@ const img = (id: string) => byCompound(id).variants[0].image;
 
 /** Small product art for each category: three vials, one tilted vial, the BAC water vial. */
 function CatArt({ id }: { id: Cat }) {
-  const cls = "h-auto drop-shadow-[0_6px_6px_rgba(11,42,44,.25)]";
+  const cls = "h-auto drop-shadow-[0_6px_6px_rgba(7,13,24,.25)]";
   if (id === "all") return (
     <span className="flex h-[52px] items-end justify-center sm:h-[60px]" aria-hidden>
       <VialImg src={img("ghk-cu")} alt="" sizes="40px" className={`${cls} -mr-2 w-[24px] sm:w-[28px]`} />
@@ -68,7 +68,7 @@ export function ShopPage() {
     <>
       <PageHeader icon={I.grid} eyebrow="Shop" title="All compounds" sub={SALE.active ? `Buy one, get one free: ${SALE.rule}. Ends ${SALE.endsLabel}.` : "Research compounds with a lab report for every lot."} compact art="shop" />
       <section className="mx-auto mt-6 max-w-[1320px] px-4" aria-label="Products">
-        <div className="relative flex h-14 items-center rounded-full bg-white/90 shadow-[0_10px_30px_-20px_rgba(11,42,44,.5)] ring-1 ring-[rgba(11,42,44,.08)] backdrop-blur focus-within:ring-2 focus-within:ring-[#0E7F7A]">
+        <div className="relative flex h-14 items-center rounded-full bg-white/90 shadow-[0_10px_30px_-20px_rgba(7,13,24,.5)] ring-1 ring-[rgba(7,13,24,.08)] backdrop-blur focus-within:ring-2 focus-within:ring-[#2357B5]">
           <label htmlFor="v3-shop-q" className="sr-only">Search compounds</label>
           <span className="pointer-events-none absolute left-5" style={{ color: T.muted }}><Icon d={I.search} size={19} /></span>
           <input id="v3-shop-q" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search compounds" className="h-full min-w-0 flex-1 rounded-full bg-transparent pl-[52px] pr-3 text-[16px] outline-none" style={{ color: T.ink }} />
@@ -79,13 +79,13 @@ export function ShopPage() {
         </div>
 
         {/* frosted category selector with a sliding pill */}
-        <div className="relative mt-4 grid grid-cols-3 rounded-[26px] p-1.5 shadow-[0_18px_40px_-30px_rgba(11,42,44,.55)] sm:mx-auto sm:max-w-[560px]" role="group" aria-label="Category"
-          style={{ background: "linear-gradient(160deg,rgba(255,255,255,.8),rgba(214,240,236,.6))", boxShadow: "inset 0 0 0 1px rgba(255,255,255,.9), 0 18px 40px -30px rgba(11,42,44,.55)", backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)" }}>
+        <div className="relative mt-4 grid grid-cols-3 rounded-[26px] p-1.5 shadow-[0_18px_40px_-30px_rgba(7,13,24,.55)] sm:mx-auto sm:max-w-[560px]" role="group" aria-label="Category"
+          style={{ background: "linear-gradient(160deg,rgba(255,255,255,.8),rgba(224,234,254,.6))", boxShadow: "inset 0 0 0 1px rgba(255,255,255,.9), 0 18px 40px -30px rgba(7,13,24,.55)", backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)" }}>
           <span aria-hidden className="absolute bottom-1.5 left-1.5 top-1.5 w-[calc((100%-12px)/3)] rounded-[21px] transition-transform duration-[320ms] ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:transition-none"
-            style={{ background: "linear-gradient(160deg,#0E5553,#0A3D3E)", boxShadow: "0 12px 24px -12px rgba(10,61,62,.7)", transform: `translateX(${CATS.findIndex(([k]) => k === cat) * 100}%)` }} />
+            style={{ background: "linear-gradient(160deg,#17428F,#070D18)", boxShadow: "0 12px 24px -12px rgba(44,53,71,.7)", transform: `translateX(${CATS.findIndex(([k]) => k === cat) * 100}%)` }} />
           {CATS.map(([id, l], i) => (
             <button key={id} onClick={() => setCat(id)} aria-pressed={cat === id}
-              className={`relative z-[1] flex flex-col items-center gap-1 rounded-[21px] px-1 pb-2.5 pt-2 text-[13.5px] font-semibold transition-[transform,color] duration-[320ms] ease-[cubic-bezier(.2,.8,.2,1)] sm:text-[14.5px] ${i ? "before:absolute before:left-0 before:top-1/4 before:h-1/2 before:w-px before:bg-[rgba(11,42,44,.08)]" : ""}`}
+              className={`relative z-[1] flex flex-col items-center gap-1 rounded-[21px] px-1 pb-2.5 pt-2 text-[13.5px] font-semibold transition-[transform,color] duration-[320ms] ease-[cubic-bezier(.2,.8,.2,1)] sm:text-[14.5px] ${i ? "before:absolute before:left-0 before:top-1/4 before:h-1/2 before:w-px before:bg-[rgba(7,13,24,.08)]" : ""}`}
               style={{ color: cat === id ? "#fff" : T.ink, transform: cat === id ? "translateY(-2px) scale(1.05)" : undefined }}>
               <CatArt id={id} />
               {l}
@@ -97,7 +97,7 @@ export function ShopPage() {
           <p className="text-[14px]" aria-live="polite" style={{ color: T.muted }}>{list.length} {list.length === 1 ? "product" : "products"}</p>
           <div className="relative">
             <label htmlFor="v3-shop-sort" className="sr-only">Sort</label>
-            <select ref={sortRef} id="v3-shop-sort" value={sort} onChange={(e) => setSort(e.target.value as Sort)} className="h-11 appearance-none rounded-full bg-white pl-4 pr-9 text-[16px] font-semibold shadow-sm ring-1 ring-[rgba(11,42,44,.1)] sm:text-[14px]" style={{ color: T.ink }}>
+            <select ref={sortRef} id="v3-shop-sort" value={sort} onChange={(e) => setSort(e.target.value as Sort)} className="h-11 appearance-none rounded-full bg-white pl-4 pr-9 text-[16px] font-semibold shadow-sm ring-1 ring-[rgba(7,13,24,.1)] sm:text-[14px]" style={{ color: T.ink }}>
               {SORTS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
             </select>
             <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 rotate-90" style={{ color: T.ink }}><Icon d={I.chev} size={14} /></span>

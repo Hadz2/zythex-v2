@@ -11,7 +11,7 @@ import { Particles } from "./Particles";
 import { I, Icon, Logo, T } from "./ui";
 
 /** Slow, flowing contour lines (SVG strokes drifting with a CSS transform). Decorative only. */
-export function Contours({ className = "", count = 14, tone = "#7FF5E1" }: { className?: string; count?: number; tone?: string }) {
+export function Contours({ className = "", count = 14, tone = "#CDDDFC" }: { className?: string; count?: number; tone?: string }) {
   const lines = Array.from({ length: count }, (_, i) => {
     const o = i * 9;
     return `M-40 ${210 + o * 0.6} C 120 ${160 + o}, 220 ${300 - o * 0.4}, 360 ${210 + o * 0.3} S 560 ${90 + o * 0.9}, 700 ${140 + o * 0.5}`;
@@ -58,15 +58,15 @@ function Newsletter() {
   };
   return (
     <div className="relative">
-      <p className="flex items-center gap-2.5 text-[14.5px] font-semibold text-[#8FF0DD]"><span className="size-2.5 rounded-full bg-[#5FF2D7] shadow-[0_0_12px_#5FF2D7]" />{BRAND.newsletter.name}</p>
-      <h2 className="mt-3 text-[clamp(38px,10vw,64px)] font-extrabold leading-[.98] tracking-[-0.05em]">Stay ahead of <span className="text-[#8FF0DD]">the curve.</span></h2>
-      <p className="mt-3 max-w-[440px] text-[16px] leading-snug text-white/85">New compounds, restocks and lab report updates, by email.</p>
+      <p className="flex items-center gap-2.5 text-[14.5px] font-semibold text-[#78ABED]"><span className="size-2.5 rounded-full bg-[#C2D6FE] shadow-[0_0_12px_#C2D6FE]" />{BRAND.newsletter.name}</p>
+      <h2 className="mt-3 text-[clamp(38px,10vw,64px)] font-extrabold leading-[.98] tracking-[-0.05em]">Stay ahead of <span className="text-[#78ABED]">the curve.</span></h2>
+      <p className="mt-3 max-w-[440px] text-[16px] leading-snug text-[#C7D0DE]">New compounds, restocks and lab report updates, by email.</p>
       <form onSubmit={submit} noValidate className="mt-6 max-w-[560px]">
         <label htmlFor="v3-email" className="sr-only">Email address</label>
-        <div className="flex h-[60px] items-center gap-2 rounded-full bg-white/[.07] pl-5 pr-1.5 ring-1 ring-white/20 backdrop-blur-md focus-within:ring-[#8FF0DD]/70" style={{ boxShadow: "inset 0 1px 0 rgba(255,255,255,.14)" }}>
+        <div className="flex h-[60px] items-center gap-2 rounded-full bg-white/[.07] pl-5 pr-1.5 ring-1 ring-white/20 backdrop-blur-md focus-within:ring-[#78ABED]/70" style={{ boxShadow: "inset 0 1px 0 rgba(255,255,255,.14)" }}>
           <Icon d={I.mail} size={20} className="shrink-0 text-white/80" />
           <input id="v3-email" type="email" autoComplete="email" inputMode="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Your email" className="h-full min-w-0 flex-1 bg-transparent text-[16px] text-white placeholder:text-white/55 focus:outline-none" />
-          <button disabled={busy} className="group flex h-12 shrink-0 items-center gap-1.5 rounded-full px-5 text-[15px] font-bold transition-[transform,filter] duration-150 hover:brightness-105 active:scale-[.97] disabled:opacity-70" style={{ background: "#8FF0DD", color: T.deep }}>
+          <button disabled={busy} className="group flex h-12 shrink-0 items-center gap-1.5 rounded-full px-5 text-[15px] font-bold transition-[transform,filter] duration-150 hover:brightness-105 active:scale-[.97] disabled:opacity-70" style={{ background: "#fff", color: "#000" }}>
             {busy ? "Joining…" : "Join the list"}
             <span className="transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"><Icon d="M7 17 17 7M8 7h9v9" size={16} /></span>
           </button>
@@ -81,17 +81,17 @@ function Accordion({ title, links }: { title: string; links: [string, string][] 
   const [open, setOpen] = useState(false);
   const id = `ft-${title.toLowerCase()}`;
   return (
-    <div className="border-b border-white/15">
+    <div className="border-b border-white/[.14]">
       <button onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-controls={id} className="flex h-[62px] w-full items-center justify-between text-left text-[20px] font-bold">
         {title}
-        <span className="relative size-5 text-[#8FF0DD]" aria-hidden>
+        <span className="relative size-5 text-[#78ABED]" aria-hidden>
           <span className="absolute left-0 top-1/2 h-[2px] w-5 -translate-y-1/2 rounded bg-current" />
           <span className={`absolute left-1/2 top-0 h-5 w-[2px] -translate-x-1/2 rounded bg-current transition-transform duration-300 ${open ? "scale-y-0" : ""}`} />
         </span>
       </button>
       <div id={id} className="grid transition-[grid-template-rows] duration-[280ms] ease-[cubic-bezier(.22,1,.36,1)]" style={{ gridTemplateRows: open ? "1fr" : "0fr" }}>
         <ul className="overflow-hidden" inert={!open || undefined}>
-          {links.map(([l, h]) => <li key={l}><a href={h} className="block py-2 text-[15.5px] text-white/80 hover:text-white">{l}</a></li>)}
+          {links.map(([l, h]) => <li key={l}><a href={h} className="block py-2 text-[15.5px] text-[#C7D0DE] hover:text-[#91BEFF]">{l}</a></li>)}
           <li className="h-3" />
         </ul>
       </div>
@@ -121,9 +121,9 @@ function Wordmark() {
     <svg ref={ref} aria-hidden viewBox="22 150 1496 442" className={`v3-word block h-auto w-full ${seen ? "is-in" : ""}`}>
       <defs>
         <linearGradient id="v3-wg" x1="0" x2="0" y1="150" y2="590" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#8FF5E0" stopOpacity=".95" />
-          <stop offset=".55" stopColor="#3FC7B4" stopOpacity=".6" />
-          <stop offset="1" stopColor="#0B4D4C" stopOpacity=".25" />
+          <stop offset="0" stopColor="#91BEFF" stopOpacity=".95" />
+          <stop offset=".55" stopColor="#356BC0" stopOpacity=".7" />
+          <stop offset="1" stopColor="#0B1630" stopOpacity="0" />
         </linearGradient>
         <linearGradient id="v3-wshine" x1="0" x2="1" y1="0" y2="0">
           <stop offset="0" stopColor="#fff" stopOpacity="0" />
@@ -141,42 +141,42 @@ function Wordmark() {
 export function Footer() {
   const tel = `tel:+1${BRAND.phone.replace(/\D/g, "")}`;
   return (
-    <footer className="relative mt-24 overflow-hidden rounded-t-[34px] text-white sm:mt-32" style={{ background: "radial-gradient(70% 50% at 100% 0%, rgba(14,127,122,.38) 0%, rgba(14,127,122,0) 65%), #082325" }}>
+    <footer className="relative mt-24 overflow-hidden rounded-t-[34px] text-white sm:mt-32" style={{ background: "radial-gradient(70% 50% at 100% 0%, rgba(35,87,181,.3) 0%, rgba(35,87,181,0) 65%), #070D18" }}>
       <Contours className="right-[-8%] top-0 h-[360px] w-[78%] opacity-80 sm:w-[60%]" count={16} />
       <Particles />
       <div className="relative mx-auto max-w-[1320px] px-5 pt-14 sm:px-8 sm:pt-20">
         <Newsletter />
-        <div className="mt-8 border-t border-white/15 pt-8 lg:grid lg:grid-cols-[1fr_2fr] lg:gap-12">
+        <div className="mt-8 border-t border-white/[.14] pt-8 lg:grid lg:grid-cols-[1fr_2fr] lg:gap-12">
           <div>
             <div className="flex items-center justify-between">
               <a href={LINKS.home} aria-label="Zythex Labs home"><Logo light className="h-[44px] w-auto sm:h-[52px]" /></a>
               <button onClick={() => window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" })} aria-label="Back to top"
-                className="grid size-14 place-items-center rounded-full ring-1 ring-white/50 transition-[transform,background] duration-200 hover:-translate-y-0.5 hover:bg-white/10 active:scale-95 lg:hidden"><Icon d="M12 19V5M5 12l7-7 7 7" size={22} /></button>
+                className="grid size-14 place-items-center rounded-full bg-black/40 ring-1 ring-white/70 transition-[transform,background] duration-200 hover:-translate-y-0.5 hover:bg-black/60 active:scale-95 lg:hidden"><Icon d="M12 19V5M5 12l7-7 7 7" size={22} /></button>
             </div>
             <ul className="mt-6 grid gap-3 text-[16.5px]">
-              <li><a href={`mailto:${BRAND.email}`} className="inline-flex items-center gap-3.5 hover:text-[#8FF0DD]"><Icon d={I.mail} size={22} className="text-[#8FF0DD]" />{BRAND.email}</a></li>
-              <li><a href={tel} className="inline-flex items-center gap-3.5 hover:text-[#8FF0DD]"><Icon d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2" size={22} className="text-[#8FF0DD]" />{BRAND.phone}</a></li>
+              <li><a href={`mailto:${BRAND.email}`} className="inline-flex items-center gap-3.5 hover:text-[#91BEFF]"><Icon d={I.mail} size={22} className="text-[#78ABED]" />{BRAND.email}</a></li>
+              <li><a href={tel} className="inline-flex items-center gap-3.5 hover:text-[#91BEFF]"><Icon d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2" size={22} className="text-[#78ABED]" />{BRAND.phone}</a></li>
             </ul>
           </div>
           {/* phones: accordions; desktop: columns */}
-          <nav aria-label="Footer" className="mt-8 border-t border-white/15 lg:hidden">
+          <nav aria-label="Footer" className="mt-8 border-t border-white/[.14] lg:hidden">
             {COLS.map(([h, links]) => <Accordion key={h} title={h} links={links.filter(([, href]) => href)} />)}
           </nav>
           <nav aria-label="Footer" className="hidden grid-cols-4 gap-8 lg:grid">
             {COLS.map(([h, links]) => (
               <div key={h}>
-                <p className="text-[15px] font-bold text-[#8FF0DD]">{h}</p>
-                <ul className="mt-3 grid gap-1">{links.filter(([, href]) => href).map(([l, href]) => <li key={l}><a href={href} className="inline-block py-1.5 text-[14.5px] text-white/80 transition-colors hover:text-white">{l}</a></li>)}</ul>
+                <p className="text-[15px] font-bold text-white">{h}</p>
+                <ul className="mt-3 grid gap-1">{links.filter(([, href]) => href).map(([l, href]) => <li key={l}><a href={href} className="inline-block py-1.5 text-[14.5px] text-[#C7D0DE] transition-colors hover:text-[#91BEFF]">{l}</a></li>)}</ul>
               </div>
             ))}
           </nav>
         </div>
-        <div className="mt-8 grid gap-3 text-[13.5px] leading-relaxed text-white/80 lg:mt-12 lg:flex lg:items-end lg:justify-between lg:gap-10">
+        <div className="mt-8 grid gap-3 text-[13.5px] leading-relaxed text-[#C7D0DE] lg:mt-12 lg:flex lg:items-end lg:justify-between lg:gap-10">
           <div className="grid max-w-[760px] gap-3">
             <p>All products are sold for laboratory research use only. Not for human or veterinary use. Buyers must be 21 or older.</p>
             <p>These statements have not been evaluated by the Food and Drug Administration. These products are not intended to diagnose, treat, cure or prevent any disease.</p>
           </div>
-          <button onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} aria-label="Back to top" className="hidden size-14 shrink-0 place-items-center rounded-full ring-1 ring-white/50 transition-[transform,background] duration-200 hover:-translate-y-0.5 hover:bg-white/10 lg:grid"><Icon d="M12 19V5M5 12l7-7 7 7" size={22} /></button>
+          <button onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} aria-label="Back to top" className="hidden size-14 shrink-0 place-items-center rounded-full bg-black/40 ring-1 ring-white/70 transition-[transform,background] duration-200 hover:-translate-y-0.5 hover:bg-black/60 lg:grid"><Icon d="M12 19V5M5 12l7-7 7 7" size={22} /></button>
         </div>
       </div>
       <div className="relative mx-auto mt-8 max-w-[1500px] px-4 sm:px-6"><Wordmark /></div>

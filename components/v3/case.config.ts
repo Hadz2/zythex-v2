@@ -31,8 +31,8 @@ export const LAUNCH_CASE: CaseTheme = {
   tag: "Zythex Vault",
   open: "/c5v/case/empty.webp",
   closed: "/c5v/case/closed.webp",
-  shell: "#063937",
-  glow: "#45ffe6",
+  shell: "#283143",
+  glow: "#78abed",
   card: { value: "$25", label: "Store credit" },
   copy: {
     title: ["Unlock your", "Launch Case."],

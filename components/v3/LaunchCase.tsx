@@ -133,7 +133,7 @@ function Cycler({ seq, onTick, onLanded }: { seq: Reward[]; onTick: (k: number) 
 function Presented({ r }: { r: Reward }) {
   return (
     <div className="lc-present pointer-events-none absolute inset-x-[4%] top-1/2" aria-hidden>
-      <div className="lc-shine-wrap"><CardArt r={r} className="drop-shadow-[0_24px_30px_rgba(0,56,52,.35)]" /></div>
+      <div className="lc-shine-wrap"><CardArt r={r} className="drop-shadow-[0_24px_30px_rgba(38,47,65,.35)]" /></div>
     </div>
   );
 }
@@ -241,7 +241,7 @@ function CaseStage({ result, run, onState, sound, replayLabel, onReplay }: { res
       ctx.rect(bounds.left - box.left, bounds.top - box.top, bounds.width, bounds.height); ctx.clip();
       ctx.globalCompositeOperation = "lighter"; ctx.lineCap = "round";
       path = path.filter((p) => now - p.t < 335);
-      for (const [w, col] of [[34, "#00b6c042"], [15, "#12eedd86"], [6, "#6effef"], [2.6, "white"]] as [number, string][]) {
+      for (const [w, col] of [[34, "#729ef842"], [15, "#b9d0fc86"], [6, "#d7e4fe"], [2.6, "white"]] as [number, string][]) {
         ctx.strokeStyle = col;
         for (let i = 1; i < path.length; i++) {
           const a = path[i - 1], p = path[i], k = Math.min(1, 1 - (now - p.t) / 335);
@@ -255,7 +255,7 @@ function CaseStage({ result, run, onState, sound, replayLabel, onReplay }: { res
         if (!p.arc || p.first) continue;
         const k = Math.max(0, 1 - (now - p.t) / 220);
         if (!k) continue;
-        ctx.globalAlpha = k; ctx.strokeStyle = i % 2 ? "#e9fffb" : "#7ff6ea"; ctx.lineWidth = 1.4;
+        ctx.globalAlpha = k; ctx.strokeStyle = i % 2 ? "#f7f9ff" : "#cfdffd"; ctx.lineWidth = 1.4;
         ctx.beginPath(); ctx.moveTo(a.x, a.y);
         const segs = 5, nx = -(p.y - a.y), ny = p.x - a.x, len = Math.hypot(nx, ny) || 1;
         for (let j = 1; j < segs; j++) {
@@ -267,7 +267,7 @@ function CaseStage({ result, run, onState, sound, replayLabel, onReplay }: { res
       dust = dust.filter((p) => now - p.t < p.life);
       for (const p of dust) {
         const dt = Math.max(0, now - p.t) / 1000, x = p.x + p.vx * dt, y = p.y + p.vy * dt + 70 * dt * dt;
-        ctx.globalAlpha = 1 - (dt * 1000) / p.life; ctx.fillStyle = "#97ffed"; ctx.beginPath(); ctx.arc(x, y, 1.6, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = 1 - (dt * 1000) / p.life; ctx.fillStyle = "#dee9fd"; ctx.beginPath(); ctx.arc(x, y, 1.6, 0, Math.PI * 2); ctx.fill();
       }
       ctx.restore(); ctx.globalAlpha = 1;
       if (path.length || dust.length) run();
@@ -404,8 +404,8 @@ function CaseStage({ result, run, onState, sound, replayLabel, onReplay }: { res
       </div>
       <canvas ref={fx} className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden />
       <div ref={meter} className={`mx-auto mt-2 w-[220px] shrink-0 ${done ? "hidden" : ""}`} role="progressbar" aria-label="Unlock progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={0}>
-        <span className="block h-1.5 overflow-hidden rounded-full" style={{ background: "rgba(9,60,59,.11)" }}>
-          <span ref={fill} className="block h-full w-full origin-left rounded-full" style={{ background: "linear-gradient(90deg,#076664,#00b4a6)", transform: "scaleX(0)" }} />
+        <span className="block h-1.5 overflow-hidden rounded-full" style={{ background: "rgba(43,52,70,.11)" }}>
+          <span ref={fill} className="block h-full w-full origin-left rounded-full" style={{ background: "linear-gradient(90deg,#3B5791,#6898fe)", transform: "scaleX(0)" }} />
         </span>
       </div>
       <div className={`mt-2 flex h-12 shrink-0 items-center justify-center ${done ? "" : "hidden"}`}>
@@ -422,9 +422,9 @@ function Odds({ open, onClose }: { open: boolean; onClose: () => void }) {
   if (!open) return null;
   return (
     <div className="absolute inset-0 z-20 flex items-end justify-center sm:items-center" onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); onClose(); } }}>
-      <div className="absolute inset-0 bg-[#062f31]/30" onClick={onClose} />
+      <div className="absolute inset-0 bg-[#20293a]/30" onClick={onClose} />
       <div ref={box} tabIndex={-1} role="region" aria-labelledby="lc-odds-h"
-        className="relative max-h-[82%] w-full max-w-[460px] overflow-y-auto overscroll-contain rounded-t-[26px] bg-[#F6FBFA] px-5 pb-[max(18px,env(safe-area-inset-bottom))] pt-4 outline-none sm:rounded-[26px] sm:pb-5">
+        className="relative max-h-[82%] w-full max-w-[460px] overflow-y-auto overscroll-contain rounded-t-[26px] bg-[#F5F8FE] px-5 pb-[max(18px,env(safe-area-inset-bottom))] pt-4 outline-none sm:rounded-[26px] sm:pb-5">
         <div className="flex items-center justify-between">
           <h3 id="lc-odds-h" className="text-[17px] font-bold tracking-[-0.02em]" style={{ color: T.ink }}>Prizes, odds &amp; rules</h3>
           <button onClick={onClose} aria-label="Close prizes, odds and rules" className="grid size-11 place-items-center rounded-full bg-white" style={{ color: T.ink }}><Icon d={I.x} size={17} /></button>
@@ -457,7 +457,7 @@ function Entry({ onOpened, flash, done }: { onOpened: (o: Opening, r: Reward) =>
   const field = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (!flash || !field.current) return;
-    field.current.animate([{ boxShadow: "0 0 0 2px #0E7F7A, 0 0 0 0 rgba(69,255,230,.6)" }, { boxShadow: "0 0 0 2px #0E7F7A, 0 0 0 10px rgba(69,255,230,0)" }], { duration: 700, iterations: 2 });
+    field.current.animate([{ boxShadow: "0 0 0 2px #2357B5, 0 0 0 0 rgba(120,171,237,.6)" }, { boxShadow: "0 0 0 2px #2357B5, 0 0 0 10px rgba(120,171,237,0)" }], { duration: 700, iterations: 2 });
     field.current.animate([{ transform: "translateX(0)" }, { transform: "translateX(-5px)" }, { transform: "translateX(5px)" }, { transform: "translateX(0)" }], { duration: 260 });
   }, [flash]);
   const go = async (e: React.FormEvent) => {
@@ -476,10 +476,10 @@ function Entry({ onOpened, flash, done }: { onOpened: (o: Opening, r: Reward) =>
           <label htmlFor="lc-email" className="sr-only">Email address</label>
           <input ref={field} id="lc-email" type="email" inputMode="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email address" tabIndex={done ? -1 : 0}
             aria-describedby="lc-emsg lc-fine" aria-invalid={!!msg || undefined}
-            className="h-[50px] w-full rounded-2xl bg-white px-4 text-[16px] outline-none ring-1 ring-[rgba(11,42,44,.14)] focus:ring-2 focus:ring-[#0E7F7A]" style={{ color: T.ink }} />
-          <p id="lc-emsg" role="status" aria-live="polite" className="min-h-[18px] pt-0.5 text-[12.5px] font-semibold" style={{ color: "#B42318" }}>{msg}</p>
-          <button type="submit" disabled={busy} tabIndex={done ? -1 : 0} className="zb flex h-[50px] w-full items-center justify-center gap-2 rounded-full text-[15.5px] font-semibold">{busy ? <><span className="zb-spin" />Unlocking…</> : "Unlock my case"}</button>
-          <p id="lc-fine" className="mt-1.5 text-center text-[11.5px] leading-snug" style={{ color: T.muted }}>One case per email. By unlocking, you agree to receive your reward and occasional emails from Zythex Labs about new lots and offers. Unsubscribe any time.</p>
+            className="h-[50px] w-full rounded-2xl bg-white px-4 text-[16px] outline-none ring-1 ring-[rgba(7,13,24,.14)] focus:ring-2 focus:ring-[#2357B5]" style={{ color: T.ink }} />
+          <p id="lc-emsg" role="status" aria-live="polite" className="min-h-[18px] pt-0.5 text-[12.5px] font-semibold" style={{ color: "#FDA29B" }}>{msg}</p>
+          <button type="submit" disabled={busy} tabIndex={done ? -1 : 0} className="zb flex h-[50px] w-full items-center justify-center gap-2 rounded-full text-[15.5px] font-semibold ring-1 ring-white/30">{busy ? <><span className="zb-spin" />Unlocking…</> : "Unlock my case"}</button>
+          <p id="lc-fine" className="mt-1.5 text-center text-[11.5px] leading-snug" style={{ color: "#C7D0DE" }}>One case per email. By unlocking, you agree to receive your reward and occasional emails from Zythex Labs about new lots and offers. Unsubscribe any time.</p>
         </form>
       </div>
     </div>
@@ -495,7 +495,7 @@ function Claim({ o }: { o: Opening }) {
     </p>
   );
   return (
-    <div className="mx-auto flex max-w-[400px] items-center gap-3 rounded-[20px] bg-white/90 p-2.5 pl-4" style={{ boxShadow: "inset 0 0 0 1px rgba(11,42,44,.08)" }}>
+    <div className="mx-auto flex max-w-[400px] items-center gap-3 rounded-[20px] bg-white/90 p-2.5 pl-4" style={{ boxShadow: "inset 0 0 0 1px rgba(7,13,24,.08)" }}>
       <div className="min-w-0 flex-1">
         <p className="text-[12px] font-semibold" style={{ color: T.muted }}>Your code · on your cart automatically</p>
         <button onClick={() => { navigator.clipboard?.writeText(o.code || "").then(() => { setCopied(true); setTimeout(() => setCopied(false), 1400); }); }}
@@ -651,9 +651,9 @@ export function LaunchCase({ floating = true, invite = false }: { floating?: boo
         aria-label={LIVE_CASE ? "Open the Launch Case" : "Open the Launch Case preview"}
         tabIndex={blocked || open || nearFaq ? -1 : 0}
         aria-hidden={blocked || open || nearFaq || undefined}
-        className={`zb fixed bottom-[max(16px,env(safe-area-inset-bottom))] right-4 z-[80] flex h-12 items-center rounded-full pl-2 text-[13.5px] font-bold text-white shadow-[0_16px_40px_-14px_rgba(11,42,44,.6)] transition-[opacity,transform,padding] duration-300 sm:right-6 ${mini ? "pr-2" : "pr-4"} ${blocked || open || nearFaq ? "pointer-events-none translate-y-3 opacity-0" : ""} ${pulse ? "lc-pulse" : ""}`}
+        className={`zb fixed bottom-[max(16px,env(safe-area-inset-bottom))] right-4 z-[80] flex h-12 items-center rounded-full pl-2 text-[13.5px] font-bold text-white shadow-[0_16px_40px_-14px_rgba(7,13,24,.6)] transition-[opacity,transform,padding] duration-300 sm:right-6 ${mini ? "pr-2" : "pr-4"} ${blocked || open || nearFaq ? "pointer-events-none translate-y-3 opacity-0" : ""} ${pulse ? "lc-pulse" : ""}`}
       >
-        <span className="grid size-8 place-items-center rounded-full" style={{ background: T.aqua, color: T.deep }}><Icon d={I.case} size={16} /></span>
+        <span className="grid size-8 place-items-center rounded-full" style={{ background: "#fff", color: "#000" }}><Icon d={I.case} size={16} /></span>
         <span className={`overflow-hidden whitespace-nowrap transition-[max-width,opacity,margin] duration-300 ${mini ? "ml-0 max-w-0 opacity-0" : "ml-2 max-w-[120px] opacity-100"}`}>Launch Case</span>
       </button>}
 
@@ -667,12 +667,12 @@ export function LaunchCase({ floating = true, invite = false }: { floating?: boo
             <button data-autofocus onClick={close} aria-label={floating ? "Minimise to the Launch Case button" : "Close"} className="grid size-11 place-items-center rounded-full bg-white/75 backdrop-blur" style={{ color: T.ink }}><Icon d={I.x} size={18} /></button>
           </div>
           <header className="relative shrink-0 text-center">
-            <h2 id="lc-title" className="text-[clamp(30px,8.6vw,48px)] font-extrabold leading-[1.02] tracking-[-0.045em]" style={{ color: T.ink }}>
-              {landed && r ? <><span className="block">You unlocked a</span><span className="block" style={{ color: T.teal }}>{r.rarity} reward.</span></>
-                : <><span className="block">{C.copy.title[0]}</span><span className="block" style={{ color: T.teal }}>{C.copy.title[1]}</span></>}
+            <h2 id="lc-title" className="text-[clamp(30px,8.6vw,48px)] font-extrabold leading-[1.02] tracking-[-0.045em]" style={{ color: "#fff" }}>
+              {landed && r ? <><span className="block">You unlocked a</span><span className="block" style={{ color: "#91BEFF" }}>{r.rarity} reward.</span></>
+                : <><span className="block">{C.copy.title[0]}</span><span className="block" style={{ color: "#91BEFF" }}>{C.copy.title[1]}</span></>}
             </h2>
-            <p id="lc-desc" aria-live="polite" className="mx-auto mt-2 max-w-[340px] text-[15px] leading-snug" style={{ color: T.muted }}>
-              {landed && r ? <span className="font-semibold" style={{ color: T.ink }}>{r.reward}</span>
+            <p id="lc-desc" aria-live="polite" className="mx-auto mt-2 max-w-[340px] text-[15px] leading-snug" style={{ color: "#C7D0DE" }}>
+              {landed && r ? <span className="font-semibold" style={{ color: "#fff" }}>{r.reward}</span>
                 : state.phase === "cycling" ? "Revealing your reward…"
                 : legacy ? "This email’s welcome reward has already been claimed."
                 : C.copy.desc}
@@ -688,7 +688,7 @@ export function LaunchCase({ floating = true, invite = false }: { floating?: boo
                 <div className="grid h-full place-items-center [container-type:size]">
                   <button type="button" onClick={onLockedTouch} aria-label="The case is locked. Enter your email below." className="block w-[min(78cqw,380px,calc(100cqh*1.25))]">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={C.closed} alt="" className="w-full drop-shadow-[0_24px_30px_rgba(0,56,52,.35)]" draggable={false} />
+                    <img src={C.closed} alt="" className="w-full drop-shadow-[0_24px_30px_rgba(38,47,65,.35)]" draggable={false} />
                   </button>
                 </div>
               ) : null}
@@ -696,8 +696,8 @@ export function LaunchCase({ floating = true, invite = false }: { floating?: boo
           <div className="relative shrink-0">
             {LIVE_CASE && !legacy && <Entry onOpened={onOpened} flash={flash} done={!needEntry} />}
             {LIVE_CASE && landed && opening && <Claim o={opening.o} />}
-            {!LIVE_CASE && landed && <p className="text-center text-[12.5px]" style={{ color: T.muted }}>{C.copy.doneDesc}</p>}
-            <button onClick={() => setOdds(true)} className="mx-auto mt-1.5 flex h-11 items-center gap-1.5 px-3 text-[13.5px] font-semibold" style={{ color: T.ink }}>
+            {!LIVE_CASE && landed && <p className="text-center text-[12.5px]" style={{ color: "#C7D0DE" }}>{C.copy.doneDesc}</p>}
+            <button onClick={() => setOdds(true)} className="mx-auto mt-1.5 flex h-11 items-center gap-1.5 px-3 text-[13.5px] font-semibold" style={{ color: "#fff" }}>
               Prizes, odds &amp; rules<Icon d={I.chev} size={14} />
             </button>
           </div>

@@ -10,7 +10,7 @@ import { Field } from "./Info";
 import { DemoNote, PageHeader } from "./PageHeader";
 import { I, Icon, T, VialImg } from "./ui";
 
-const ring = { boxShadow: "inset 0 0 0 1px rgba(11,42,44,.06), 0 20px 40px -34px rgba(11,42,44,.5)" };
+const ring = { boxShadow: "inset 0 0 0 1px rgba(7,13,24,.06), 0 20px 40px -34px rgba(7,13,24,.5)" };
 
 type Order = { id: string; date: string; status: "Delivered" | "Shipped" | "Processing"; lines: [string, number][]; shipping: number };
 export const DEMO_ORDERS: Order[] = [
@@ -36,7 +36,7 @@ export function AccountAuth() {
         <div className="rounded-[30px] bg-white p-6 sm:p-8" style={ring}>
           {mode !== "forgot" && (
             <div className="mb-6 grid grid-cols-2 rounded-full p-1" style={{ background: T.mist }} role="tablist">
-              {tabs.map(([m, l]) => <button key={m} role="tab" aria-selected={mode === m} onClick={() => { setMode(m); setSent(false); }} className="h-11 rounded-full text-[14px] font-bold transition-colors" style={mode === m ? { background: "#fff", color: T.ink, boxShadow: "0 4px 12px -6px rgba(11,42,44,.3)" } : { color: T.muted }}>{l}</button>)}
+              {tabs.map(([m, l]) => <button key={m} role="tab" aria-selected={mode === m} onClick={() => { setMode(m); setSent(false); }} className="h-11 rounded-full text-[14px] font-bold transition-colors" style={mode === m ? { background: "#fff", color: T.ink, boxShadow: "0 4px 12px -6px rgba(7,13,24,.3)" } : { color: T.muted }}>{l}</button>)}
             </div>
           )}
           <form onSubmit={go} className="grid gap-4">
@@ -44,7 +44,7 @@ export function AccountAuth() {
             <Field id="a-email" label="Email" type="email" autoComplete="email" />
             {mode !== "forgot" && <Field id="a-pass" label="Password" type="password" autoComplete={mode === "register" ? "new-password" : "current-password"} />}
             {mode === "register" && (
-              <label className="flex items-start gap-3 text-[14px]" style={{ color: T.ink }}><input type="checkbox" required className="mt-1 size-5 accent-[#0E7F7A]" />I am 21 or older and purchasing for laboratory research only.</label>
+              <label className="flex items-start gap-3 text-[14px]" style={{ color: T.ink }}><input type="checkbox" required className="mt-1 size-5 accent-[#2357B5]" />I am 21 or older and purchasing for laboratory research only.</label>
             )}
             <button className="zb mt-1 h-13 rounded-full py-3.5 text-[15px] font-bold">{mode === "forgot" ? "Send reset link" : mode === "register" ? "Create account" : "Sign in"}</button>
             <p className="min-h-5 text-[13px]" aria-live="polite" style={{ color: T.teal }}>{sent ? "Preview only: no email was sent." : ""}</p>
@@ -72,7 +72,7 @@ export function AccountShell({ path, title, children }: { path: string; title: s
     <>
       <DemoNote>Demo account: sample data, nothing here is real or saved</DemoNote>
       <section className="mx-auto mt-4 grid max-w-[1320px] gap-6 px-4 lg:grid-cols-[260px_1fr]">
-        <nav aria-label="Account" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] lg:mx-0 lg:flex-col lg:self-start lg:rounded-[26px] lg:bg-white lg:p-3 lg:[box-shadow:inset_0_0_0_1px_rgba(11,42,44,.06)]">
+        <nav aria-label="Account" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] lg:mx-0 lg:flex-col lg:self-start lg:rounded-[26px] lg:bg-white lg:p-3 lg:[box-shadow:inset_0_0_0_1px_rgba(7,13,24,.06)]">
           {NAV.map(([l, h, ic]) => {
             const on = path === h;
             return <a key={h} href={h} aria-current={on ? "page" : undefined} className="flex h-11 shrink-0 items-center gap-2.5 rounded-full px-4 text-[14px] font-semibold lg:rounded-2xl" style={on ? { background: T.ink, color: "#fff" } : { background: "#fff", color: T.ink }}><Icon d={ic} size={16} />{l}</a>;
@@ -93,14 +93,14 @@ function Box({ children, className = "" }: { children: ReactNode; className?: st
 }
 
 function Status({ s }: { s: Order["status"] }) {
-  const st = s === "Delivered" ? { background: "#DDF5EF", color: T.teal } : s === "Shipped" ? { background: "#E5F0FF", color: "#1D4E89" } : { background: "#FFF4E5", color: "#8A4B00" };
+  const st = s === "Delivered" ? { background: "#D9E8FC", color: T.teal } : s === "Shipped" ? { background: "#E5F0FF", color: "#1D4E89" } : { background: "#FFF4E5", color: "#8A4B00" };
   return <span className="rounded-full px-2.5 py-1 text-[12px] font-bold" style={st}>{s}</span>;
 }
 
 function OrderRow({ o }: { o: Order }) {
   return (
     <a href={`${LINKS.orders}/${o.id}`} className="flex items-center gap-4 rounded-[20px] bg-white p-4 transition-shadow hover:shadow-md" style={ring}>
-      <div className="flex -space-x-4">{o.lines.slice(0, 3).map(([sku]) => <span key={sku} className="grid h-14 w-11 place-items-center rounded-xl ring-2 ring-white" style={{ background: "linear-gradient(180deg,#EAF6F4,#CCE9E3)" }}><VialImg src={bySku(sku).v.image} alt="" sizes="30px" className="h-12 w-auto" /></span>)}</div>
+      <div className="flex -space-x-4">{o.lines.slice(0, 3).map(([sku]) => <span key={sku} className="grid h-14 w-11 place-items-center rounded-xl ring-2 ring-white" style={{ background: "linear-gradient(180deg,#E8EFFC,#D4E2FE)" }}><VialImg src={bySku(sku).v.image} alt="" sizes="30px" className="h-12 w-auto" /></span>)}</div>
       <div className="min-w-0 flex-1">
         <p className="text-[15px] font-bold" style={{ color: T.ink }}>{o.id}</p>
         <p className="text-[13px]" style={{ color: T.muted }}>{o.date} · {o.lines.reduce((s, [, q]) => s + q, 0)} items · {money(total(o))}</p>
@@ -140,7 +140,7 @@ export function OrderDetail({ id }: { id: string }) {
           <ul className="mt-4 divide-y" style={{ borderColor: T.line }}>
             {o.lines.map(([sku, q]) => { const { c, v } = bySku(sku); return (
               <li key={sku} className="flex items-center gap-4 py-3">
-                <span className="grid h-16 w-12 place-items-center rounded-xl" style={{ background: "linear-gradient(180deg,#EAF6F4,#CCE9E3)" }}><VialImg src={v.image} alt="" sizes="36px" className="h-14 w-auto" /></span>
+                <span className="grid h-16 w-12 place-items-center rounded-xl" style={{ background: "linear-gradient(180deg,#E8EFFC,#D4E2FE)" }}><VialImg src={v.image} alt="" sizes="36px" className="h-14 w-auto" /></span>
                 <div className="flex-1"><p className="font-bold" style={{ color: T.ink }}>{c.name}</p><p className="text-[13px]" style={{ color: T.muted }}>{v.strength} · Qty {q}</p></div>
                 <p className="font-bold tabular-nums" style={{ color: T.ink }}>{money(v.price * q)}</p>
               </li>
@@ -165,7 +165,7 @@ export function Addresses() {
     <AccountShell path={`${LINKS.account}/addresses`} title="Addresses">
       <div className="grid gap-4 md:grid-cols-2">
         <Box><p className="text-[13px] font-bold" style={{ color: T.teal }}>Default shipping</p><address className="mt-2 not-italic leading-relaxed" style={{ color: T.ink }}>Sample Lab<br />100 Example Street<br />Chicago, IL 60601</address></Box>
-        <button className="grid min-h-[140px] place-items-center rounded-[24px] border-2 border-dashed text-[15px] font-bold" style={{ borderColor: "rgba(11,42,44,.15)", color: T.teal }}><span className="flex items-center gap-2"><Icon d={I.plus} size={17} />Add an address</span></button>
+        <button className="grid min-h-[140px] place-items-center rounded-[24px] border-2 border-dashed text-[15px] font-bold" style={{ borderColor: "rgba(7,13,24,.15)", color: T.teal }}><span className="flex items-center gap-2"><Icon d={I.plus} size={17} />Add an address</span></button>
       </div>
     </AccountShell>
   );
@@ -214,7 +214,7 @@ export function Settings() {
       <form onSubmit={(e) => { e.preventDefault(); setSaved(true); }} className="grid max-w-[640px] gap-4 rounded-[24px] bg-white p-6" style={ring}>
         <Field id="s-name" label="Full name" autoComplete="name" defaultValue="Sample Researcher" />
         <Field id="s-email" label="Email" type="email" autoComplete="email" defaultValue="researcher@example.com" />
-        <label className="flex items-center gap-3 text-[14.5px]" style={{ color: T.ink }}><input type="checkbox" defaultChecked className="size-5 accent-[#0E7F7A]" />Email me about restocks and new lab reports</label>
+        <label className="flex items-center gap-3 text-[14.5px]" style={{ color: T.ink }}><input type="checkbox" defaultChecked className="size-5 accent-[#2357B5]" />Email me about restocks and new lab reports</label>
         <button className="zb h-12 rounded-full text-[15px] font-bold sm:w-48">Save changes</button>
         <p className="min-h-5 text-[13px]" aria-live="polite" style={{ color: T.teal }}>{saved ? "Preview only: changes aren't saved." : ""}</p>
       </form>

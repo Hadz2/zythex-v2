@@ -26,11 +26,11 @@ export type Reward = {
 };
 
 export const TOTAL = 100000;
-const GLOW: Record<Rarity, string> = { Common: "#dfe9ea", Uncommon: "#8FD9CF", Rare: "#45ffe6", Epic: "#B58CFF", Legendary: "#F2C76B", Mythic: "#9FE8FF" };
+const GLOW: Record<Rarity, string> = { Common: "#DCE7FA", Uncommon: "#78ABED", Rare: "#78abed", Epic: "#B58CFF", Legendary: "#F2C76B", Mythic: "#9FE8FF" };
 type Row = { id: string; rarity: string; reward: string; weight: number; webp: string };
 
 function build(rows: Row[]): Reward[] {
-  return rows.map((r) => ({ id: r.id, rarity: r.rarity as Rarity, reward: r.reward, weight: r.weight, src: `/c5v/rewards/${r.webp}`, glow: GLOW[r.rarity as Rarity] ?? "#45ffe6" }));
+  return rows.map((r) => ({ id: r.id, rarity: r.rarity as Rarity, reward: r.reward, weight: r.weight, src: `/c5v/rewards/${r.webp}`, glow: GLOW[r.rarity as Rarity] ?? "#78abed" }));
 }
 
 /** The table is only usable when it is exactly what the brief says: integer weights summing to TOTAL. */

@@ -13,12 +13,11 @@
 import { motion, useAnimate, useInView, useMotionValue, useTransform, type AnimationPlaybackControls, type MotionValue } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { LINKS, SHIPPING } from "./config";
-import { Particles } from "./Particles";
 import { useSafeReduce } from "./useSafeReduce";
 
-const INK = "#0B2A2C", TEAL = "#0E7F7A", MUTED = "#365455";
+const INK = "#0A0A0A", TEAL = "#2357B5", MUTED = "#343B48";
 // status dots before they light up (explicit, so a Replay mid-run always starts from these)
-const IDLE = "#D9E7E4", CLEAR = "rgba(11,42,44,0)";
+const IDLE = "#D5E2F9", CLEAR = "rgba(7,13,24,0)";
 const P = "/c5f/pouch/";
 // vial slots on the 1254 px pouch canvas: x 300 / 612, y 438, height 612 (vial image is 640 × 1141)
 const VIAL_W = (612 * 640) / 1141 / 1254;
@@ -31,11 +30,32 @@ const pct = (n: number) => `${(n * 100).toFixed(3)}%`;
 // ridges centred on y 117; the mouth band that changes when it seals ends at y 192 (20%)
 const TRACK = { from: 0.215, to: 0.785, y: 117 / 960, band: 20 };
 const slideX = (v: number) => TRACK.from + v * (TRACK.to - TRACK.from);
-/** Closed foil: everything left of the slider, and the body below the mouth band. At the right stop the last fold flattens. */
-const sealClip = (v: number) => { const e = v >= 1 ? 100 : slideX(v) * 100; return `polygon(0% 0%, ${e}% 0%, ${e}% ${TRACK.band}%, 100% ${TRACK.band}%, 100% 100%, 0% 100%)`; };
+/** Closed foil (as a mask): everything left of the slider, and the body below the mouth band. At the right stop the last fold flattens. */
+const sealClip = (v: number) => {
+  if (v >= 1) return "linear-gradient(#000,#000)";
+  // soft edge (about 2% wide) that stays under the slider, so the closed and open foil never show a hard seam
+  const e = slideX(v) * 100;
+  return `linear-gradient(90deg,#000 ${(e - 1.8).toFixed(2)}%,transparent ${(e + 0.3).toFixed(2)}%) 0 0/100% ${TRACK.band}% no-repeat, linear-gradient(#000,#000) 0 100%/100% ${100 - TRACK.band + 0.5}% no-repeat`;
+};
 // open front lip, measured from front-open.webp (top edge of the foil at x), for the ridge on the open side
 const LIP = [[174, 134], [200, 138], [260, 145], [320, 151], [380, 154], [440, 157], [500, 157], [560, 155], [620, 152], [680, 147], [740, 140], [786, 134]];
-const LIP_D = LIP.map(([x, y], i) => `${i ? "L" : "M"}${x} ${y + 5}`).join(" ");
+const lipY = (x: number) => {
+  for (let i = 1; i < LIP.length; i++) if (x <= LIP[i][0]) { const [x0, y0] = LIP[i - 1], [x1, y1] = LIP[i]; return y0 + ((x - x0) / (x1 - x0)) * (y1 - y0); }
+  return LIP[LIP.length - 1][1];
+};
+const ss = (t: number) => { const c = Math.min(1, Math.max(0, t)); return c * c * (3 - 2 * c); };
+/** The two rails of the track as one continuous path each, from the same progress as the slider:
+ *  interlocked (y 113 / 121) behind the slider, separating inside it, fully apart ahead of it
+ *  (upper rail on the back lip at y 106, lower rail on the front lip). */
+const RAIL_X = Array.from({ length: 103 }, (_, i) => 174 + i * 6);
+const rails = (v: number) => {
+  const j = v >= 1 ? 2000 : slideX(v) * 960; // junction = slider centre; sealed end: no open part
+  const xs = [...RAIL_X, j - 10, j, j + 10, j + 20, j + 32].filter((x) => x >= 174 && x <= 786).sort((p, q) => p - q);
+  const top = xs.map((x) => [x, 113 + (106 - 113) * ss((x - j + 12) / 64)]);
+  const bot = xs.map((x) => [x, 121 + (lipY(x) + 5 - 121) * ss((x - j + 12) / 150)]);
+  const d = (pts: number[][], dy = 0) => pts.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)} ${(y + dy).toFixed(2)}`).join(" ");
+  return { t: d(top), ts: d(top, 3.5), b: d(bot), bs: d(bot, 3.5) };
+};
 
 function Layer({ name, alt = "", data, clip }: { name: string; alt?: string; data?: string; clip?: MotionValue<string> }) {
   return (
@@ -49,7 +69,7 @@ function Layer({ name, alt = "", data, clip }: { name: string; alt?: string; dat
       height={960}
       draggable={false}
       className="absolute inset-0 h-full w-full select-none"
-      style={clip ? { clipPath: clip } : undefined}
+      style={clip ? { WebkitMask: clip, mask: clip } : undefined}
     />
   );
 }
@@ -68,20 +88,23 @@ export function Pouch() {
   const zp = useMotionValue(1); // 0 open … 1 sealed; starts sealed so no-JS and reduced motion show the finished pouch
   const clip = useTransform(zp, sealClip);
   const sliderLeft = useTransform(zp, (v) => `${slideX(v) * 100}%`);
-  const shutClip = useTransform(zp, (v) => `inset(0 ${100 - (v >= 1 ? 100 : slideX(v) * 100)}% 0 0)`);
-  const openClip = useTransform(zp, (v) => `inset(0 0 0 ${v >= 1 ? 100 : slideX(v) * 100}%)`);
+  const crease = useTransform(zp, (v) => (v <= 0 || v >= 1 ? 0 : Math.min(1, v * 8, (1 - v) * 8)));
+  const railT = useTransform(zp, (v) => rails(v).t);
+  const railTs = useTransform(zp, (v) => rails(v).ts);
+  const railB = useTransform(zp, (v) => rails(v).b);
+  const railBs = useTransform(zp, (v) => rails(v).bs);
   const set = (sel: string, kf: Record<string, unknown>) => animate(sel, kf as never, { duration: 0 });
   const reset = () => {
     set("[data-p=group]", { opacity: 0, y: "7%", rotate: 0, scale: 1 });
     set("[data-p=closed]", { opacity: 0 });
     zp.set(0);
-    set("[data-p=v0]", { opacity: 0, y: "-114%", rotate: -11, scale: 0.92 });
-    set("[data-p=v1]", { opacity: 0, y: "-114%", rotate: 10, scale: 0.92 });
+    set("[data-p=v0]", { opacity: 0, y: "-84%", rotate: -11, scale: 0.92 });
+    set("[data-p=v1]", { opacity: 0, y: "-84%", rotate: 10, scale: 0.92 });
     set("[data-p=group]", { scaleY: 1 });
     set("[data-p=shadow]", { opacity: 0, scaleX: 0.8 });
     set("[data-s=line]", { scaleX: 0 });
-    set("[data-s=d0]", { backgroundColor: "#D9E7E4", color: "rgba(11,42,44,0)" });
-    set("[data-s=d1]", { backgroundColor: "#D9E7E4", color: "rgba(11,42,44,0)" });
+    set("[data-s=d0]", { backgroundColor: "#D5E2F9", color: "rgba(7,13,24,0)" });
+    set("[data-s=d1]", { backgroundColor: "#D5E2F9", color: "rgba(7,13,24,0)" });
   };
 
   const play = () => {
@@ -100,8 +123,8 @@ export function Pouch() {
       ["[data-p=v0]", { opacity: [0, 1], scale: [0.92, 1], rotate: [-11, -6] }, { duration: 0.4, ease: e, at: 0.7 }],
       ["[data-p=v1]", { opacity: [0, 1], scale: [0.92, 1], rotate: [10, 5] }, { duration: 0.4, ease: e, at: 0.88 }],
       // 3. they drop in behind the printed front panel and settle in the window
-      ["[data-p=v0]", { y: ["-114%", "0%"], rotate: [-6, 0] }, { duration: 0.75, ease: [0.5, 0, 0.2, 1], at: 1.15 }],
-      ["[data-p=v1]", { y: ["-114%", "0%"], rotate: [5, 0] }, { duration: 0.75, ease: [0.5, 0, 0.2, 1], at: 1.3 }],
+      ["[data-p=v0]", { y: ["-84%", "0%"], rotate: [-6, 0] }, { duration: 0.75, ease: [0.5, 0, 0.2, 1], at: 1.15 }],
+      ["[data-p=v1]", { y: ["-84%", "0%"], rotate: [5, 0] }, { duration: 0.75, ease: [0.5, 0, 0.2, 1], at: 1.3 }],
       // 4. the slider closes the track left to right; zp drives slider, seam mask and ridges together
       ["[data-p=closed]", { opacity: [0, 1] }, { duration: 0.001, at: zipAt }],
       [zp, [0, 1], { duration: 0.95, ease: [0.45, 0, 0.55, 1], at: zipAt }],
@@ -165,18 +188,18 @@ export function Pouch() {
   }, [visible, playing]);
 
   return (
-    <section id="inside" className="mx-auto mt-20 max-w-[1320px] scroll-mt-24 px-4 sm:mt-28" aria-labelledby="v3-inside">
-      <div ref={scope} className="relative overflow-hidden rounded-[32px] px-5 pb-6 pt-9 sm:rounded-[36px] sm:px-10 sm:pb-10 sm:pt-12 lg:px-14" style={{ background: "#FFFFFF", boxShadow: "0 24px 50px -36px rgba(11,42,44,.35), inset 0 0 0 1px rgba(11,42,44,.05)" }}>
-        <Particles />
+    <section id="inside" className="mx-auto mt-6 max-w-[1320px] scroll-mt-24 px-4 sm:mt-8" aria-labelledby="v3-inside">
+      <div ref={scope} className="relative overflow-hidden rounded-[32px] px-5 pb-6 pt-7 sm:rounded-[36px] sm:px-10 sm:pb-10 sm:pt-10 lg:px-14" style={{ background: "#FFFFFF", boxShadow: "0 24px 50px -36px rgba(7,13,24,.35), inset 0 0 0 1px rgba(7,13,24,.05)" }}>
         <div className="relative grid items-center gap-6 lg:grid-cols-[1.05fr_1fr] lg:gap-12">
-          <div className="lg:order-2">
+          <div>
             <h2 id="v3-inside" className="text-[30px] font-extrabold leading-[1.04] tracking-[-0.04em] text-balance sm:text-[44px]" style={{ color: INK }}>Inside every Zythex order</h2>
             <p className="mt-3 max-w-[460px] text-[15.5px] leading-relaxed sm:text-[16.5px]" style={{ color: MUTED }}>{SHIPPING.packaging}</p>
             <div className="mt-6 hidden lg:block"><Dispatch onReplay={replay} canReplay={!reduce} playing={playing} /></div>
           </div>
 
-          <div ref={stage} className="relative mx-auto aspect-[1/1.25] w-full max-w-[300px] min-[400px]:max-w-[340px] sm:max-w-[440px] lg:order-1 lg:max-w-[520px]" role="img" aria-label="A sealed Zythex pouch holding a BPC-157 vial and a GHK-Cu vial, seen through its clear window">
-            <div aria-hidden data-p="shadow" className="absolute inset-x-[18%] bottom-[1.5%] h-[5%] rounded-[50%]" style={{ background: "radial-gradient(closest-side, rgba(11,42,44,.32), transparent)" }} />
+          <div ref={stage} className="relative mx-auto aspect-[1/1.08] w-full max-w-[300px] min-[400px]:max-w-[340px] sm:max-w-[440px] lg:max-w-[520px]" role="img" aria-label="A sealed Zythex pouch holding a BPC-157 vial and a GHK-Cu vial, seen through its clear window">
+            <div aria-hidden className="absolute inset-[4%_-6%_0] rounded-[50%]" style={{ background: "radial-gradient(closest-side, #EDF5FF 0%, #F4F8FE 60%, rgba(255,255,255,0) 100%)" }} />
+            <div aria-hidden data-p="shadow" className="absolute inset-x-[18%] bottom-[1.5%] h-[5%] rounded-[50%]" style={{ background: "radial-gradient(closest-side, rgba(7,13,24,.32), transparent)" }} />
             <div aria-hidden data-p="group" className="absolute inset-x-0 bottom-0 aspect-square will-change-transform" style={{ transformOrigin: "50% 80%" }}>
               <Layer name="back-open" />
               <Layer name="back-closed" data="closed" clip={clip} />
@@ -198,28 +221,22 @@ export function Pouch() {
               ))}
               <Layer name="front-open" />
               <Layer name="front-closed" data="closed" clip={clip} />
-              {/* resealable track: two fine raised ridges, interlocked behind the slider, apart on the open lips ahead of it */}
+              {/* resealable track: two rails, interlocked behind the slider, converging inside it, apart ahead of it (one path each, no seams) */}
               <svg viewBox="0 0 960 960" className="pointer-events-none absolute inset-0 h-full w-full">
-                <motion.g style={{ clipPath: shutClip }}>
-                  <path d="M174 113 H786" stroke="rgba(255,255,255,.75)" strokeWidth="2.2" />
-                  <path d="M174 116.5 H786" stroke="rgba(11,42,44,.2)" strokeWidth="1.4" />
-                  <path d="M174 121 H786" stroke="rgba(255,255,255,.7)" strokeWidth="2.2" />
-                  <path d="M174 124.5 H786" stroke="rgba(11,42,44,.18)" strokeWidth="1.4" />
-                </motion.g>
-                <motion.g style={{ clipPath: openClip }}>
-                  <path d="M174 106 H786" stroke="rgba(255,255,255,.8)" strokeWidth="2.2" />
-                  <path d="M174 109.5 H786" stroke="rgba(11,42,44,.22)" strokeWidth="1.4" />
-                  <path d={LIP_D} fill="none" stroke="rgba(255,255,255,.85)" strokeWidth="2.2" strokeLinejoin="round" />
-                  <path d={LIP_D} transform="translate(0 3.5)" fill="none" stroke="rgba(11,42,44,.22)" strokeWidth="1.4" strokeLinejoin="round" />
-                </motion.g>
+                <motion.path d={railT} fill="none" stroke="rgba(255,255,255,.82)" strokeWidth="2.2" strokeLinejoin="round" />
+                <motion.path d={railTs} fill="none" stroke="rgba(7,13,24,.2)" strokeWidth="1.4" strokeLinejoin="round" />
+                <motion.path d={railB} fill="none" stroke="rgba(255,255,255,.8)" strokeWidth="2.2" strokeLinejoin="round" />
+                <motion.path d={railBs} fill="none" stroke="rgba(7,13,24,.2)" strokeWidth="1.4" strokeLinejoin="round" />
                 {/* end stops at the side seams */}
-                {[170, 782].map((x) => <rect key={x} x={x} y={104} width={8} height={26} rx={3} fill="#D7DDDD" stroke="rgba(11,42,44,.25)" strokeWidth="1" />)}
+                {[170, 782].map((x) => <rect key={x} x={x} y={104} width={8} height={26} rx={3} fill="#D7DDDD" stroke="rgba(7,13,24,.25)" strokeWidth="1" />)}
               </svg>
+              {/* the film flexes a little where the track has just closed */}
+              <motion.span aria-hidden className="pointer-events-none absolute block h-[4.5%] w-[14%] -translate-x-full -translate-y-1/2 rounded-[50%]" style={{ left: sliderLeft, top: `${TRACK.y * 100 + 0.6}%`, opacity: crease, background: "radial-gradient(closest-side, rgba(255,255,255,.75), rgba(255,255,255,0))", mixBlendMode: "soft-light" }} />
               {/* the slider: matte frosted silver, narrow rim, grip ribs, contact shadow; the front lip dips under the grip */}
               <motion.span className="absolute z-[1] block h-[5.2%] w-[6.6%] -translate-x-1/2 -translate-y-1/2" style={{ left: sliderLeft, top: `${TRACK.y * 100}%` }}>
-                <span className="absolute left-[-30%] right-[-30%] top-[78%] h-[55%] rounded-[50%]" style={{ background: "radial-gradient(closest-side, rgba(11,42,44,.32), transparent)" }} />
-                <span className="absolute inset-0 rounded-[30%/40%]" style={{ background: "linear-gradient(180deg,#F3F5F5 0%,#DCE1E1 45%,#BCC4C4 100%)", boxShadow: "inset 0 0 0 1px rgba(11,42,44,.22), inset 0 1.5px 0 rgba(255,255,255,.9), 0 2px 3px rgba(11,42,44,.28)" }} />
-                <span className="absolute inset-x-[24%] inset-y-[26%] rounded-[3px]" style={{ background: "repeating-linear-gradient(90deg, rgba(11,42,44,.24) 0 1.5px, transparent 1.5px 4px)" }} />
+                <span className="absolute left-[-30%] right-[-30%] top-[78%] h-[55%] rounded-[50%]" style={{ background: "radial-gradient(closest-side, rgba(7,13,24,.32), transparent)" }} />
+                <span className="absolute inset-0 rounded-[30%/40%]" style={{ background: "linear-gradient(180deg,#F3F5F5 0%,#DCE1E1 45%,#BCC4C4 100%)", boxShadow: "inset 0 0 0 1px rgba(7,13,24,.22), inset 0 1.5px 0 rgba(255,255,255,.9), 0 2px 3px rgba(7,13,24,.28)" }} />
+                <span className="absolute inset-x-[24%] inset-y-[26%] rounded-[3px]" style={{ background: "repeating-linear-gradient(90deg, rgba(7,13,24,.24) 0 1.5px, transparent 1.5px 4px)" }} />
               </motion.span>
             </div>
           </div>
@@ -275,7 +292,7 @@ function Dispatch({ onReplay, canReplay, playing, compact = false }: { onReplay:
   const cutoff = useCutoff();
   const steps = [["Packed", "Sealed in its pouch"], ["Shipped", "Tracking emailed"], ["Delivered", SHIPPING.delivery || SHIPPING.carriers[0]]];
   return (
-    <div className={`rounded-[24px] bg-white ${compact ? "p-4" : "p-6"}`} style={{ boxShadow: "0 24px 50px -30px rgba(11,42,44,.45), inset 0 0 0 1px rgba(11,42,44,.06)", color: INK }}>
+    <div className={`rounded-[24px] bg-white ${compact ? "p-4" : "p-6"}`} style={{ boxShadow: "0 24px 50px -30px rgba(7,13,24,.45), inset 0 0 0 1px rgba(7,13,24,.06)", color: INK }}>
       <div className="flex items-start justify-between gap-3">
         <div>
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -290,12 +307,12 @@ function Dispatch({ onReplay, canReplay, playing, compact = false }: { onReplay:
       </div>
 
       <ol className={`relative grid grid-cols-3 ${compact ? "mt-4" : "mt-6"}`} aria-label="How an order moves">
-        <span aria-hidden className="absolute left-[16.6%] right-[16.6%] top-[13px] h-[2px] rounded-full" style={{ background: "#D9E7E4" }} />
+        <span aria-hidden className="absolute left-[16.6%] right-[16.6%] top-[13px] h-[2px] rounded-full" style={{ background: "#D5E2F9" }} />
         <span aria-hidden data-s="line" className="absolute left-[16.6%] top-[13px] h-[2px] w-[33.3%] origin-left rounded-full" style={{ background: TEAL }} />
         {steps.map(([t, d], i) => (
           <li key={t} className="relative flex flex-col items-center text-center">
-            <span data-s={i < 2 ? `d${i}` : undefined} className="grid size-7 place-items-center rounded-full" style={i < 2 ? { background: TEAL, color: "#fff" } : { background: "#fff", boxShadow: "inset 0 0 0 2px #D9E7E4" }}>
-              {i < 2 ? <svg width="13" height="13" viewBox="0 0 24 24" aria-hidden><path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" strokeWidth="2.6" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg> : <span className="size-2 rounded-full" style={{ background: "#B8CFCB" }} />}
+            <span data-s={i < 2 ? `d${i}` : undefined} className="grid size-7 place-items-center rounded-full" style={i < 2 ? { background: TEAL, color: "#fff" } : { background: "#fff", boxShadow: "inset 0 0 0 2px #D5E2F9" }}>
+              {i < 2 ? <svg width="13" height="13" viewBox="0 0 24 24" aria-hidden><path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" strokeWidth="2.6" fill="none" strokeLinecap="round" strokeLinejoin="round" /></svg> : <span className="size-2 rounded-full" style={{ background: "#BECAE0" }} />}
             </span>
             <span className="mt-2 text-[13px] font-bold">{t}</span>
             <span className="text-[11.5px] leading-tight" style={{ color: MUTED }}>{d}</span>
@@ -303,7 +320,7 @@ function Dispatch({ onReplay, canReplay, playing, compact = false }: { onReplay:
         ))}
       </ol>
 
-      <dl className={`grid grid-cols-2 gap-x-4 gap-y-2 border-t text-[13px] ${compact ? "mt-4 pt-3" : "mt-6 pt-4"}`} style={{ borderColor: "rgba(11,42,44,.08)" }}>
+      <dl className={`grid grid-cols-2 gap-x-4 gap-y-2 border-t text-[13px] ${compact ? "mt-4 pt-3" : "mt-6 pt-4"}`} style={{ borderColor: "rgba(7,13,24,.08)" }}>
         {[["Carriers", SHIPPING.carriers.join(" and ")], ["Ships to", "United States"], ["Shipping", `Free over $${SHIPPING.freeOver}`], ["Insured", `Up to $${SHIPPING.insurance}`]].map(([k, v]) => (
           <div key={k}><dt className="text-[11.5px]" style={{ color: MUTED }}>{k}</dt><dd className="font-semibold">{v}</dd></div>
         ))}
@@ -314,7 +331,7 @@ function Dispatch({ onReplay, canReplay, playing, compact = false }: { onReplay:
           <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden><path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" /></svg>
         </a>
         {canReplay && (
-          <button onClick={onReplay} className="inline-flex h-11 items-center gap-2 rounded-full px-5 text-[14px] font-semibold transition-[transform,opacity] active:scale-[.97] disabled:opacity-45" style={{ background: "#EEF6F5", color: INK }}>
+          <button onClick={onReplay} className="inline-flex h-11 items-center gap-2 rounded-full px-5 text-[14px] font-semibold transition-[transform,opacity] active:scale-[.97] disabled:opacity-45" style={{ background: "#EFF5FD", color: INK }}>
             <motion.svg width="15" height="15" viewBox="0 0 24 24" aria-hidden animate={{ rotate: playing ? -360 : 0 }} transition={playing ? { duration: 1.2, repeat: Infinity, ease: "linear" } : { duration: 0 }}><path d="M4 12a8 8 0 1 0 2.3-5.7M4 4v4h4" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" /></motion.svg>
             Replay
           </button>

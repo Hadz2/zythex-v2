@@ -22,14 +22,14 @@ export function Rack({ cat, setCat }: { cat: Cat; setCat: (c: Cat) => void }) {
   const count = (c: Cat) => CATALOG.filter((p) => inCat(p.kind, c)).length;
   return (
     <section className="mx-auto mt-10 max-w-[1320px] px-4 sm:mt-14" aria-labelledby="v3-rack">
-      <div className="relative grid items-center gap-3 overflow-hidden rounded-[30px] px-3 pb-4 pt-7 sm:rounded-[34px] sm:px-10 sm:pb-6 sm:pt-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-10 lg:py-10" style={{ background: "#FFFFFF", boxShadow: "0 24px 50px -36px rgba(11,42,44,.35), inset 0 0 0 1px rgba(11,42,44,.05)" }}>
+      <div className="relative grid items-center gap-3 overflow-hidden rounded-[30px] px-3 pb-4 pt-7 sm:rounded-[34px] sm:px-10 sm:pb-6 sm:pt-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-10 lg:py-10" style={{ background: "#FFFFFF", boxShadow: "0 24px 50px -36px rgba(7,13,24,.35), inset 0 0 0 1px rgba(7,13,24,.05)" }}>
         <div className="px-2 sm:px-0">
           <h2 id="v3-rack" className="text-[26px] font-extrabold tracking-[-0.035em] sm:text-[34px]" style={{ color: T.ink }}>Shop by category</h2>
           <p className="mt-1.5 max-w-[340px] text-[14.5px] sm:text-[15.5px]" style={{ color: T.muted }}>Pick a slot. The products below change to match.</p>
         </div>
 
         <nav aria-label="Shop by category" className="relative mx-auto w-full max-w-[460px] pt-3 sm:max-w-[520px] lg:max-w-[600px]">
-          <div aria-hidden className="absolute inset-x-[2%] h-[22%] rounded-t-[16px]" style={{ bottom: "30%", background: "linear-gradient(180deg,rgba(255,255,255,.6),rgba(212,235,230,.85))", boxShadow: "inset 0 1px 0 #fff, inset 0 0 0 1px rgba(14,127,122,.10)" }} />
+          <div aria-hidden className="absolute inset-x-[2%] h-[22%] rounded-t-[16px]" style={{ bottom: "30%", background: "linear-gradient(180deg,rgba(255,255,255,.6),rgba(218,230,252,.85))", boxShadow: "inset 0 1px 0 #fff, inset 0 0 0 1px rgba(35,87,181,.10)" }} />
           <ul className="relative grid grid-cols-3">
             {RACK.map((x, i) => {
               const on = cat === x.id;
@@ -44,14 +44,14 @@ export function Rack({ cat, setCat }: { cat: Cat; setCat: (c: Cat) => void }) {
                     className="group relative block aspect-[1/1.42] w-full touch-manipulation select-none rounded-[18px] outline-offset-2 transition-transform duration-100 active:scale-[.965] [-webkit-tap-highlight-color:transparent]"
                   >
                     {/* top face with the slot opening */}
-                    <span aria-hidden className="absolute inset-x-0 bottom-[30%] h-[7%]" style={{ background: "linear-gradient(180deg,#F7FCFB,#DDEFEB)" }}>
-                      <span className="absolute left-1/2 top-1/2 h-[64%] w-[64%] -translate-x-1/2 -translate-y-1/2 rounded-[50%]" style={{ background: "radial-gradient(closest-side, rgba(11,42,44,.32), rgba(11,42,44,.12) 70%, transparent)" }} />
-                      <span className="absolute left-1/2 top-1/2 h-[150%] w-[80%] -translate-x-1/2 -translate-y-1/2 rounded-[50%]" style={{ background: "radial-gradient(closest-side, rgba(14,127,122,.55), rgba(143,217,207,.35) 55%, transparent)", opacity: on ? 1 : 0, transition: t("opacity") }} />
+                    <span aria-hidden className="absolute inset-x-0 bottom-[30%] h-[7%]" style={{ background: "linear-gradient(180deg,#F6F9FE,#DAE6FA)" }}>
+                      <span className="absolute left-1/2 top-1/2 h-[64%] w-[64%] -translate-x-1/2 -translate-y-1/2 rounded-[50%]" style={{ background: "radial-gradient(closest-side, rgba(7,13,24,.32), rgba(7,13,24,.12) 70%, transparent)" }} />
+                      <span className="absolute left-1/2 top-1/2 h-[150%] w-[80%] -translate-x-1/2 -translate-y-1/2 rounded-[50%]" style={{ background: "radial-gradient(closest-side, rgba(35,87,181,.55), rgba(120,171,237,.35) 55%, transparent)", opacity: on ? 1 : 0, transition: t("opacity") }} />
                     </span>
                     {/* light rising from the lit slot */}
-                    <span aria-hidden className="absolute bottom-[33%] left-1/2 h-[46%] w-[78%] rounded-[50%]" style={{ background: "radial-gradient(closest-side, rgba(143,217,207,.5), rgba(143,217,207,0))", transformOrigin: "50% 100%", opacity: on ? 1 : 0, transform: `translateX(-50%) scaleY(${on ? 1 : 0.4})`, transition: t("opacity,transform", 380) }} />
+                    <span aria-hidden className="absolute bottom-[33%] left-1/2 h-[46%] w-[78%] rounded-[50%]" style={{ background: "radial-gradient(closest-side, rgba(120,171,237,.5), rgba(120,171,237,0))", transformOrigin: "50% 100%", opacity: on ? 1 : 0, transform: `translateX(-50%) scaleY(${on ? 1 : 0.4})`, transition: t("opacity,transform", 380) }} />
                     {/* contact shadow: tightens and fades as the product lifts */}
-                    <span aria-hidden className="absolute bottom-[32%] left-1/2 h-[4.5%] w-[48%] rounded-[50%]" style={{ background: "radial-gradient(closest-side, rgba(11,42,44,.4), transparent)", opacity: on ? 0.3 : 0.9, transform: `translateX(-50%) scaleX(${on ? 0.7 : 1})`, transition: t("opacity,transform") }} />
+                    <span aria-hidden className="absolute bottom-[32%] left-1/2 h-[4.5%] w-[48%] rounded-[50%]" style={{ background: "radial-gradient(closest-side, rgba(7,13,24,.4), transparent)", opacity: on ? 0.3 : 0.9, transform: `translateX(-50%) scaleX(${on ? 0.7 : 1})`, transition: t("opacity,transform") }} />
                     {/* the product: rests in the slot, lifts with a slight turn when chosen */}
                     <span aria-hidden className="absolute bottom-[13%] left-[20%] block w-[60%]" style={{ transform: on ? "translate3d(0,-27%,0) rotate(-2.5deg)" : "translate3d(0,0,0) rotate(0deg)", transformOrigin: "50% 100%", transition: t("transform") }}>
                       <span className="block transition-transform duration-300 ease-out [@media(hover:hover)]:group-hover:-translate-y-[3%]">
@@ -66,9 +66,9 @@ export function Rack({ cat, setCat }: { cat: Cat; setCat: (c: Cat) => void }) {
                       </span>
                     </span>
                     {/* front face with the category name */}
-                    <span className={`absolute inset-x-0 bottom-0 flex h-[30%] flex-col items-center justify-center gap-0.5 ${end}`} style={{ background: "linear-gradient(180deg,#FFFFFF 0%,#E6F3F0 100%)", boxShadow: on ? "inset 0 1.5px 0 rgba(14,127,122,.9), inset 0 10px 14px -10px rgba(14,127,122,.35)" : "inset 0 1.5px 0 rgba(143,217,207,.95), inset 0 -1px 0 rgba(14,127,122,.12)", transition: t("box-shadow") }}>
+                    <span className={`absolute inset-x-0 bottom-0 flex h-[30%] flex-col items-center justify-center gap-0.5 ${end}`} style={{ background: "linear-gradient(180deg,#FFFFFF 0%,#E4ECFB 100%)", boxShadow: on ? "inset 0 1.5px 0 rgba(35,87,181,.9), inset 0 10px 14px -10px rgba(35,87,181,.35)" : "inset 0 1.5px 0 rgba(120,171,237,.95), inset 0 -1px 0 rgba(35,87,181,.12)", transition: t("box-shadow") }}>
                       <span className="relative px-[clamp(5px,1.8vw,14px)] py-1 text-[clamp(11px,3.2vw,14px)] font-bold leading-tight">
-                        <span aria-hidden className="absolute inset-0 rounded-full max-[379px]:rounded-[10px]" style={{ boxShadow: `inset 0 0 0 1.5px ${T.teal}`, background: "rgba(143,217,207,.2)", opacity: on ? 1 : 0, transform: `scale(${on ? 1 : 0.88})`, transition: t("opacity,transform", 260) }} />
+                        <span aria-hidden className="absolute inset-0 rounded-full max-[379px]:rounded-[10px]" style={{ boxShadow: `inset 0 0 0 1.5px ${T.teal}`, background: "rgba(120,171,237,.2)", opacity: on ? 1 : 0, transform: `scale(${on ? 1 : 0.88})`, transition: t("opacity,transform", 260) }} />
                         <span className="relative block text-center min-[380px]:whitespace-nowrap" style={{ color: on ? T.teal : T.ink, transition: t("color", 200) }}>{x.t}</span>
                       </span>
                       <span className="hidden text-[12px] sm:block" style={{ color: T.muted }}>{count(x.id)} {count(x.id) === 1 ? "product" : "products"}</span>
@@ -78,7 +78,7 @@ export function Rack({ cat, setCat }: { cat: Cat; setCat: (c: Cat) => void }) {
               );
             })}
           </ul>
-          <div aria-hidden className="mx-auto -mt-2 h-6 w-[96%] rounded-[50%] sm:h-8" style={{ background: "radial-gradient(closest-side, rgba(11,42,44,.22), transparent)" }} />
+          <div aria-hidden className="mx-auto -mt-2 h-6 w-[96%] rounded-[50%] sm:h-8" style={{ background: "radial-gradient(closest-side, rgba(7,13,24,.22), transparent)" }} />
         </nav>
       </div>
     </section>

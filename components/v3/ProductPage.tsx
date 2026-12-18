@@ -13,14 +13,14 @@ import { offerStops, saleLive, useCart } from "./cart";
 import { Card } from "./Final";
 import { ResultSummary } from "./LotReport";
 import { labUrl, libraryHref, reportFor } from "./reports";
-import { CertPeek } from "./MotionFx";
+import { CertMissing, CertPeek } from "./MotionFx";
 import { I, Icon, T, VialImg, h2 } from "./ui";
 
 const TICK = <svg width="18" height="18" viewBox="0 0 24 24" fill="none" className="zb-tick" aria-hidden><path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>;
 
 export function ProductPage({ id }: { id: string }) {
   const c = byCompound(id);
-  const { add, net } = useCart();
+  const { add, net, ready } = useCart();
   const [sku, setSku] = useState(c.variants[0].sku);
   const [qty, setQty] = useState(1);
   const [state, setState] = useState<"idle" | "busy" | "ok">("idle");
@@ -96,27 +96,34 @@ export function ProductPage({ id }: { id: string }) {
         <a href={LINKS.home} className="hover:underline">Home</a> / <a href={LINKS.shop} className="hover:underline">Shop</a> / <span style={{ color: T.ink }}>{c.name}</span>
       </nav>
       <section className="mx-auto mt-4 grid max-w-[1320px] gap-4 px-4 lg:grid-cols-[1.05fr_1fr] lg:gap-10">
-        {/* image: full width, floating vial; strengths stacked so a switch is a crossfade with no reflow */}
+        {/* gallery: the floating vial on the left, a right-hand group (offer badge over the lot certificate) vertically
+            centred beside it; stacked under the vial on narrow screens. The vial keeps at least 20 px clear of
+            everything at the top and bottom of its float. Strengths are stacked so a switch is a crossfade. */}
         <div className="lg:sticky lg:top-24 lg:self-start">
-          <div className="relative grid h-[340px] w-full place-items-center overflow-hidden rounded-[28px] sm:h-[440px] lg:h-[560px] lg:rounded-[36px]"
-            style={{ background: "radial-gradient(75% 70% at 50% 42%, #FFFFFF 0%, #E5F7F3 58%, #C4EDE6 100%)", boxShadow: "inset 0 1px 0 rgba(255,255,255,.9), inset 0 -30px 60px -40px rgba(14,127,122,.25), 0 24px 50px -36px rgba(11,42,44,.5)" }}>
-            {bogo && <span className="absolute left-3.5 top-3.5 z-10 rounded-full px-3.5 py-1.5 text-[12.5px] font-bold text-white shadow-[0_8px_18px_-10px_rgba(14,127,122,.9)]" style={{ background: "linear-gradient(160deg,#15847C,#0B5553)" }}>Buy one, get one free</span>}
-            {!inStock && <span className="absolute right-3.5 top-3.5 z-10 rounded-full bg-white px-3 py-1.5 text-[12.5px] font-bold" style={{ color: T.ink }}>Sold out</span>}
-            {exact && <CertPeek key={exact.id} lot={exact.lot} lab={r.lab} href={labUrl(exact.id)} />}
-            <div className="zx-vshadow v3-shadow pointer-events-none absolute bottom-[9%] left-1/2 h-[6%] w-[34%] -translate-x-1/2 rounded-[50%]" style={{ background: "radial-gradient(closest-side, rgba(11,42,44,.32), transparent)", ["--dur" as string]: "5s" }} />
-            {c.variants.map((x, i) => (
-              <div key={x.sku} aria-hidden={x.sku !== sku} className="zx-vlayer pointer-events-none absolute inset-0 grid place-items-center transition-opacity duration-[240ms] ease-out" style={{ opacity: x.sku === sku ? 1 : 0 }}>
-                <div className="v3-float h-[80%]" style={{ ["--amp" as string]: "7px", ["--dur" as string]: "5s", ["--delay" as string]: "0s", viewTransitionName: i === 0 ? "zx-vial" : undefined }}>
-                  <VialImg src={x.image} alt={x.sku === sku ? `${c.name} ${x.strength} vial` : ""} sizes="(min-width: 1024px) 280px, 200px" eager={i === 0}
-                    className={`h-full w-auto drop-shadow-[0_26px_22px_rgba(11,42,44,.28)] ${inStock ? "" : "opacity-60 grayscale-[.3]"}`} />
+          <div className="relative grid w-full items-center gap-x-6 gap-y-6 overflow-hidden rounded-[28px] px-5 pb-6 pt-5 min-[480px]:grid-cols-[minmax(0,1fr)_auto] min-[480px]:pb-5 sm:px-8 lg:rounded-[36px] lg:px-10"
+            style={{ background: "radial-gradient(70% 70% at 34% 46%, #FFFFFF 0%, #EAF2FD 56%, #D9E8FC 100%)", boxShadow: "inset 0 1px 0 rgba(255,255,255,.9), 0 24px 50px -36px rgba(7,13,24,.45)" }}>
+            {!inStock && <span className="absolute left-3.5 top-3.5 z-10 rounded-full bg-white px-3 py-1.5 text-[12.5px] font-bold" style={{ color: T.ink }}>Sold out</span>}
+            <div className="relative h-[300px] w-full sm:h-[400px] lg:h-[500px]">
+              <div className="v3-shadow pointer-events-none absolute bottom-[3%] left-1/2 h-[5%] w-[44%] -translate-x-1/2 rounded-[50%] min-[480px]:w-[64%]" style={{ background: "radial-gradient(closest-side, rgba(7,13,24,.3), transparent)", ["--dur" as string]: "5s" }} />
+              {c.variants.map((x, i) => (
+                <div key={x.sku} aria-hidden={x.sku !== sku} className="pointer-events-none absolute inset-0 grid place-items-center transition-opacity duration-[240ms] ease-out" style={{ opacity: x.sku === sku ? 1 : 0 }}>
+                  {/* 32 px insets: at least 25 px clear at the far end of the 7 px float (plus the grid gap below on phones) */}
+                  <div className="v3-float absolute inset-x-0 bottom-8 top-8 flex justify-center" style={{ ["--amp" as string]: "7px", ["--dur" as string]: "5s", ["--delay" as string]: "0s", viewTransitionName: i === 0 ? "zx-vial" : undefined }}>
+                    <VialImg src={x.image} alt={x.sku === sku ? `${c.name} ${x.strength} vial` : ""} sizes="(min-width: 1024px) 280px, 200px" eager={i === 0}
+                      className={`h-full w-auto drop-shadow-[0_26px_22px_rgba(7,13,24,.26)] ${inStock ? "" : "opacity-60 grayscale-[.3]"}`} />
+                  </div>
                 </div>
-              </div>
-            ))}
+              ))}
+            </div>
+            <div className="mx-auto flex w-full max-w-[260px] flex-col items-stretch gap-3 min-[480px]:w-[196px] sm:w-[220px] lg:w-[236px]">
+              {bogo && <span className="rounded-full px-4 py-2.5 text-center text-[13.5px] font-bold text-white shadow-[0_10px_22px_-12px_rgba(7,13,24,.6)]" style={{ background: "#000" }}>Buy one, get one free</span>}
+              {exact ? <CertPeek key={exact.id} lot={exact.lot} lab={r.lab} href={labUrl(exact.id)} /> : <CertMissing name={c.name} href={libraryHref(c.name)} />}
+            </div>
           </div>
         </div>
 
         {/* info panel */}
-        <div className="rounded-[28px] p-4 sm:p-6" style={{ background: "linear-gradient(160deg,rgba(255,255,255,.82),rgba(225,243,239,.66))", boxShadow: "inset 0 0 0 1px rgba(255,255,255,.95), 0 24px 50px -38px rgba(11,42,44,.55)", backdropFilter: "blur(16px)", WebkitBackdropFilter: "blur(16px)" }}>
+        <div className="rounded-[28px] p-4 sm:p-6" style={{ background: "linear-gradient(160deg,rgba(255,255,255,.82),rgba(221,232,251,.66))", boxShadow: "inset 0 0 0 1px rgba(255,255,255,.95), 0 24px 50px -38px rgba(7,13,24,.55)", backdropFilter: "blur(16px)", WebkitBackdropFilter: "blur(16px)" }}>
           <div className="flex items-start justify-between gap-3">
             <h1 className="min-w-0 text-[clamp(30px,8vw,46px)] font-extrabold leading-[1] tracking-[-0.05em]" style={{ color: T.ink }}>{c.name}</h1>
             <div className="shrink-0 text-right">
@@ -126,7 +133,7 @@ export function ProductPage({ id }: { id: string }) {
           </div>
           <div className="mt-3 flex flex-wrap items-center gap-1.5 text-[12px] font-semibold">
             <span key={`a-${v.sku}`} className="v3-xfade inline-flex items-center gap-1.5 rounded-full bg-white px-2.5 py-1" style={{ color: inStock ? T.teal : T.muted }}>
-              <span className={`size-2 rounded-full ${inStock ? "zx-live" : ""}`} style={{ background: inStock ? "#18B37E" : "#A8B8B5" }} />{inStock ? "In stock" : "Sold out"}
+              <span className={`size-2 rounded-full ${inStock ? "zx-live" : ""}`} style={{ background: inStock ? "#18B37E" : "#A3ACBA" }} />{inStock ? "In stock" : "Sold out"}
             </span>
             <span className="rounded-full bg-white/70 px-2.5 py-1" style={{ color: T.ink }}>{c.kind === "peptide" ? "Peptide" : "Lab supply"}</span>
             <span className="rounded-full bg-white/70 px-2.5 py-1 font-mono text-[11.5px]" style={{ color: T.ink }}>Lot {r.lot}</span>
@@ -135,17 +142,19 @@ export function ProductPage({ id }: { id: string }) {
 
           {/* active offers */}
           {(bogo || next || prev) && (
-            <div className="mt-4 border-t pt-4" style={{ borderColor: "rgba(14,127,122,.16)" }}>
+            <div className="mt-4 border-t pt-4" style={{ borderColor: "rgba(35,87,181,.16)" }}>
               {bogo && (
                 <p className="flex items-center gap-2 text-[13.5px] font-semibold" style={{ color: T.ink }}>
-                  <span className="grid size-6 place-items-center rounded-full" style={{ background: "#DDF5EF", color: T.teal }}><Icon d={I.gift} size={13} /></span>
+                  <span className="grid size-6 place-items-center rounded-full" style={{ background: "#D9E8FC", color: T.teal }}><Icon d={I.gift} size={13} /></span>
                   {qty % 2 ? <>Add 1 more {c.name} for 1 free</> : <>{freeOf(qty)} free in this selection · save {money(v.price * freeOf(qty))}</>}
                 </p>
               )}
-              {next ? (
+              {!ready ? (
+                <div className="mt-2.5" aria-hidden><span className="block h-[18px] w-3/4 rounded-md" style={{ background: "#EFF5FD" }} /><span className="mt-1.5 block h-1.5 rounded-full" style={{ background: "#EFF5FD" }} /></div>
+              ) : next ? (
                 <div className="mt-2.5">
                   <p className="text-[13px]" style={{ color: T.muted }}><b className="tabular-nums" style={{ color: T.teal }}>{money(Math.ceil((next.at - after) * 100) / 100)}</b> more for {next.away}{net > 0 ? " (with your cart)" : ""}</p>
-                  <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full" style={{ background: "rgba(11,42,44,.08)" }}><span className="block h-full origin-left rounded-full transition-transform duration-500" style={{ background: "linear-gradient(90deg,#0E7F7A,#45C9B8)", transform: `scaleX(${span})` }} /></span>
+                  <span className="mt-1.5 block h-1.5 overflow-hidden rounded-full" style={{ background: "#D9E8FC" }}><span className="block h-full origin-left rounded-full transition-transform duration-500" style={{ background: "#2357B5", transform: `scaleX(${span})` }} /></span>
                 </div>
               ) : prev && <p className="mt-2 flex items-center gap-1.5 text-[13px] font-semibold" style={{ color: T.teal }}><Icon d={I.check} size={14} />{prev.label} unlocked with this selection</p>}
             </div>
@@ -153,18 +162,18 @@ export function ProductPage({ id }: { id: string }) {
 
           {/* strength: segmented selector with a sliding teal background */}
           {c.variants.length > 1 && (
-            <fieldset className="mt-4 border-t pt-4" style={{ borderColor: "rgba(14,127,122,.16)" }}>
+            <fieldset className="mt-4 border-t pt-4" style={{ borderColor: "rgba(35,87,181,.16)" }}>
               <legend className="sr-only">Strength</legend>
               <p className="mb-2 text-[13px] font-bold" style={{ color: T.ink }}>Strength</p>
-              <div className="relative grid rounded-[16px] p-1" style={{ gridTemplateColumns: `repeat(${c.variants.length}, minmax(0,1fr))`, background: "rgba(11,42,44,.06)", boxShadow: "inset 0 2px 4px rgba(11,42,44,.08)" }}>
+              <div className="relative grid rounded-[16px] p-1" style={{ gridTemplateColumns: `repeat(${c.variants.length}, minmax(0,1fr))`, background: "rgba(7,13,24,.06)", boxShadow: "inset 0 2px 4px rgba(7,13,24,.08)" }}>
                 <span aria-hidden className="absolute bottom-1 left-1 top-1 rounded-[12px] transition-transform duration-300 ease-[cubic-bezier(.2,.8,.2,1)] motion-reduce:transition-none"
-                  style={{ width: `calc((100% - 8px) / ${c.variants.length})`, transform: `translateX(${idx * 100}%)`, background: "linear-gradient(165deg,#15847C,#0B5553)", boxShadow: "inset 0 1px 0 rgba(255,255,255,.3), 0 6px 14px -8px rgba(6,52,53,.8)" }} />
+                  style={{ width: `calc((100% - 8px) / ${c.variants.length})`, transform: `translateX(${idx * 100}%)`, background: "linear-gradient(165deg,#2563EB,#17428F)", boxShadow: "inset 0 1px 0 rgba(255,255,255,.3), 0 6px 14px -8px rgba(36,45,63,.8)" }} />
                 {c.variants.map((x) => {
                   const xi = info(x.sku), on = x.sku === sku;
                   return (
                     <button key={x.sku} onClick={() => setSku(x.sku)} disabled={!xi.stock} aria-pressed={on}
                       className="relative z-[1] flex min-h-[52px] flex-col items-center justify-center rounded-[12px] px-1 text-[13.5px] font-bold transition-colors duration-200 disabled:cursor-not-allowed"
-                      style={{ color: on ? "#fff" : xi.stock ? T.ink : "rgba(11,42,44,.35)" }}>
+                      style={{ color: on ? "#fff" : xi.stock ? T.ink : "rgba(7,13,24,.35)" }}>
                       <span className={xi.stock ? "" : "line-through"}>{x.strength}</span>
                       <span className="text-[11.5px] font-semibold tabular-nums" style={{ opacity: on ? 0.8 : 0.6 }}>{xi.stock ? money(xi.price) : "Sold out"}</span>
                     </button>
@@ -175,11 +184,11 @@ export function ProductPage({ id }: { id: string }) {
           )}
 
           {/* quantity cards */}
-          <fieldset className="mt-4 border-t pt-4" style={{ borderColor: "rgba(14,127,122,.16)" }}>
+          <fieldset className="mt-4 border-t pt-4" style={{ borderColor: "rgba(35,87,181,.16)" }}>
             <legend className="sr-only">Quantity</legend>
             <div className="mb-2 flex items-center justify-between">
               <p className="text-[13px] font-bold" style={{ color: T.ink }}>Quantity</p>
-              <div className="flex h-10 items-center rounded-[12px] bg-white/80 px-0.5" style={{ boxShadow: "inset 0 1px 3px rgba(11,42,44,.1)" }}>
+              <div className="flex h-10 items-center rounded-[12px] bg-white/80 px-0.5" style={{ boxShadow: "inset 0 1px 3px rgba(7,13,24,.1)" }}>
                 <button onClick={() => setQty((n) => Math.max(1, n - 1))} aria-label="Decrease quantity" className="grid size-9 place-items-center rounded-[10px] transition-transform active:scale-90" style={{ color: T.ink }}><Icon d="M5 12h14" size={15} /></button>
                 <span className="w-7 text-center text-[15px] font-bold tabular-nums" aria-live="polite" aria-label={`Quantity ${qty}`}>{qty}</span>
                 <button onClick={() => setQty((n) => Math.min(20, n + 1))} aria-label="Increase quantity" className="grid size-9 place-items-center rounded-[10px] transition-transform active:scale-90" style={{ color: T.ink }}><Icon d={I.plus} size={15} /></button>
@@ -193,11 +202,11 @@ export function ProductPage({ id }: { id: string }) {
                 return (
                   <button key={k} role="radio" aria-checked={on} onClick={() => setQty(k)}
                     className="relative flex flex-col items-center rounded-[18px] px-1 pb-2.5 pt-2 transition-[box-shadow,background,transform] duration-200 active:scale-[.98]"
-                    style={on ? { background: "#fff", boxShadow: `0 0 0 2px ${T.teal}, 0 14px 28px -18px rgba(11,42,44,.5)` } : { background: "rgba(255,255,255,.55)", boxShadow: "inset 0 0 0 1px rgba(11,42,44,.08)" }}>
+                    style={on ? { background: "#fff", boxShadow: `0 0 0 2px ${T.teal}, 0 14px 28px -18px rgba(7,13,24,.5)` } : { background: "rgba(255,255,255,.55)", boxShadow: "inset 0 0 0 1px rgba(7,13,24,.08)" }}>
                     {free > 0 && <span className="absolute -top-2.5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full px-2 py-0.5 text-[10.5px] font-bold text-white" style={{ background: T.teal }}>Save {money(v.price * free)}</span>}
                     <span className="flex h-[64px] items-end justify-center transition-transform duration-300 ease-[cubic-bezier(.2,.8,.2,1)]" style={{ transform: on ? "translateY(-4px)" : undefined }} aria-hidden>
                       {Array.from({ length: k }, (_, j) => (
-                        <VialImg key={j} src={v.image} alt="" sizes="40px" className="h-[58px] w-auto drop-shadow-[0_8px_6px_rgba(11,42,44,.22)]"
+                        <VialImg key={j} src={v.image} alt="" sizes="40px" className="h-[58px] w-auto drop-shadow-[0_8px_6px_rgba(7,13,24,.22)]"
                           style={{ marginLeft: j ? -12 : 0, zIndex: k - Math.abs(j - (k - 1) / 2), transform: on ? `translateY(${j % 2 ? -3 : 0}px)` : undefined, transition: "transform .3s" }} />
                       ))}
                     </span>
@@ -223,13 +232,13 @@ export function ProductPage({ id }: { id: string }) {
           {/* the reported results for the chosen strength, one tap from the original certificate */}
           <div className="mt-4"><ResultSummary compoundId={c.id} name={c.name} strength={c.variants[idx]?.strength ?? c.variants[0].strength} /></div>
           <p className="mt-3 flex items-start gap-2 text-[12px] leading-snug" style={{ color: T.muted }}>
-            <Icon d={I.shield} size={14} className="mt-px shrink-0 text-[#0E7F7A]" />For laboratory research use only. Not for human or veterinary use. Buyers must be 21+.
+            <Icon d={I.shield} size={14} className="mt-px shrink-0 text-[#2357B5]" />For laboratory research use only. Not for human or veterinary use. Buyers must be 21+.
           </p>
 
           {/* details */}
-          <div className="mt-4 border-t" style={{ borderColor: "rgba(14,127,122,.16)" }}>
+          <div className="mt-4 border-t" style={{ borderColor: "rgba(35,87,181,.16)" }}>
             {details.map(([h, body], i) => (
-              <details key={h} className="group border-b" style={{ borderColor: "rgba(14,127,122,.12)" }}>
+              <details key={h} className="group border-b" style={{ borderColor: "rgba(35,87,181,.12)" }}>
                 <summary className="flex min-h-[52px] cursor-pointer list-none items-center justify-between gap-3 text-[14.5px] font-bold [&::-webkit-details-marker]:hidden" style={{ color: T.ink }}>
                   {h}<span className="grid size-7 place-items-center rounded-full bg-white/80 transition-transform duration-300 group-open:rotate-45" style={{ color: T.teal }}><Icon d={I.plus} size={14} /></span>
                 </summary>
@@ -248,7 +257,7 @@ export function ProductPage({ id }: { id: string }) {
       )}
 
       {/* sticky mobile buy bar */}
-      <div aria-hidden={!bar} className={`fixed inset-x-0 bottom-0 z-[70] border-t bg-white/85 px-4 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 backdrop-blur-xl transition-transform duration-300 lg:hidden ${bar ? "" : "pointer-events-none translate-y-full"}`} style={{ borderColor: "rgba(11,42,44,.08)" }}>
+      <div aria-hidden={!bar} className={`fixed inset-x-0 bottom-0 z-[70] border-t bg-white/85 px-4 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 backdrop-blur-xl transition-transform duration-300 lg:hidden ${bar ? "" : "pointer-events-none translate-y-full"}`} style={{ borderColor: "rgba(7,13,24,.08)" }}>
         <div className="flex items-center gap-3">
           <VialImg src={v.image} alt="" sizes="40px" className="h-12 w-auto" />
           <div className="min-w-0 flex-1">

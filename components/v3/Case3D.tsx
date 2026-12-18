@@ -295,10 +295,10 @@ function CaseModel({ s, onSwingDone, onTick, onLanded }: { s: React.RefObject<S>
   const plate = usePlateTexture();
   const runner = useRef<THREE.Mesh>(null);
   // classic finish: deep teal, matte moulded plastic with a soft satin sheen
-  const shell = useMemo(() => new THREE.MeshPhysicalMaterial({ color: "#073b3b", roughness: 0.62, clearcoat: 0.2, clearcoatRoughness: 0.55, bumpMap: grain, bumpScale: 0.45, sheen: 0.2, sheenColor: new THREE.Color("#3f9e95") }), [grain]);
-  const foam = useMemo(() => new THREE.MeshStandardMaterial({ color: "#0a3a3a", roughness: 1, bumpMap: foamGrain, bumpScale: 2 }), [foamGrain]);
+  const shell = useMemo(() => new THREE.MeshPhysicalMaterial({ color: "#2a3345", roughness: 0.62, clearcoat: 0.2, clearcoatRoughness: 0.55, bumpMap: grain, bumpScale: 0.45, sheen: 0.2, sheenColor: new THREE.Color("#678bd3") }), [grain]);
+  const foam = useMemo(() => new THREE.MeshStandardMaterial({ color: "#293244", roughness: 1, bumpMap: foamGrain, bumpScale: 2 }), [foamGrain]);
   const metal = useMemo(() => new THREE.MeshStandardMaterial({ color: "#d4dadb", metalness: 1, roughness: 0.3 }), []);
-  const seam = useMemo(() => new THREE.MeshStandardMaterial({ color: "#45ffe6", emissive: "#45ffe6", emissiveIntensity: 1.6, toneMapped: false }), []);
+  const seam = useMemo(() => new THREE.MeshStandardMaterial({ color: "#78abed", emissive: "#78abed", emissiveIntensity: 1.6, toneMapped: false }), []);
   const done = useRef({ swing: false });
 
   useFrame((st) => {
@@ -348,14 +348,14 @@ function CaseModel({ s, onSwingDone, onTick, onLanded }: { s: React.RefObject<S>
       <mesh position={[0, FOAM, 0]} rotation={[-Math.PI / 2, 0, 0]} material={foam} receiveShadow><planeGeometry args={[W - WALL * 2, D - WALL * 2]} /></mesh>
       <mesh position={[0, FOAM + 0.004, SLOT_Z]} rotation={[-Math.PI / 2, 0, 0]}>
         <planeGeometry args={[CARD_W + 0.12, 0.09]} />
-        <meshStandardMaterial ref={slot} color="#45ffe6" emissive="#45ffe6" emissiveIntensity={1} toneMapped={false} />
+        <meshStandardMaterial ref={slot} color="#78abed" emissive="#78abed" emissiveIntensity={1} toneMapped={false} />
       </mesh>
       <mesh position={[0, BODY - 0.005, D / 2 + 0.002]} material={seam}><boxGeometry args={[W - 0.2, 0.018, 0.01]} /></mesh>
       <mesh position={[0, BODY - 0.005, -D / 2 - 0.002]} material={seam}><boxGeometry args={[W - 0.2, 0.018, 0.01]} /></mesh>
       {[-1, 1].map((k) => <mesh key={k} position={[k * (W / 2 + 0.002), BODY - 0.005, 0]} material={seam}><boxGeometry args={[0.01, 0.018, D - 0.2]} /></mesh>)}
       <mesh ref={runner} position={[0, BODY - 0.005, D / 2 + 0.012]} visible={false}>
         <boxGeometry args={[0.5, 0.05, 0.02]} />
-        <meshBasicMaterial color="#c9fff7" toneMapped={false} transparent opacity={0.95} />
+        <meshBasicMaterial color="#ecf2ff" toneMapped={false} transparent opacity={0.95} />
       </mesh>
       {/* handle */}
       <group position={[0, BODY * 0.42, D / 2 + 0.02]}>
@@ -514,7 +514,7 @@ export default function CaseStage3D({ result, run, onState, sound, locked = fals
       ctx.clearRect(0, 0, box.width, box.height); ctx.globalCompositeOperation = "lighter"; ctx.lineCap = "round";
       path = path.filter((p) => now - p.t < 335);
       const charge = s.current.charge;
-      for (const [w, col] of [[34, "#00b6c042"], [15, "#12eedd86"], [6, "#6effef"], [2.6, "white"]] as [number, string][]) {
+      for (const [w, col] of [[34, "#729ef842"], [15, "#b9d0fc86"], [6, "#d7e4fe"], [2.6, "white"]] as [number, string][]) {
         ctx.strokeStyle = col;
         for (let i = 1; i < path.length; i++) {
           const a = path[i - 1], p = path[i], k = Math.min(1, 1 - (now - p.t) / 335);
@@ -527,14 +527,14 @@ export default function CaseStage3D({ result, run, onState, sound, locked = fals
       for (let i = 1; i < path.length; i++) {
         const a = path[i - 1], p = path[i]; if (!p.arc) continue;
         const k = Math.max(0, 1 - (now - p.t) / 220); if (!k) continue;
-        ctx.globalAlpha = k; ctx.strokeStyle = i % 2 ? "#e9fffb" : "#7ff6ea"; ctx.lineWidth = 1.4;
+        ctx.globalAlpha = k; ctx.strokeStyle = i % 2 ? "#f7f9ff" : "#cfdffd"; ctx.lineWidth = 1.4;
         ctx.beginPath(); ctx.moveTo(a.x, a.y);
         const nx = -(p.y - a.y), ny = p.x - a.x, len = Math.hypot(nx, ny) || 1;
         for (let j = 1; j < 5; j++) { const off = (Math.random() - 0.5) * 22 * (1 + charge); ctx.lineTo(a.x + ((p.x - a.x) * j) / 5 + (nx / len) * off, a.y + ((p.y - a.y) * j) / 5 + (ny / len) * off); }
         ctx.lineTo(p.x + (Math.random() - 0.5) * 30, p.y + (Math.random() - 0.5) * 30); ctx.stroke();
       }
       dust = dust.filter((p) => now - p.t < p.life);
-      for (const p of dust) { const dt = Math.max(0, now - p.t) / 1000; ctx.globalAlpha = 1 - (dt * 1000) / p.life; ctx.fillStyle = "#97ffed"; ctx.beginPath(); ctx.arc(p.x + p.vx * dt, p.y + p.vy * dt + 70 * dt * dt, 1.6, 0, Math.PI * 2); ctx.fill(); }
+      for (const p of dust) { const dt = Math.max(0, now - p.t) / 1000; ctx.globalAlpha = 1 - (dt * 1000) / p.life; ctx.fillStyle = "#dee9fd"; ctx.beginPath(); ctx.arc(p.x + p.vx * dt, p.y + p.vy * dt + 70 * dt * dt, 1.6, 0, Math.PI * 2); ctx.fill(); }
       ctx.globalAlpha = 1;
       if (path.length || dust.length) run();
     }
@@ -595,7 +595,7 @@ export default function CaseStage3D({ result, run, onState, sound, locked = fals
         <div ref={stage} data-stage="3d" tabIndex={done ? -1 : 0} onKeyDown={onKey} role="button"
           aria-label={locked ? "Launch Case, locked. Enter your email below to unlock it." : done ? "Launch Case, open" : "Launch Case. Swipe back and forth on the case, or press Enter, to unlock it."}
           aria-disabled={done || undefined}
-          className={`relative aspect-[1/0.92] w-[min(100cqw,560px,calc(100cqh/0.92))] select-none rounded-[28px] outline-none ${done ? "" : "cursor-grab touch-none focus-visible:ring-2 focus-visible:ring-[#0E7F7A]/60"}`}>
+          className={`relative aspect-[1/0.92] w-[min(100cqw,560px,calc(100cqh/0.92))] select-none rounded-[28px] outline-none ${done ? "" : "cursor-grab touch-none focus-visible:ring-2 focus-visible:ring-[#2357B5]/60"}`}>
           <Canvas shadows dpr={[1, 2]} camera={{ fov: 30, position: [0, 4.2, 7.8], near: 1, far: 40 }} gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }} aria-hidden
             onCreated={({ clock: c }) => { clock.current = () => c.elapsedTime * 1000; setReady(true); }}>
             <Rig s={s} />
@@ -604,20 +604,20 @@ export default function CaseStage3D({ result, run, onState, sound, locked = fals
             <directionalLight position={[3, 6, 4]} intensity={2.2} castShadow shadow-mapSize={[1024, 1024]} />
             <Environment resolution={256}>
               <Lightformer form="rect" intensity={3} position={[0, 5, 2]} scale={[8, 3, 1]} rotation-x={Math.PI / 2.4} />
-              <Lightformer form="rect" intensity={1.6} color="#8FD9CF" position={[-5, 2, 1]} scale={[3, 6, 1]} rotation-y={Math.PI / 2} />
+              <Lightformer form="rect" intensity={1.6} color="#78ABED" position={[-5, 2, 1]} scale={[3, 6, 1]} rotation-y={Math.PI / 2} />
               <Lightformer form="rect" intensity={1.2} position={[5, 2, -1]} scale={[3, 6, 1]} rotation-y={-Math.PI / 2} />
-              <Lightformer form="circle" intensity={2} color="#45ffe6" position={[0, -1, 4]} scale={2} />
+              <Lightformer form="circle" intensity={2} color="#78abed" position={[0, -1, 4]} scale={2} />
             </Environment>
             <CaseModel s={s} onSwingDone={onSwingDone} onTick={onTick} onLanded={onLanded} />
-            <ContactShadows position={[0, -0.001, 0]} opacity={0.45} scale={8} blur={2.4} far={3} color="#003834" frames={phase === "closed" ? Infinity : 1} />
+            <ContactShadows position={[0, -0.001, 0]} opacity={0.45} scale={8} blur={2.4} far={3} color="#262F41" frames={phase === "closed" ? Infinity : 1} />
           </Canvas>
           {!ready && <div className="absolute inset-0 grid place-items-center text-[13px] font-semibold" style={{ color: T.muted }}>Loading the case…</div>}
         </div>
       </div>
       <canvas ref={fx} className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden />
       <div ref={meter} className={`mx-auto mt-2 w-[220px] shrink-0 ${done || locked ? "hidden" : ""}`} role="progressbar" aria-label="Unlock progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={0}>
-        <span className="block h-1.5 overflow-hidden rounded-full" style={{ background: "rgba(9,60,59,.11)" }}>
-          <span ref={fill} className="block h-full w-full origin-left rounded-full" style={{ background: "linear-gradient(90deg,#076664,#00b4a6)", transform: "scaleX(0)" }} />
+        <span className="block h-1.5 overflow-hidden rounded-full" style={{ background: "rgba(43,52,70,.11)" }}>
+          <span ref={fill} className="block h-full w-full origin-left rounded-full" style={{ background: "linear-gradient(90deg,#3B5791,#6898fe)", transform: "scaleX(0)" }} />
         </span>
       </div>
       <div className={`mt-2 flex h-12 shrink-0 items-center justify-center ${done ? "" : "hidden"}`}>

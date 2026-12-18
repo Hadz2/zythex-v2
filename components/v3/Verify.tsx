@@ -87,14 +87,14 @@ export default function Verify() {
     setTimeout(() => mRef.current?.focus(), 30);
   }
 
-  const box = "h-14 w-full rounded-2xl border bg-white/90 text-center text-[17px] font-semibold tabular-nums outline-none transition-[border-color,box-shadow] focus:border-[#0E7F7A] focus:shadow-[0_0_0_4px_rgba(14,127,122,.14)]";
+  const box = "h-14 w-full rounded-2xl border bg-white/90 text-center text-[17px] font-semibold tabular-nums outline-none transition-[border-color,box-shadow] focus:border-[#2357B5] focus:shadow-[0_0_0_4px_rgba(35,87,181,.14)]";
   const err = (f: Field) => errors[f] && <p id={`err-${f}`} className="mt-1.5 text-[13px] font-semibold" style={{ color: "#B42318" }}>{errors[f]}</p>;
 
   const check = (f: Exclude<Field, "dob">, on: boolean, set: (v: boolean) => void, label: React.ReactNode) => (
     <div>
-      <label className="flex cursor-pointer items-start gap-3 rounded-2xl border bg-white/70 p-3.5 transition-colors hover:bg-white" style={{ borderColor: errors[f] ? "#F04438" : "rgba(11,42,44,.1)" }}>
+      <label className="flex cursor-pointer items-start gap-3 rounded-2xl border bg-white/70 p-3.5 transition-colors hover:bg-white" style={{ borderColor: errors[f] ? "#F04438" : "rgba(7,13,24,.1)" }}>
         <input type="checkbox" data-field={f} checked={on} onChange={(e) => { set(e.target.checked); setErrors((x) => ({ ...x, [f]: undefined })); }} aria-invalid={!!errors[f] || undefined} aria-describedby={errors[f] ? `err-${f}` : undefined} className="peer sr-only" />
-        <span aria-hidden className="mt-px grid size-6 shrink-0 place-items-center rounded-lg border-2 transition-colors peer-focus-visible:ring-4 peer-focus-visible:ring-[#0E7F7A]/25" style={{ borderColor: on ? T.teal : "rgba(11,42,44,.28)", background: on ? T.teal : "#fff", color: "#fff" }}>
+        <span aria-hidden className="mt-px grid size-6 shrink-0 place-items-center rounded-lg border-2 transition-colors peer-focus-visible:ring-4 peer-focus-visible:ring-[#2357B5]/25" style={{ borderColor: on ? T.teal : "rgba(7,13,24,.28)", background: on ? T.teal : "#fff", color: "#fff" }}>
           {on && <Icon d={I.check} size={15} sw={2.6} />}
         </span>
         <span className="text-[14px] leading-snug" style={{ color: T.ink }}>{label}</span>
@@ -107,20 +107,20 @@ export default function Verify() {
 
   return (
     <div className="v3 relative min-h-[100dvh] overflow-x-clip font-[family-name:var(--font-jakarta)]" style={{ background: T.mist, color: T.ink }}>
-      <div aria-hidden className="pointer-events-none absolute -left-40 -top-40 size-[520px] rounded-full opacity-60 blur-3xl" style={{ background: "radial-gradient(closest-side, #bfeee6, transparent)" }} />
-      <div aria-hidden className="pointer-events-none absolute -bottom-48 -right-32 size-[560px] rounded-full opacity-50 blur-3xl" style={{ background: "radial-gradient(closest-side, #a7e3da, transparent)" }} />
+      <div aria-hidden className="pointer-events-none absolute -left-40 -top-40 size-[520px] rounded-full opacity-60 blur-3xl" style={{ background: "radial-gradient(closest-side, #d6e3fd, transparent)" }} />
+      <div aria-hidden className="pointer-events-none absolute -bottom-48 -right-32 size-[560px] rounded-full opacity-50 blur-3xl" style={{ background: "radial-gradient(closest-side, #c1d6fd, transparent)" }} />
 
       <main className="relative mx-auto grid min-h-[100dvh] max-w-[1180px] items-center gap-4 px-4 py-4 sm:px-6 sm:py-8 lg:grid-cols-[1.05fr_1fr] lg:gap-8">
         {/* visual: rotating ripple disc, floating vials, particles */}
         <motion.section aria-hidden initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} transition={reduce ? { duration: 0 } : { duration: 1, ease: EASE }}
           className="relative h-[230px] overflow-hidden rounded-[30px] sm:h-[320px] lg:h-[min(720px,calc(100dvh-64px))] lg:rounded-[40px]"
-          style={{ background: "radial-gradient(ellipse at 50% 60%, #bdeee7 0%, #e4f6f3 55%, #f4fbfa 100%)", boxShadow: "inset 0 0 0 1px rgba(255,255,255,.8)" }}>
+          style={{ background: "radial-gradient(ellipse at 50% 60%, #d5e3fd 0%, #E1EBFB 55%, #F3F7FD 100%)", boxShadow: "inset 0 0 0 1px rgba(255,255,255,.8)" }}>
           <Particles />
           <div className="absolute left-1/2 top-1/2 aspect-square h-[118%] -translate-x-1/2 -translate-y-1/2 lg:h-auto lg:w-[86%]">
             <div className="absolute inset-[8%] overflow-hidden rounded-full">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/c5v/hero/ripple-disc.webp" srcSet="/c5v/hero/ripple-disc-sm.webp 640w, /c5v/hero/ripple-disc.webp 1200w" sizes="(min-width: 1024px) 480px, 300px" alt="" width={1200} height={1200} draggable={false} className="v3-rotate block h-full w-full select-none" style={{ ["--rot" as string]: `${FLOW.heroRotateS}s` }} />
-              <div className="absolute inset-0 rounded-full" style={{ background: "radial-gradient(circle at 34% 28%, rgba(255,255,255,.55) 0%, rgba(255,255,255,0) 46%), radial-gradient(circle at 50% 50%, transparent 62%, rgba(14,127,122,.22) 100%)", boxShadow: "inset 0 0 0 1px rgba(255,255,255,.6)" }} />
+              <div className="absolute inset-0 rounded-full" style={{ background: "radial-gradient(circle at 34% 28%, rgba(255,255,255,.55) 0%, rgba(255,255,255,0) 46%), radial-gradient(circle at 50% 50%, transparent 62%, rgba(35,87,181,.22) 100%)", boxShadow: "inset 0 0 0 1px rgba(255,255,255,.6)" }} />
             </div>
           </div>
           <div className="absolute inset-x-0 bottom-[8%] flex items-end justify-center gap-[2%] lg:bottom-[14%]">
@@ -129,9 +129,9 @@ export default function Verify() {
               const vars = { ["--amp" as string]: f.amp, ["--dur" as string]: f.dur, ["--delay" as string]: f.delay };
               return (
                 <div key={c.id} className={`relative ${i === 1 ? "w-[25%] lg:w-[27%]" : "mb-[3%] w-[20%] lg:w-[22%]"} ${i === 0 ? "-rotate-6" : i === 2 ? "rotate-6" : ""}`} style={{ maxWidth: i === 1 ? 190 : 150 }}>
-                  <div className="v3-shadow absolute -bottom-[5%] left-[14%] h-[7%] w-[72%] rounded-[50%]" style={{ ...vars, background: "radial-gradient(closest-side, rgba(10,61,62,.32), transparent)" }} />
+                  <div className="v3-shadow absolute -bottom-[5%] left-[14%] h-[7%] w-[72%] rounded-[50%]" style={{ ...vars, background: "radial-gradient(closest-side, rgba(44,53,71,.32), transparent)" }} />
                   <div className="v3-float" style={vars}>
-                    <VialImg src={c.variants[0].image} alt="" eager sizes="(min-width: 1024px) 190px, 25vw" className="h-auto w-full drop-shadow-[0_22px_20px_rgba(11,42,44,.22)]" />
+                    <VialImg src={c.variants[0].image} alt="" eager sizes="(min-width: 1024px) 190px, 25vw" className="h-auto w-full drop-shadow-[0_22px_20px_rgba(7,13,24,.22)]" />
                   </div>
                 </div>
               );
@@ -142,7 +142,7 @@ export default function Verify() {
 
         {/* form card */}
         <motion.section initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={reduce ? { duration: 0 } : { duration: 0.9, delay: 0.15, ease: EASE }}
-          className="relative rounded-[30px] border bg-white/65 p-5 shadow-[0_30px_80px_-40px_rgba(11,42,44,.45)] backdrop-blur-xl sm:p-8 lg:rounded-[40px] lg:p-10"
+          className="relative rounded-[30px] border bg-white/65 p-5 shadow-[0_30px_80px_-40px_rgba(7,13,24,.45)] backdrop-blur-xl sm:p-8 lg:rounded-[40px] lg:p-10"
           style={{ borderColor: "rgba(255,255,255,.9)" }}>
           {!denied ? (
             <form onSubmit={submit} noValidate aria-labelledby="v3-verify-title">
@@ -158,7 +158,7 @@ export default function Verify() {
                       <span className="sr-only">{label}</span>
                       <input ref={ref} data-field={i === 0 ? "dob" : undefined} value={val} placeholder={ph} inputMode="numeric" autoComplete="off" maxLength={n} aria-invalid={!!errors.dob || undefined}
                         onChange={(e) => { const v = digits(e.target.value, n); set(v); setErrors((x) => ({ ...x, dob: undefined })); if (v.length === n) nextRef?.current?.focus(); }}
-                        className={box} style={{ borderColor: errors.dob ? "#F04438" : "rgba(11,42,44,.14)", color: T.ink }} />
+                        className={box} style={{ borderColor: errors.dob ? "#F04438" : "rgba(7,13,24,.14)", color: T.ink }} />
                     </label>
                   ))}
                 </div>
@@ -173,9 +173,9 @@ export default function Verify() {
 
               <div className="mt-6 flex flex-col gap-2.5 sm:flex-row-reverse">
                 <button type="submit" disabled={entering} className="zb inline-flex h-14 items-center justify-center gap-2.5 rounded-full text-[15.5px] sm:flex-1 font-bold transition-transform active:scale-[.98]">
-                  {entering ? <><Icon d={I.check} size={18} sw={2.4} />Verified</> : <>Confirm &amp; Enter<span className="grid size-8 place-items-center rounded-full" style={{ background: T.aqua, color: T.ink }}><Icon d={I.arrow} size={14} /></span></>}
+                  {entering ? <><Icon d={I.check} size={18} sw={2.4} />Verified</> : <>Confirm &amp; Enter<span className="grid size-8 place-items-center rounded-full" style={{ background: "#fff", color: "#000" }}><Icon d={I.arrow} size={14} /></span></>}
                 </button>
-                <a href={FLOW.exitUrl} className="inline-flex h-14 items-center justify-center rounded-full border bg-white/70 px-7 text-[15px] font-bold transition-colors hover:bg-white" style={{ borderColor: "rgba(11,42,44,.14)" }}>Exit</a>
+                <a href={FLOW.exitUrl} className="inline-flex h-14 items-center justify-center rounded-full border bg-white/70 px-7 text-[15px] font-bold transition-colors hover:bg-white" style={{ borderColor: "rgba(7,13,24,.14)" }}>Exit</a>
               </div>
               <p className="mt-4 text-[12.5px] leading-relaxed" style={{ color: T.muted }}>We don&apos;t keep your date of birth or your answers. Your browser remembers only that you confirmed, until you close it. Read the <a href={LINKS.researchUse} target="_blank" rel="noopener" className="font-semibold underline underline-offset-2">Research Use Policy</a>.</p>
             </form>

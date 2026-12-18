@@ -4,12 +4,11 @@
 //  - MotionFx: magnetic pull on .zb / .zb2 buttons (fine pointers only; the fill rise is CSS), and the
 //    shared-vial page transition: clicking a product card names its vial, so the browser morphs it into
 //    the product page's hero vial (cross-document view transitions, see globals.css).
-//  - CertPeek: the lot certificate slides out from behind the product vial, purity counting up.
+//  - CertPeek: the lot certificate beside the product vial, final values with one soft reveal.
 // Everything is off under prefers-reduced-motion.
 
 import { useEffect, useRef, useState } from "react";
 import { liveLot, purityOf } from "./LotReport";
-import { useSafeReduce } from "./useSafeReduce";
 
 export function MotionFx() {
   useEffect(() => {
@@ -63,48 +62,42 @@ export function MotionFx() {
   return null;
 }
 
-/** Certificate card that slides out from behind the vial once the image is in view; purity counts up. */
+/** The lot certificate beside the product vial: the published purity, method, lab and lot, shown as final
+ *  values (no counting) with one soft reveal when the gallery comes into view. Links to the lab's own page. */
 export function CertPeek({ lot, lab, href }: { lot: string; lab: string; href: string }) {
   const r = liveLot(lot);
   const purity = r ? purityOf(r) : "";
   const method = r?.tests.find((x) => /purity/i.test(x[0]))?.[0].match(/\(([^,)]+)/)?.[1] ?? "";
-  const target = parseFloat(purity);
-  const reduce = useSafeReduce();
   const ref = useRef<HTMLAnchorElement>(null);
   const [out, setOut] = useState(false);
-  const [n, setN] = useState(0);
 
   useEffect(() => {
     const el = ref.current;
-    if (!el || !isFinite(target)) return;
-    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setOut(true); io.disconnect(); } }, { threshold: 0.6 });
-    io.observe(el.parentElement ?? el);
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setOut(true); io.disconnect(); } }, { threshold: 0.4 });
+    io.observe(el);
     return () => io.disconnect();
-  }, [target]);
+  }, []);
 
-  useEffect(() => {
-    if (!out || !isFinite(target)) return;
-    if (reduce) { setN(target); return; }
-    let raf = 0;
-    const t0 = performance.now() + 450, dur = 1100;
-    const tick = (t: number) => {
-      const k = Math.min(1, Math.max(0, (t - t0) / dur));
-      setN(target * (1 - Math.pow(1 - k, 3)));
-      if (k < 1) raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [out, target, reduce]);
-
-  if (!isFinite(target)) return null;
-  const digits = (purity.split(".")[1] || "").replace(/\D/g, "").length;
+  if (!purity) return <CertMissing href={href} />;
   return (
-    <a ref={ref} href={href} target="_blank" rel="noopener" data-out={out || undefined} aria-label={`Certificate of analysis: ${purity} purity, lot ${lot}. Open the lab's certificate.`}
-      className="zx-cert absolute bottom-3.5 right-3.5 z-0 w-[146px] rounded-[18px] p-3 text-left sm:bottom-5 sm:right-5 sm:w-[184px] sm:p-4">
-      <span className="block text-[10.5px] font-bold uppercase tracking-[.12em] text-[#0E7F7A]">Certificate</span>
-      <span className="mt-1 block text-[26px] font-extrabold leading-none tabular-nums tracking-[-0.04em] text-[#0B2A2C] sm:text-[32px]">{n.toFixed(digits)}%</span>
-      <span className="mt-0.5 block text-[11.5px] font-semibold text-[rgba(11,42,44,.64)]">purity{method && ` · ${method}`}</span>
-      <span className="mt-2 block border-t border-[rgba(14,127,122,.16)] pt-2 text-[10.5px] leading-snug text-[rgba(11,42,44,.64)]"><span className="block font-mono">Lot {lot}</span><span className="block truncate">{lab}</span></span>
+    <a ref={ref} href={href} target="_blank" rel="noopener" data-out={out || undefined} aria-label={`Certificate of analysis: ${purity} purity, lot ${lot}, tested by ${lab}. Open the lab's certificate.`}
+      className="zx-cert block rounded-[20px] p-4 text-left sm:p-5">
+      <span className="flex items-center justify-between gap-2 text-[11px] font-bold uppercase tracking-[.12em] text-[#2357B5]">Certificate<span aria-hidden className="text-[13px] normal-case tracking-normal">↗</span></span>
+      <span className="mt-1.5 block text-[34px] font-extrabold leading-none tabular-nums tracking-[-0.04em] text-[#0A0A0A] sm:text-[40px]">{purity}</span>
+      <span className="mt-1 block text-[12.5px] font-semibold text-[#343B48]">purity{method && ` · ${method}`}</span>
+      <span className="mt-3 block border-t border-[#DFE6EF] pt-2.5 text-[12px] leading-snug text-[#343B48]"><span className="block font-mono font-semibold text-[#0A0A0A]">Lot {lot}</span><span className="block">{lab}</span></span>
+    </a>
+  );
+}
+
+/** Honest state when no published report covers this product's current lot. */
+export function CertMissing({ name, href }: { name?: string; href: string }) {
+  return (
+    <a href={href} className="zx-cert block rounded-[20px] p-4 text-left sm:p-5" data-out>
+      <span className="block text-[11px] font-bold uppercase tracking-[.12em] text-[#687386]">Certificate</span>
+      <span className="mt-1.5 block text-[16px] font-bold leading-snug text-[#0A0A0A]">Report not yet published</span>
+      <span className="mt-1 block text-[12.5px] leading-snug text-[#343B48]">{name ? `Earlier ${name} reports are in Lab Results.` : "See Lab Results for published reports."}</span>
     </a>
   );
 }

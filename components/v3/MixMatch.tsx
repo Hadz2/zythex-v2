@@ -107,7 +107,7 @@ export function MixMatch() {
       <div className="mt-5 flex items-center gap-3">
         <div className="flex gap-1.5" aria-hidden>
           {[0, 1, 2].map((i) => (
-            <span key={i} className="h-[6px] w-9 overflow-hidden rounded-full sm:w-11" style={{ background: "rgba(11,42,44,.1)" }}>
+            <span key={i} className="h-[6px] w-9 overflow-hidden rounded-full sm:w-11" style={{ background: "rgba(7,13,24,.1)" }}>
               <span className="block h-full rounded-full transition-transform duration-300 ease-out" style={{ background: T.teal, transform: `scaleX(${i < n ? 1 : 0})`, transformOrigin: "left" }} />
             </span>
           ))}
@@ -123,7 +123,7 @@ export function MixMatch() {
 
       {/* the tray */}
       <div ref={tray} className="relative mt-4 overflow-hidden rounded-[32px] p-3 sm:p-4"
-        style={{ background: "#FFFFFF", boxShadow: "inset 0 0 0 1px rgba(11,42,44,.06), 0 30px 60px -40px rgba(11,42,44,.4)" }}>
+        style={{ background: "#FFFFFF", boxShadow: "inset 0 0 0 1px rgba(7,13,24,.06), 0 30px 60px -40px rgba(7,13,24,.4)" }}>
         {shine > 0 && <span key={shine} aria-hidden className="mm-shine pointer-events-none absolute inset-0 z-[2]" />}
         <ol className="grid grid-cols-[minmax(0,1fr)] gap-2.5 sm:gap-3" aria-label="Your three-compound set">
           {slots.map((s, i) => {
@@ -131,7 +131,7 @@ export function MixMatch() {
             const info = c ? live(c, s!.sku) : null;
             return (
               <li key={i} className="relative min-h-[108px] rounded-[24px] sm:min-h-[124px]"
-                style={{ background: "linear-gradient(180deg,rgba(203,226,222,.75) 0%,rgba(234,245,243,.85) 100%)", boxShadow: "inset 0 8px 16px -8px rgba(11,42,44,.32), inset 0 -1px 0 rgba(255,255,255,.9)" }}>
+                style={{ background: "linear-gradient(180deg,rgba(209,221,243,.75) 0%,rgba(231,238,252,.85) 100%)", boxShadow: "inset 0 8px 16px -8px rgba(7,13,24,.32), inset 0 -1px 0 rgba(255,255,255,.9)" }}>
                 <AnimatePresence mode="popLayout" initial={false}>
                   {c && info ? (
                     <motion.div key={c.id} className="grid h-full min-h-[inherit] grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] items-center gap-2 py-2 pl-2 pr-2 sm:pr-3"
@@ -142,7 +142,7 @@ export function MixMatch() {
                       <div className="relative h-[92px] sm:h-[108px]">
                         <AnimatePresence initial={false}>
                           <motion.div key={info.v.sku} className="absolute inset-0" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.22 }}>
-                            <VialImg src={info.v.image} alt={`${c.name} ${info.v.strength} vial`} sizes="120px" className="mm-vial absolute left-1/2 top-1/2 h-auto w-[min(26vw,104px)] drop-shadow-[0_10px_8px_rgba(11,42,44,.25)] sm:w-[118px]" style={{ transform: "translate(-50%,-50%) rotate(-90deg)" }} />
+                            <VialImg src={info.v.image} alt={`${c.name} ${info.v.strength} vial`} sizes="120px" className="mm-vial absolute left-1/2 top-1/2 h-auto w-[min(26vw,104px)] drop-shadow-[0_10px_8px_rgba(7,13,24,.25)] sm:w-[118px]" style={{ transform: "translate(-50%,-50%) rotate(-90deg)" }} />
                           </motion.div>
                         </AnimatePresence>
                       </div>
@@ -152,7 +152,7 @@ export function MixMatch() {
                           {c.variants.length > 1 ? (
                             <div className="relative mt-1 inline-block">
                               <label htmlFor={`mm-s-${i}`} className="sr-only">{c.name} strength</label>
-                              <select id={`mm-s-${i}`} value={info.v.sku} onChange={(e) => strength(i, e.target.value)} className="h-8 appearance-none rounded-full bg-white/80 pl-2.5 pr-7 text-[16px] font-semibold ring-1 ring-[rgba(11,42,44,.1)] sm:text-[13px]" style={{ color: T.ink }}>
+                              <select id={`mm-s-${i}`} value={info.v.sku} onChange={(e) => strength(i, e.target.value)} className="h-8 appearance-none rounded-full bg-white/80 pl-2.5 pr-7 text-[16px] font-semibold ring-1 ring-[rgba(7,13,24,.1)] sm:text-[13px]" style={{ color: T.ink }}>
                                 {c.variants.map((x) => <option key={x.sku} value={x.sku} disabled={!live(c, x.sku).stock}>{x.strength}</option>)}
                               </select>
                               <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 rotate-90" style={{ color: T.ink }}><Icon d={I.chev} size={12} /></span>
@@ -172,9 +172,9 @@ export function MixMatch() {
                       <span className="grid size-8 shrink-0 place-items-center rounded-full text-[13px] font-bold tabular-nums" style={{ background: "rgba(255,255,255,.7)", color: T.muted }}>{i + 1}</span>
                       {/* silhouette of a vial lying in the compartment */}
                       <span aria-hidden className="relative h-[44px] w-[96px] shrink-0 sm:w-[120px]">
-                        <span className="absolute inset-y-[14%] left-0 w-[18%] rounded-l-[8px]" style={{ background: "rgba(11,42,44,.1)" }} />
-                        <span className="absolute inset-y-[22%] left-[17%] w-[9%]" style={{ background: "rgba(11,42,44,.07)" }} />
-                        <span className="absolute inset-y-0 left-[25%] right-0 rounded-[10px]" style={{ background: "rgba(11,42,44,.07)", boxShadow: "inset 0 0 0 1.5px rgba(11,42,44,.06)" }} />
+                        <span className="absolute inset-y-[14%] left-0 w-[18%] rounded-l-[8px]" style={{ background: "rgba(7,13,24,.1)" }} />
+                        <span className="absolute inset-y-[22%] left-[17%] w-[9%]" style={{ background: "rgba(7,13,24,.07)" }} />
+                        <span className="absolute inset-y-0 left-[25%] right-0 rounded-[10px]" style={{ background: "rgba(7,13,24,.07)", boxShadow: "inset 0 0 0 1.5px rgba(7,13,24,.06)" }} />
                       </span>
                       <span className="ml-auto flex items-center gap-2 text-[14px] font-semibold" style={{ color: T.teal }}>
                         <span className="grid size-8 place-items-center rounded-full bg-white shadow-sm"><Icon d={I.plus} size={15} /></span>Choose compound
@@ -188,7 +188,7 @@ export function MixMatch() {
         </ol>
 
         {/* breakdown */}
-        <dl className="mt-4 grid gap-1.5 border-t px-2 pt-4 text-[14.5px]" style={{ borderColor: "rgba(11,42,44,.08)" }}>
+        <dl className="mt-4 grid gap-1.5 border-t px-2 pt-4 text-[14.5px]" style={{ borderColor: "rgba(7,13,24,.08)" }}>
           <div className="flex justify-between"><dt style={{ color: T.muted }}>Subtotal</dt><dd className="tabular-nums" style={{ color: T.ink }}>{money(subtotal)}</dd></div>
           <div className="flex justify-between"><dt style={{ color: full ? T.teal : T.muted }}>Mix &amp; Match savings</dt><dd className="tabular-nums" style={{ color: full ? T.teal : T.muted }}>{full ? `−${money(savings)}` : "—"}</dd></div>
           <div className="flex items-baseline justify-between"><dt className="font-semibold" style={{ color: T.ink }}>Set total</dt><dd className="text-[22px] font-bold tabular-nums" style={{ color: T.ink }}>{money(subtotal - savings)}</dd></div>
@@ -249,13 +249,13 @@ function Selector({ slot, slots, live, onPick, onClose }: { slot: number | null;
     <AnimatePresence>
       {open && (
         <div className="fixed inset-0 z-[125] flex items-end justify-center sm:items-center sm:p-6">
-          <motion.div className="absolute inset-0 touch-none bg-[#0B2A2C]/40 backdrop-blur-[2px]" onClick={onClose} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} />
+          <motion.div className="absolute inset-0 touch-none bg-[#0A0A0A]/40 backdrop-blur-[2px]" onClick={onClose} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }} />
           <motion.div ref={box} role="dialog" aria-modal="true" aria-label={`Choose a compound for slot ${slot! + 1}`}
-            className="relative flex h-[80dvh] w-full flex-col overflow-hidden rounded-t-[30px] bg-[#F4FAF9] sm:h-auto sm:max-h-[min(720px,86dvh)] sm:max-w-[640px] sm:rounded-[30px]"
+            className="relative flex h-[80dvh] w-full flex-col overflow-hidden rounded-t-[30px] bg-[#F3F7FD] sm:h-auto sm:max-h-[min(720px,86dvh)] sm:max-w-[640px] sm:rounded-[30px]"
             initial={reduce ? { opacity: 0 } : { y: "100%" }} animate={reduce ? { opacity: 1 } : { y: 0 }} exit={reduce ? { opacity: 0 } : { y: "100%" }}
             transition={{ type: "tween", duration: 0.32, ease: [0.2, 0.8, 0.2, 1] }}>
             <div className="shrink-0 px-4 pb-3 pt-2 sm:px-6 sm:pt-5">
-              <span className="mx-auto mb-2 block h-1.5 w-10 rounded-full bg-[rgba(11,42,44,.15)] sm:hidden" aria-hidden />
+              <span className="mx-auto mb-2 block h-1.5 w-10 rounded-full bg-[rgba(7,13,24,.15)] sm:hidden" aria-hidden />
               <div className="flex items-center justify-between gap-3">
                 <p className="text-[18px] font-bold" style={{ color: T.ink }}>Choose compound {slot! + 1} of 3</p>
                 <button onClick={onClose} aria-label="Close" className="grid size-11 place-items-center rounded-full bg-white" style={{ color: T.ink }}><Icon d={I.x} size={18} /></button>
@@ -263,7 +263,7 @@ function Selector({ slot, slots, live, onPick, onClose }: { slot: number | null;
               <div className="relative mt-3">
                 <label htmlFor="mm-q" className="sr-only">Search compounds</label>
                 <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2" style={{ color: T.muted }}><Icon d={I.search} size={17} /></span>
-                <input id="mm-q" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search compounds" className="h-12 w-full rounded-full bg-white pl-11 pr-4 text-[16px] outline-none ring-1 ring-[rgba(11,42,44,.08)] focus:ring-2 focus:ring-[#0E7F7A]" style={{ color: T.ink }} />
+                <input id="mm-q" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search compounds" className="h-12 w-full rounded-full bg-white pl-11 pr-4 text-[16px] outline-none ring-1 ring-[rgba(7,13,24,.08)] focus:ring-2 focus:ring-[#2357B5]" style={{ color: T.ink }} />
               </div>
             </div>
             <ul className="grid flex-1 touch-pan-y grid-cols-2 content-start gap-2.5 overflow-y-auto overscroll-contain px-4 pb-[max(16px,env(safe-area-inset-bottom))] sm:grid-cols-3 sm:px-6 sm:pb-6">
@@ -274,9 +274,9 @@ function Selector({ slot, slots, live, onPick, onClose }: { slot: number | null;
                 const off = inTray || !stock;
                 return (
                   <li key={c.id}>
-                    <button disabled={off} onClick={() => onPick(slot!, c)} className="flex h-full w-full flex-col items-center rounded-[22px] bg-white p-3 text-center shadow-[0_10px_24px_-20px_rgba(11,42,44,.6)] transition-transform active:scale-[.97] disabled:cursor-not-allowed disabled:opacity-55">
-                      <span className="grid h-[92px] w-full place-items-center rounded-[16px]" style={{ background: "linear-gradient(180deg,#EAF6F4,#CCE9E3)" }}>
-                        <VialImg src={c.variants[0].image} alt="" sizes="70px" className="h-[80px] w-auto drop-shadow-[0_6px_6px_rgba(11,42,44,.22)]" />
+                    <button disabled={off} onClick={() => onPick(slot!, c)} className="flex h-full w-full flex-col items-center rounded-[22px] bg-white p-3 text-center shadow-[0_10px_24px_-20px_rgba(7,13,24,.6)] transition-transform active:scale-[.97] disabled:cursor-not-allowed disabled:opacity-55">
+                      <span className="grid h-[92px] w-full place-items-center rounded-[16px]" style={{ background: "linear-gradient(180deg,#E8EFFC,#D4E2FE)" }}>
+                        <VialImg src={c.variants[0].image} alt="" sizes="70px" className="h-[80px] w-auto drop-shadow-[0_6px_6px_rgba(7,13,24,.22)]" />
                       </span>
                       <span className="mt-2 text-[14.5px] font-bold leading-tight" style={{ color: T.ink }}>{c.name}</span>
                       <span className="mt-0.5 text-[12.5px]" style={{ color: T.muted }}>{c.variants.map((v) => v.strength).join(" · ")}</span>

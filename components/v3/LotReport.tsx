@@ -29,7 +29,7 @@ export function ResultSummary({ compoundId, name, strength }: { compoundId: stri
   if (!r) {
     const other = lotReport(compoundId);
     return (
-      <div className="rounded-[20px] bg-white p-4 text-[13.5px]" style={{ boxShadow: "inset 0 0 0 1px rgba(11,42,44,.07)", color: T.muted }}>
+      <div className="rounded-[20px] bg-white p-4 text-[13.5px]" style={{ boxShadow: "inset 0 0 0 1px rgba(7,13,24,.07)", color: T.muted }}>
         <p className="font-bold" style={{ color: T.ink }}>No report is published for the {strength} vial.</p>
         {other && <p className="mt-1">The current lot&apos;s report ({other.lot}) covers the {other.size} vial only.</p>}
         <a href={libraryHref(name)} className="mt-2 inline-flex min-h-11 items-center font-semibold underline underline-offset-4" style={{ color: T.teal }}>See {name} reports in Lab Results</a>
@@ -38,7 +38,7 @@ export function ResultSummary({ compoundId, name, strength }: { compoundId: stri
   }
   const layers = layersOf(r);
   return (
-    <section aria-label={`${name} ${r.size} lab results`} className="rounded-[20px] bg-white" style={{ boxShadow: "inset 0 0 0 1px rgba(11,42,44,.07), 0 18px 40px -32px rgba(11,42,44,.45)" }}>
+    <section aria-label={`${name} ${r.size} lab results`} className="rounded-[20px] bg-white" style={{ boxShadow: "inset 0 0 0 1px rgba(7,13,24,.07), 0 18px 40px -32px rgba(7,13,24,.45)" }}>
       <header className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 px-4 pt-4">
         <p className="text-[14.5px] font-extrabold" style={{ color: T.ink }}>Lab results · {r.size}</p>
         <p className="text-[12px] tabular-nums" style={{ color: T.muted }}>Lot <span className="font-mono">{r.lot}</span>{layers ? ` · ${layers.done}/${layers.total} layers` : ""}{r.released ? ` · ${r.released}` : ""}</p>
@@ -52,7 +52,7 @@ export function ResultSummary({ compoundId, name, strength }: { compoundId: stri
               <tr key={test} className="border-t" style={{ borderColor: T.line }}>
                 <th scope="row" className="py-2 pl-4 pr-2 font-semibold" style={{ color: T.ink }}>{test}</th>
                 <td className="py-2 pr-2 text-right font-mono tabular-nums" style={{ color: T.ink }}>{result || "Not listed"}</td>
-                <td className="py-2 pr-4 text-right"><span className="rounded-full px-2 py-0.5 text-[11px] font-bold" style={/pass/i.test(verdict) ? { background: "#DDF7F1", color: T.deep } : { background: "#FFF4E5", color: "#8A4B00" }}>{verdict || "Not listed"}</span></td>
+                <td className="py-2 pr-4 text-right"><span className="rounded-full px-2 py-0.5 text-[11px] font-bold" style={/pass/i.test(verdict) ? { background: "#EAF1FE", color: T.deep } : { background: "#FFF4E5", color: "#8A4B00" }}>{verdict || "Not listed"}</span></td>
               </tr>
             ))}
           </tbody>

@@ -9,7 +9,7 @@ export const PARTICLES = {
   /** The site-wide layer (every page): fewer and fainter, since it sits over content. */
   site: { desktop: { count: 64, size: [2, 5], duration: [6, 15], opacity: [0.22, 0.42] }, mobile: { count: 32, size: [2, 4.5], duration: [6, 15], opacity: [0.22, 0.4] } },
   /** Site-wide palette: deep teal shows on the pale sections, aqua and white on the dark footer and banners. */
-  siteColors: ["#0E7F7A", "#0E7F7A", "#127A72", "#3AA79E", "#3AA79E", "#8FD9CF", "#BFF0E8", "#FFFFFF"],
+  siteColors: ["#2357B5", "#2357B5", "#4768AB", "#6A92E2", "#6A92E2", "#78ABED", "#D8E5FD", "#FFFFFF"],
   /** Share of site-wide particles drawn larger and softly blurred, as a far/near depth layer. */
   blurShare: 0.16,
   /** Sideways sway at mid-fall for the site-wide layer, in px. */
@@ -17,10 +17,10 @@ export const PARTICLES = {
   /** Viewport width below which the mobile settings apply. */
   mobileBelow: 768,
   /** Colours: white, aqua, teal, plus the dark label-speckle tone used for a share of them. */
-  colors: ["#FFFFFF", "#FFFFFF", "#BFF0E8", "#8FD9CF", "#3AA79E", "#0E7F7A"],
+  colors: ["#FFFFFF", "#FFFFFF", "#D8E5FD", "#78ABED", "#6A92E2", "#2357B5"],
   /** Share of particles drawn as label speckles (smaller, darker, slightly oval). */
   speckShare: 0.25,
-  speckColor: "#0B2A2C",
+  speckColor: "#0A0A0A",
   /** Maximum sideways drift over a fall, in px. Kept small so nothing reads as snow sway. */
   drift: 24,
   siteDrift: 40,

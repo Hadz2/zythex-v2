@@ -75,9 +75,9 @@ export function MobileMenu({ open, onClose }: { open: boolean; onClose: () => vo
   const row = (it: Item) => {
     const inner = (
       <>
-        <span className="grid size-10 shrink-0 place-items-center rounded-[14px] bg-white shadow-[0_1px_0_rgba(255,255,255,.9),0_6px_16px_-10px_rgba(11,42,44,.4)]" style={{ color: T.teal }}><Icon d={it.icon} size={18} /></span>
+        <span className="grid size-10 shrink-0 place-items-center rounded-[14px] bg-white shadow-[0_1px_0_rgba(255,255,255,.9),0_6px_16px_-10px_rgba(7,13,24,.4)]" style={{ color: T.teal }}><Icon d={it.icon} size={18} /></span>
         <span className="flex-1 text-[16.5px] font-semibold" style={{ color: T.ink }}>{it.label}</span>
-        {it.note && <span className="rounded-full px-2 py-0.5 text-[11px] font-bold" style={{ background: T.aqua, color: T.deep }}>{it.note}</span>}
+        {it.note && <span className="rounded-full px-2 py-0.5 text-[11px] font-bold" style={{ background: T.ice, color: "#17428F" }}>{it.note}</span>}
         <Icon d={I.chev} size={16} className="opacity-40" />
       </>
     );
@@ -96,14 +96,14 @@ export function MobileMenu({ open, onClose }: { open: boolean; onClose: () => vo
     <AnimatePresence>
       {open && (
         <div className="fixed inset-0 z-[90] overscroll-none lg:hidden">
-          <motion.div className="absolute inset-0 touch-none" style={{ background: "rgba(10,40,42,.28)" }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: reduce ? 0 : 0.2 }} onClick={onClose} />
+          <motion.div className="absolute inset-0 touch-none" style={{ background: "rgba(26,35,52,.28)" }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: reduce ? 0 : 0.2 }} onClick={onClose} />
           <motion.div
             ref={panel}
             role="dialog"
             aria-modal="true"
             aria-label="Menu"
             className="absolute inset-y-0 right-0 flex w-full flex-col overflow-hidden backdrop-blur-2xl sm:max-w-[420px] sm:rounded-l-[32px]"
-            style={{ background: "linear-gradient(180deg, rgba(238,250,248,.92) 0%, rgba(214,240,236,.9) 100%)", boxShadow: "0 30px 80px -20px rgba(11,42,44,.45)" }}
+            style={{ background: "linear-gradient(180deg, rgba(236,242,253,.92) 0%, rgba(224,234,254,.9) 100%)", boxShadow: "0 30px 80px -20px rgba(7,13,24,.45)" }}
             initial={reduce ? { opacity: 0 } : { x: "100%" }}
             animate={reduce ? { opacity: 1 } : { x: 0 }}
             exit={reduce ? { opacity: 0 } : { x: "100%" }}
@@ -124,7 +124,7 @@ export function MobileMenu({ open, onClose }: { open: boolean; onClose: () => vo
                 </button>
                 <div id="v3-menu-shop" className="grid transition-[grid-template-rows] duration-300 ease-out motion-reduce:transition-none" style={{ gridTemplateRows: shop ? "1fr" : "0fr" }}>
                   <div className="overflow-hidden" inert={!shop}>
-                    <div className="ml-6 border-l pl-2" style={{ borderColor: "rgba(11,42,44,.1)" }}>
+                    <div className="ml-6 border-l pl-2" style={{ borderColor: "rgba(7,13,24,.1)" }}>
                       {shopItems.map(row)}
                     </div>
 
@@ -135,7 +135,7 @@ export function MobileMenu({ open, onClose }: { open: boolean; onClose: () => vo
                       {STRIP.map((id) => { const c = byCompound(id); return (
                         <li key={id} className="min-w-0">
                           <a href={productHref(id)} onClick={onClose} className="flex w-full flex-col items-center rounded-2xl bg-white/70 px-2 pb-2 pt-3 text-center ring-1 ring-white">
-                            <VialImg src={c.variants[0].image} alt="" sizes="60px" className="h-[86px] w-auto drop-shadow-[0_8px_8px_rgba(11,42,44,.2)]" />
+                            <VialImg src={c.variants[0].image} alt="" sizes="60px" className="h-[86px] w-auto drop-shadow-[0_8px_8px_rgba(7,13,24,.2)]" />
                             <span className="mt-1.5 line-clamp-1 text-[12px] font-bold" style={{ color: T.ink }}>{c.name}</span>
                             <span className="text-[11.5px]" style={{ color: T.muted }}>{money(c.variants[0].price)}</span>
                           </a>

@@ -22,6 +22,8 @@ type Totals = {
   busy: boolean;
   /** shipping is an estimate (WooCommerce prices it at checkout) */
   shipEstimate: boolean;
+  /** false until a confirmed cart is known (counts, prices and progress show neutral placeholders until then) */
+  ready: boolean;
 };
 type CartCtx = Totals & {
   open: boolean;
@@ -53,7 +55,7 @@ export function price(lines: Line[], now = Date.now()): Totals {
   const net = subtotal - discount;
   const gift = live && net >= SALE.gift.threshold;
   const shipping = !lines.length || net >= SHIPPING.freeOver ? 0 : SHIPPING.flat;
-  return { lines: priced, count: priced.reduce((a, l) => a + l.qty, 0), subtotal, discount, net, gift, shipping, total: net + shipping, gifts: [], busy: false, shipEstimate: false };
+  return { lines: priced, count: priced.reduce((a, l) => a + l.qty, 0), subtotal, discount, net, gift, shipping, total: net + shipping, gifts: [], busy: false, shipEstimate: false, ready: true };
 }
 
 export function CartProvider({ children }: { children: ReactNode }) {
@@ -76,7 +78,9 @@ export function wooIds(): Record<string, number> {
   return (idCache = list.length ? out : {});
 }
 
-const EMPTY: Totals = { lines: [], count: 0, subtotal: 0, discount: 0, net: 0, gift: false, shipping: 0, total: 0, gifts: [], busy: false, shipEstimate: true };
+const EMPTY: Totals = { lines: [], count: 0, subtotal: 0, discount: 0, net: 0, gift: false, shipping: 0, total: 0, gifts: [], busy: false, shipEstimate: true, ready: false };
+/** The last confirmed WooCommerce cart for this tab's session, so a refresh or the next page starts from it. */
+const SNAP = "zx-cart-snap";
 
 /** WooCommerce cart → the drawer's shape. Prices, the BOGO fee and gifts all come from WooCommerce. */
 function fromWoo(c: WCCart): Totals {
@@ -102,7 +106,7 @@ function fromWoo(c: WCCart): Totals {
   const net = Math.max(0, subtotal - discount);
   const wooShip = dollars(c.totals.total_shipping, u);
   const shipping = wooShip ?? (!lines.length || net >= (wpData()?.freeShipMin || SHIPPING.freeOver) ? 0 : SHIPPING.flat);
-  return { lines, count: c.items_count, subtotal, discount, net, gift: gifts.length > 0, shipping, total: net + shipping, gifts, busy: false, shipEstimate: wooShip == null };
+  return { lines, count: c.items_count, subtotal, discount, net, gift: gifts.length > 0, shipping, total: net + shipping, gifts, busy: false, shipEstimate: wooShip == null, ready: true };
 }
 
 function WooCartProvider({ children }: { children: ReactNode }) {
@@ -127,14 +131,30 @@ function WooCartProvider({ children }: { children: ReactNode }) {
     gifts.current = now;
     setTotals(t);
   }, [say]);
+  // Each response is a complete cart. Only the newest request's answer is applied, so a slow earlier
+  // response (the page-load read racing an add) can never overwrite a newer confirmed cart.
+  const seq = useRef(0);
   const run = useCallback(async (job: () => Promise<WCCart>) => {
+    const id = ++seq.current;
     setBusy(true);
-    try { apply(await job()); }
-    catch (e) { say(e instanceof Error ? e.message : "Something went wrong. Please try again."); }
-    finally { setBusy(false); }
+    try {
+      const c = await job();
+      if (id !== seq.current) return;
+      apply(c);
+      try { sessionStorage.setItem(SNAP, JSON.stringify(c)); } catch { /* storage full or blocked: fine */ }
+    } catch (e) { if (id === seq.current) say(e instanceof Error ? e.message : "Something went wrong. Please try again."); }
+    finally { if (id === seq.current) setBusy(false); }
   }, [apply, say]);
 
-  useEffect(() => { run(wc.cart); }, [run]);
+  useEffect(() => {
+    // start from this session's last confirmed cart (same tab session only), then confirm with WooCommerce;
+    // the confirmed answer replaces it, so a changed session (sign-out, expiry) clears stale data at once
+    try {
+      const snap = sessionStorage.getItem(SNAP);
+      if (snap) { const c = JSON.parse(snap) as WCCart; if (c && Array.isArray(c.items)) { gifts.current = null; raw.current = c; setTotals(fromWoo(c)); } }
+    } catch { sessionStorage.removeItem(SNAP); }
+    run(wc.cart);
+  }, [run]);
 
   const add = useCallback((skus: string | string[], opts?: { set?: string }) => {
     const list = Array.isArray(skus) ? skus : [skus];
@@ -207,7 +227,7 @@ function LocalCartProvider({ children }: { children: ReactNode }) {
 
 /* ------------------------------------------------------------------ drawer */
 
-const INK = "#0B2A2C", TEAL = "#0E7F7A", AQUA = "#8FD9CF", SOFT = "#EEF6F5", LINE = "rgba(11,42,44,.1)", MUTED = "rgba(11,42,44,.62)", MINT = "#DDF5EF";
+const INK = "#0A0A0A", TEAL = "#2357B5", AQUA = "#78ABED", SOFT = "#EFF5FD", LINE = "rgba(7,13,24,.1)", MUTED = "rgba(7,13,24,.62)", MINT = "#D9E8FC";
 const ease = [0.16, 1, 0.3, 1] as const;
 
 function Svg({ d, size = 18 }: { d: string; size?: number }) {
@@ -262,12 +282,12 @@ function Tracker({ net, live }: { net: number; live: boolean }) {
           const f = Math.max(0, Math.min(1, (net - from) / (s.at - from)));
           return (
             <div key={s.at} className="flex flex-1 items-center gap-1.5">
-              <div className="h-2 flex-1 overflow-hidden rounded-full" style={{ background: "rgba(11,42,44,.08)" }}>
-                <motion.div className="h-full rounded-full" style={{ background: `linear-gradient(90deg, #3AA79E, ${TEAL})`, transformOrigin: "0 50%" }} initial={false} animate={{ scaleX: f }} transition={{ duration: reduce ? 0 : 0.6, ease }} />
+              <div className="h-2 flex-1 overflow-hidden rounded-full" style={{ background: "rgba(7,13,24,.08)" }}>
+                <motion.div className="h-full rounded-full" style={{ background: `linear-gradient(90deg, #6A92E2, ${TEAL})`, transformOrigin: "0 50%" }} initial={false} animate={{ scaleX: f }} transition={{ duration: reduce ? 0 : 0.6, ease }} />
               </div>
-              <span className="relative grid size-10 shrink-0 place-items-center overflow-visible rounded-full transition-colors duration-300" style={{ background: done ? MINT : "#fff", boxShadow: done ? "0 0 0 2px " + TEAL : "inset 0 0 0 1.5px rgba(14,127,122,.35)" }}>
+              <span className="relative grid size-10 shrink-0 place-items-center overflow-visible rounded-full transition-colors duration-300" style={{ background: done ? MINT : "#fff", boxShadow: done ? "0 0 0 2px " + TEAL : "inset 0 0 0 1.5px rgba(35,87,181,.35)" }}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={s.img} alt="" width={40} height={40} className={`object-contain drop-shadow-[0_3px_3px_rgba(11,42,44,.25)] ${i ? "h-[34px] w-auto" : "h-[30px] w-[30px]"}`} />
+                <img src={s.img} alt="" width={40} height={40} className={`object-contain drop-shadow-[0_3px_3px_rgba(7,13,24,.25)] ${i ? "h-[34px] w-auto" : "h-[30px] w-[30px]"}`} />
                 {done && <span className="absolute -right-1 -top-1 grid size-[18px] place-items-center rounded-full text-white" style={{ background: TEAL }}><Svg d={P.check} size={11} /></span>}
               </span>
             </div>
@@ -289,20 +309,20 @@ function Qty({ l, setQty, busy = false }: { l: Priced; setQty: (sku: string, q: 
   const reduce = useSafeReduce();
   return (
     <div className="inline-flex h-10 items-center rounded-full bg-white" style={{ boxShadow: `inset 0 0 0 1px ${LINE}` }}>
-      <button disabled={busy} onClick={() => setQty(l.key ?? l.sku, l.qty - 1)} aria-label={`Remove one ${l.name} ${l.strength}`} className="grid size-10 place-items-center rounded-full text-lg active:bg-[#EEF6F5]">−</button>
+      <button disabled={busy} onClick={() => setQty(l.key ?? l.sku, l.qty - 1)} aria-label={`Remove one ${l.name} ${l.strength}`} className="grid size-10 place-items-center rounded-full text-lg active:bg-[#EFF5FD]">−</button>
       {/* rolling number: the new count slides in from the direction it moved */}
       <span className="relative h-6 w-6 overflow-hidden text-center text-[14px] font-semibold leading-6 tabular-nums" aria-live="polite">
         <AnimatePresence initial={false} mode="popLayout">
           <motion.span key={l.qty} className="block" initial={reduce ? false : { y: "-100%" }} animate={{ y: 0 }} exit={reduce ? { opacity: 0 } : { y: "100%" }} transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}>{l.qty}</motion.span>
         </AnimatePresence>
       </span>
-      <button disabled={busy || l.set} onClick={() => setQty(l.key ?? l.sku, l.qty + 1)} aria-label={`Add one ${l.name} ${l.strength}`} className="grid size-10 place-items-center rounded-full text-lg active:bg-[#EEF6F5]">+</button>
+      <button disabled={busy || l.set} onClick={() => setQty(l.key ?? l.sku, l.qty + 1)} aria-label={`Add one ${l.name} ${l.strength}`} className="grid size-10 place-items-center rounded-full text-lg active:bg-[#EFF5FD]">+</button>
     </div>
   );
 }
 
 export function CartDrawer() {
-  const { lines, open, setOpen, setQty, count, subtotal, discount, net, gift, shipping, total, notice, gifts, busy, shipEstimate } = useCart();
+  const { lines, open, setOpen, setQty, count, subtotal, discount, net, gift, shipping, total, notice, gifts, busy, shipEstimate, ready } = useCart();
   const reduce = useSafeReduce();
   const panel = useRef<HTMLDivElement>(null);
   const returnFocus = useRef<HTMLElement | null>(null);
@@ -353,14 +373,14 @@ export function CartDrawer() {
       <AnimatePresence>
         {open && (
           <div className="fixed inset-0 z-[100]" style={{ color: INK }}>
-            <motion.div className="absolute inset-0" style={{ background: "rgba(10,30,32,.38)" }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: reduce ? 0 : 0.18 }} onClick={() => setOpen(false)} />
+            <motion.div className="absolute inset-0" style={{ background: "rgba(20,26,39,.38)" }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: reduce ? 0 : 0.18 }} onClick={() => setOpen(false)} />
             <motion.div
               ref={panel}
               role="dialog"
               aria-modal="true"
               aria-label="Your cart"
               className="absolute right-0 top-0 flex h-full w-full max-w-[440px] flex-col overflow-hidden backdrop-blur-2xl sm:right-3 sm:top-3 sm:h-[calc(100%-24px)] sm:rounded-[30px]"
-              style={{ background: "linear-gradient(180deg, rgba(232,248,245,.94) 0%, rgba(242,250,249,.96) 40%, rgba(255,255,255,.98) 100%)", boxShadow: "0 30px 90px -20px rgba(11,42,44,.5), inset 0 1px 0 #fff" }}
+              style={{ background: "linear-gradient(180deg, rgba(229,237,251,.94) 0%, rgba(240,245,253,.96) 40%, rgba(255,255,255,.98) 100%)", boxShadow: "0 30px 90px -20px rgba(7,13,24,.5), inset 0 1px 0 #fff" }}
               initial={{ x: reduce ? 0 : "104%" }}
               animate={{ x: 0 }}
               exit={{ x: reduce ? 0 : "104%" }}
@@ -368,19 +388,23 @@ export function CartDrawer() {
             >
               <div className="flex items-center gap-3 px-5 pb-3 pt-[max(18px,env(safe-area-inset-top))]">
                 <span className="grid size-10 place-items-center rounded-[14px] text-white" style={{ background: INK }}><Svg d={P.bag} size={18} /></span>
-                <p className="flex-1 text-[18px] font-extrabold tracking-[-0.02em]">Your cart <span className="ml-1 inline-grid h-6 min-w-6 place-items-center rounded-full px-1.5 align-[2px] text-[12px] font-bold tabular-nums" style={{ background: AQUA, color: INK }}>{count}</span></p>
+                <p className="flex-1 text-[18px] font-extrabold tracking-[-0.02em]">Your cart <span className="ml-1 inline-grid h-6 min-w-6 place-items-center rounded-full px-1.5 align-[2px] text-[12px] font-bold tabular-nums" style={{ background: "#000", color: "#fff" }}>{ready ? count : ""}</span></p>
                 <button data-autofocus onClick={() => setOpen(false)} aria-label="Close cart" className="grid size-11 place-items-center rounded-full bg-white/80 shadow-sm"><Svg d={P.x} size={17} /></button>
               </div>
 
-              {lines.length === 0 ? (
+              {!ready ? (
+                <div className="grid gap-3 px-1 py-6" aria-busy="true" aria-label="Loading your cart">
+                  {[0, 1].map((i) => <div key={i} className="h-[92px] rounded-[20px]" style={{ background: "#EFF5FD" }} />)}
+                </div>
+              ) : lines.length === 0 ? (
                 <div className="flex flex-1 flex-col items-center justify-center px-8 pb-10 text-center">
-                  <div className="relative mb-6 grid size-40 place-items-center rounded-full" style={{ background: "radial-gradient(circle at 40% 35%, #fff 0%, #CDEEE8 60%, #A6E0D6 100%)", boxShadow: "inset 0 -10px 30px rgba(14,127,122,.18)" }}>
+                  <div className="relative mb-6 grid size-40 place-items-center rounded-full" style={{ background: "radial-gradient(circle at 40% 35%, #fff 0%, #DAE6FD 60%, #BDD3FD 100%)", boxShadow: "inset 0 -10px 30px rgba(35,87,181,.18)" }}>
                     {/* the empty pouch floats, waiting to be filled */}
                     <div className="v3-float" style={{ ["--amp" as string]: "6px", ["--dur" as string]: "4.6s", ["--delay" as string]: "0s" }}>
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src="/c5v/pouch/closed-empty-sm.webp" alt="" width={320} height={428} className="h-[124px] w-auto drop-shadow-[0_16px_14px_rgba(11,42,44,.28)]" />
+                      <img src="/c5v/pouch/closed-empty-sm.webp" alt="" width={320} height={428} className="h-[124px] w-auto drop-shadow-[0_16px_14px_rgba(7,13,24,.28)]" />
                     </div>
-                    <div aria-hidden className="v3-shadow absolute bottom-4 left-1/2 h-3 w-20 -translate-x-1/2 rounded-[50%]" style={{ ["--dur" as string]: "4.6s", ["--delay" as string]: "0s", background: "radial-gradient(closest-side, rgba(10,61,62,.3), transparent)" }} />
+                    <div aria-hidden className="v3-shadow absolute bottom-4 left-1/2 h-3 w-20 -translate-x-1/2 rounded-[50%]" style={{ ["--dur" as string]: "4.6s", ["--delay" as string]: "0s", background: "radial-gradient(closest-side, rgba(44,53,71,.3), transparent)" }} />
                   </div>
                   <p className="text-[20px] font-extrabold tracking-[-0.02em]">Your cart is empty</p>
                   <p className="mt-2 max-w-[300px] text-[14px] leading-relaxed" style={{ color: MUTED }}>{live ? (WP ? `Buy one, get one free until ${SALE.endsLabel}: the cheaper vial of every pair is free.` : "Buy one, get one free on every peptide, same compound and strength.") : "Every compound ships with a published lab report."} Free shipping on orders of ${SHIPPING.freeOver}+.</p>
@@ -394,7 +418,7 @@ export function CartDrawer() {
                     <ul className="grid gap-2.5">
                       <AnimatePresence initial={false}>
                         {lines.map((l) => (
-                          <motion.li key={l.key ?? l.sku} layout={!reduce} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: 30 }} transition={{ duration: reduce ? 0 : 0.25 }} className="flex gap-3.5 rounded-[20px] bg-white p-3" style={{ boxShadow: "0 1px 0 rgba(255,255,255,.9), 0 10px 26px -20px rgba(11,42,44,.5)" }}>
+                          <motion.li key={l.key ?? l.sku} layout={!reduce} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: 30 }} transition={{ duration: reduce ? 0 : 0.25 }} className="flex gap-3.5 rounded-[20px] bg-white p-3" style={{ boxShadow: "0 1px 0 rgba(255,255,255,.9), 0 10px 26px -20px rgba(7,13,24,.5)" }}>
                             <Thumb src={l.image} alt={`${l.name} ${l.strength}`} />
                             <div className="min-w-0 flex-1">
                               <div className="flex items-start gap-2">
@@ -415,7 +439,7 @@ export function CartDrawer() {
                           </motion.li>
                         ))}
                         {freebies.map((g) => (
-                          <motion.li key={`gift-${g.sku}`} layout={!reduce} initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} className="flex items-center gap-3.5 rounded-[20px] p-3" style={{ background: MINT, boxShadow: "inset 0 0 0 1px rgba(14,127,122,.18)" }}>
+                          <motion.li key={`gift-${g.sku}`} layout={!reduce} initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} className="flex items-center gap-3.5 rounded-[20px] p-3" style={{ background: MINT, boxShadow: "inset 0 0 0 1px rgba(35,87,181,.18)" }}>
                             <Thumb src={g.image} alt={`${g.name} ${g.strength}`} tint />
                             <div className="min-w-0 flex-1">
                               <p className="flex items-center gap-1.5 text-[11.5px] font-bold" style={{ color: TEAL }}><Svg d={P.gift} size={14} />Free gift</p>
