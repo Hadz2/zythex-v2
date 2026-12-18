@@ -11,9 +11,9 @@ import { CATALOG, FAQ, LINKS, REPORTS, SALE, SHIPPING, byCompound, money } from 
 import { WP, liveVariant } from "./site";
 import { offerStops, saleLive, useCart } from "./cart";
 import { Card } from "./Final";
-import { LotReport, liveLot } from "./LotReport";
+import { ResultSummary } from "./LotReport";
+import { labUrl, libraryHref, reportFor } from "./reports";
 import { CertPeek } from "./MotionFx";
-import { ReportModal } from "./ReportModal";
 import { I, Icon, T, VialImg, h2 } from "./ui";
 
 const TICK = <svg width="18" height="18" viewBox="0 0 24 24" fill="none" className="zb-tick" aria-hidden><path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>;
@@ -26,7 +26,6 @@ export function ProductPage({ id }: { id: string }) {
   const [state, setState] = useState<"idle" | "busy" | "ok">("idle");
   const [bar, setBar] = useState(false);
   const [live, setLive] = useState(SALE.active);
-  const [report, setReport] = useState(false);
   const [mounted, setMounted] = useState(false);
   const buy = useRef<HTMLDivElement>(null);
   const r = REPORTS.find((x) => x.id === c.id)!;
@@ -64,6 +63,7 @@ export function ProductPage({ id }: { id: string }) {
   };
   const related = CATALOG.filter((x) => x.id !== c.id && x.kind === c.kind && x.inStock).slice(0, 4);
   const idx = c.variants.findIndex((x) => x.sku === sku);
+  const exact = reportFor(c.id, c.variants[Math.max(0, idx)].strength);
 
   // active offers: BOGO for this selection, then the next spend tier counting the cart plus this selection
   const stops = offerStops(live);
@@ -82,9 +82,9 @@ export function ProductPage({ id }: { id: string }) {
         ))}
       </dl>
     )],
-    ["Laboratory documentation", liveLot(r.lot) ? <LotReport key="l" lot={r.lot} href={r.pdf} /> : (
-      <div key="l"><p>Lot <b style={{ color: T.teal }}>{r.lot}</b>, tested {r.tested} by {r.lab}. {r.pdf ? "" : "The PDF for this lot is pending publication."}</p>
-        <a href={`${LINKS.labResults}?q=${encodeURIComponent(r.lot)}#library`} className="mt-2 inline-flex font-semibold underline underline-offset-4" style={{ color: T.teal }}>Open in Lab Results</a></div>
+    ["Laboratory documentation", (
+      <div key="l"><p>Lot <b style={{ color: T.teal }}>{r.lot}</b>, tested by {r.lab}. {exact ? `The report covers the ${exact.size} vial.` : ""}</p>
+        <a href={libraryHref(c.name)} className="mt-2 inline-flex min-h-11 items-center font-semibold underline underline-offset-4" style={{ color: T.teal }}>All {c.name} reports in Lab Results</a></div>
     )],
     ["Shipping & returns", <div key="sr" className="grid gap-2"><p>Flat ${SHIPPING.flat} shipping, free on orders of ${(WP ? stops.find((s) => s.label === "Free shipping")?.at : SHIPPING.freeOver)} or more. {SHIPPING.region}, by {SHIPPING.carriers.join(" or ")}{SHIPPING.delivery ? `, ${SHIPPING.delivery}` : ""}.</p><p>Sales are final, with exceptions for a wrong item, a broken vial or a verified certificate discrepancy. See <a href={LINKS.returns} className="font-semibold underline" style={{ color: T.teal }}>Returns &amp; Refunds</a> for the time limits.</p></div>],
     ["FAQs", <div key="f" className="grid gap-3">{faqs.map(([q, a]) => <div key={q}><p className="font-semibold" style={{ color: T.ink }}>{q}</p><p className="mt-0.5">{a}</p></div>)}</div>],
@@ -99,10 +99,10 @@ export function ProductPage({ id }: { id: string }) {
         {/* image: full width, floating vial; strengths stacked so a switch is a crossfade with no reflow */}
         <div className="lg:sticky lg:top-24 lg:self-start">
           <div className="relative grid h-[340px] w-full place-items-center overflow-hidden rounded-[28px] sm:h-[440px] lg:h-[560px] lg:rounded-[36px]"
-            style={{ background: "radial-gradient(55% 55% at 50% 38%, #fff 0%, rgba(255,255,255,0) 70%), linear-gradient(180deg,#EAF6F4 0%,#CCE9E3 100%)", boxShadow: "inset 0 1px 0 rgba(255,255,255,.9), inset 0 -30px 60px -40px rgba(14,127,122,.25), 0 24px 50px -36px rgba(11,42,44,.5)" }}>
+            style={{ background: "radial-gradient(75% 70% at 50% 42%, #FFFFFF 0%, #E5F7F3 58%, #C4EDE6 100%)", boxShadow: "inset 0 1px 0 rgba(255,255,255,.9), inset 0 -30px 60px -40px rgba(14,127,122,.25), 0 24px 50px -36px rgba(11,42,44,.5)" }}>
             {bogo && <span className="absolute left-3.5 top-3.5 z-10 rounded-full px-3.5 py-1.5 text-[12.5px] font-bold text-white shadow-[0_8px_18px_-10px_rgba(14,127,122,.9)]" style={{ background: "linear-gradient(160deg,#15847C,#0B5553)" }}>Buy one, get one free</span>}
             {!inStock && <span className="absolute right-3.5 top-3.5 z-10 rounded-full bg-white px-3 py-1.5 text-[12.5px] font-bold" style={{ color: T.ink }}>Sold out</span>}
-            <CertPeek lot={r.lot} lab={r.lab} onOpen={() => setReport(true)} />
+            {exact && <CertPeek key={exact.id} lot={exact.lot} lab={r.lab} href={labUrl(exact.id)} />}
             <div className="zx-vshadow v3-shadow pointer-events-none absolute bottom-[9%] left-1/2 h-[6%] w-[34%] -translate-x-1/2 rounded-[50%]" style={{ background: "radial-gradient(closest-side, rgba(11,42,44,.32), transparent)", ["--dur" as string]: "5s" }} />
             {c.variants.map((x, i) => (
               <div key={x.sku} aria-hidden={x.sku !== sku} className="zx-vlayer pointer-events-none absolute inset-0 grid place-items-center transition-opacity duration-[240ms] ease-out" style={{ opacity: x.sku === sku ? 1 : 0 }}>
@@ -216,10 +216,12 @@ export function ProductPage({ id }: { id: string }) {
               className="zb zb-sq flex h-14 w-full items-center justify-center gap-2 text-[16px] font-bold">
               {!inStock ? "Sold out" : state === "busy" ? <><span className="zb-spin" />Adding to cart…</> : state === "ok" ? <>{TICK}Added to cart</> : <><Icon d={I.bag} size={18} />Add to cart · <span className="tabular-nums">{money(total)}</span></>}
             </button>
-            <button onClick={() => setReport(true)} className="zb2 flex h-12 w-full items-center justify-center gap-2 rounded-[16px] text-[14.5px] font-bold">
-              <Icon d={I.doc} size={17} />Lab report<span className="font-mono text-[12px] font-semibold" style={{ color: T.muted }}>{r.lot}</span>
-            </button>
+            <a href={exact ? labUrl(exact.id) : libraryHref(c.name)} {...(exact ? { target: "_blank", rel: "noopener" } : {})} className="zb2 flex h-12 w-full items-center justify-center gap-2 rounded-[16px] text-[14.5px] font-bold">
+              <Icon d={I.doc} size={17} />{exact ? <>Lab report<span className="font-mono text-[12px] font-semibold" style={{ color: T.muted }}>{exact.lot}</span></> : `${c.name} lab reports`}
+            </a>
           </div>
+          {/* the reported results for the chosen strength, one tap from the original certificate */}
+          <div className="mt-4"><ResultSummary compoundId={c.id} name={c.name} strength={c.variants[idx]?.strength ?? c.variants[0].strength} /></div>
           <p className="mt-3 flex items-start gap-2 text-[12px] leading-snug" style={{ color: T.muted }}>
             <Icon d={I.shield} size={14} className="mt-px shrink-0 text-[#0E7F7A]" />For laboratory research use only. Not for human or veterinary use. Buyers must be 21+.
           </p>
@@ -259,7 +261,6 @@ export function ProductPage({ id }: { id: string }) {
         </div>
       </div>
 
-      <ReportModal id={c.id} open={report} onClose={() => setReport(false)} />
     </>
   );
 }

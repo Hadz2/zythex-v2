@@ -141,7 +141,7 @@ function Wordmark() {
 export function Footer() {
   const tel = `tel:+1${BRAND.phone.replace(/\D/g, "")}`;
   return (
-    <footer className="relative mt-24 overflow-hidden rounded-t-[34px] text-white sm:mt-32" style={{ background: "radial-gradient(120% 60% at 85% 0%, rgba(64,214,190,.28) 0%, transparent 60%), linear-gradient(180deg, #0A4644 0%, #073436 45%, #062B2C 100%)" }}>
+    <footer className="relative mt-24 overflow-hidden rounded-t-[34px] text-white sm:mt-32" style={{ background: "radial-gradient(70% 50% at 100% 0%, rgba(14,127,122,.38) 0%, rgba(14,127,122,0) 65%), #082325" }}>
       <Contours className="right-[-8%] top-0 h-[360px] w-[78%] opacity-80 sm:w-[60%]" count={16} />
       <Particles />
       <div className="relative mx-auto max-w-[1320px] px-5 pt-14 sm:px-8 sm:pt-20">

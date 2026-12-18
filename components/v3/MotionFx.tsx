@@ -64,13 +64,13 @@ export function MotionFx() {
 }
 
 /** Certificate card that slides out from behind the vial once the image is in view; purity counts up. */
-export function CertPeek({ lot, lab, onOpen }: { lot: string; lab: string; onOpen: () => void }) {
+export function CertPeek({ lot, lab, href }: { lot: string; lab: string; href: string }) {
   const r = liveLot(lot);
   const purity = r ? purityOf(r) : "";
   const method = r?.tests.find((x) => /purity/i.test(x[0]))?.[0].match(/\(([^,)]+)/)?.[1] ?? "";
   const target = parseFloat(purity);
   const reduce = useSafeReduce();
-  const ref = useRef<HTMLButtonElement>(null);
+  const ref = useRef<HTMLAnchorElement>(null);
   const [out, setOut] = useState(false);
   const [n, setN] = useState(0);
 
@@ -99,12 +99,12 @@ export function CertPeek({ lot, lab, onOpen }: { lot: string; lab: string; onOpe
   if (!isFinite(target)) return null;
   const digits = (purity.split(".")[1] || "").replace(/\D/g, "").length;
   return (
-    <button ref={ref} type="button" onClick={onOpen} data-out={out || undefined} aria-label={`Certificate of analysis: ${purity} purity, lot ${lot}. Open the lab report.`}
+    <a ref={ref} href={href} target="_blank" rel="noopener" data-out={out || undefined} aria-label={`Certificate of analysis: ${purity} purity, lot ${lot}. Open the lab's certificate.`}
       className="zx-cert absolute bottom-3.5 right-3.5 z-0 w-[146px] rounded-[18px] p-3 text-left sm:bottom-5 sm:right-5 sm:w-[184px] sm:p-4">
       <span className="block text-[10.5px] font-bold uppercase tracking-[.12em] text-[#0E7F7A]">Certificate</span>
       <span className="mt-1 block text-[26px] font-extrabold leading-none tabular-nums tracking-[-0.04em] text-[#0B2A2C] sm:text-[32px]">{n.toFixed(digits)}%</span>
       <span className="mt-0.5 block text-[11.5px] font-semibold text-[rgba(11,42,44,.64)]">purity{method && ` · ${method}`}</span>
       <span className="mt-2 block border-t border-[rgba(14,127,122,.16)] pt-2 text-[10.5px] leading-snug text-[rgba(11,42,44,.64)]"><span className="block font-mono">Lot {lot}</span><span className="block truncate">{lab}</span></span>
-    </button>
+    </a>
   );
 }

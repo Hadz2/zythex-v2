@@ -22,7 +22,7 @@ export function Rack({ cat, setCat }: { cat: Cat; setCat: (c: Cat) => void }) {
   const count = (c: Cat) => CATALOG.filter((p) => inCat(p.kind, c)).length;
   return (
     <section className="mx-auto mt-10 max-w-[1320px] px-4 sm:mt-14" aria-labelledby="v3-rack">
-      <div className="relative grid items-center gap-3 overflow-hidden rounded-[30px] px-3 pb-4 pt-7 sm:rounded-[34px] sm:px-10 sm:pb-6 sm:pt-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-10 lg:py-10" style={{ background: "radial-gradient(70% 90% at 70% 100%, #CFEBE5 0%, transparent 70%), linear-gradient(180deg,#FFFFFF 0%,#EEF7F5 100%)", boxShadow: "0 30px 60px -40px rgba(11,42,44,.35), inset 0 0 0 1px rgba(11,42,44,.05)" }}>
+      <div className="relative grid items-center gap-3 overflow-hidden rounded-[30px] px-3 pb-4 pt-7 sm:rounded-[34px] sm:px-10 sm:pb-6 sm:pt-10 lg:grid-cols-[0.8fr_1.2fr] lg:gap-10 lg:py-10" style={{ background: "#FFFFFF", boxShadow: "0 24px 50px -36px rgba(11,42,44,.35), inset 0 0 0 1px rgba(11,42,44,.05)" }}>
         <div className="px-2 sm:px-0">
           <h2 id="v3-rack" className="text-[26px] font-extrabold tracking-[-0.035em] sm:text-[34px]" style={{ color: T.ink }}>Shop by category</h2>
           <p className="mt-1.5 max-w-[340px] text-[14.5px] sm:text-[15.5px]" style={{ color: T.muted }}>Pick a slot. The products below change to match.</p>

@@ -1,180 +1,157 @@
 "use client";
 
-// "The certificate behind your vial": the signature lab scanning sequence, and the lab results library.
-// Sequence: floating vial → scanner corners → 1.8 s laser sweep → lot highlight → a frosted sleeve
-// slides out with the certificate → the chromatogram draws itself. Tap to replay.
-// The certificate is a SAMPLE document and the chromatogram is illustrative (no numbers, no results).
+// Lab reports, straight to the source.
+// - CertificatePanel (homepage #certificates): one short vial reveal next to the featured lot's real
+//   summary. Every value comes from the published record; the buttons are there from the first frame.
+// - ReportLibrary (/lab-results/): every published report in one list, searchable by product, lot or
+//   report ID. Each "View report" opens the exact lab-hosted certificate.
+// No sample documents, no illustrative traces, no selectors, no replay.
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { LINKS, REPORTS, byCompound, type Report } from "./config";
-import { productHref } from "./site";
-import { Particles } from "./Particles";
-import { I, Icon, Logo, T, VialImg, h2 } from "./ui";
+import { LINKS, byCompound } from "./config";
+import { LAB_NAME, RECORDS, coversOnly, labUrl, layersOf, nameOf, purityOfRec, reportFor, searchRecords, type Rec } from "./reports";
+import { I, Icon, T, VialImg } from "./ui";
 
-const vialOf = (id: string) => { const c = byCompound(id); return c.variants[c.id === "ghk-cu" ? 1 : 0].image; };
+const FEATURED = "bpc-157";
+const ext = { target: "_blank", rel: "noopener" } as const;
 
-/** Illustrative chromatogram: a smooth baseline with one main peak. Not data. */
-const CHROMA = "M0 86 L40 86 Q52 85 58 80 Q62 76 66 84 L96 86 Q108 86 112 70 Q116 40 120 10 Q124 40 128 70 Q132 86 144 86 L176 86 Q182 82 186 78 Q190 82 196 86 L240 86";
+/* ------------------------------------------------------------------ homepage */
 
-export function ScanVisual({ id, run }: { id: string; run: number }) {
-  const r = REPORTS.find((x) => x.id === id)!;
-  return (
-    <div key={`${id}-${run}`} className="scan relative mx-auto aspect-[1.18/1] w-full max-w-[540px]" data-run={run > 0 || undefined}>
-      {/* vial + scanner */}
-      <div className="absolute left-[4%] top-[8%] h-[84%] w-[36%]">
-        <div className="scan-frame absolute inset-[-2%_-6%]">
-          {["left-0 top-0 border-l-[3px] border-t-[3px] rounded-tl-xl", "right-0 top-0 border-r-[3px] border-t-[3px] rounded-tr-xl", "left-0 bottom-0 border-b-[3px] border-l-[3px] rounded-bl-xl", "right-0 bottom-0 border-b-[3px] border-r-[3px] rounded-br-xl"].map((c) => (
-            <span key={c} className={`scan-corner absolute size-[18%] ${c}`} style={{ borderColor: T.teal }} />
-          ))}
-          <span className="scan-laser absolute inset-x-[-4%] h-[3px] rounded-full" />
-        </div>
-        <div className="v3-float relative flex h-full items-end justify-center" style={{ ["--amp" as string]: "6px", ["--dur" as string]: "5s", ["--delay" as string]: "0s" }}>
-          <VialImg src={vialOf(id)} alt={`${r.compound} vial`} sizes="220px" eager className="h-auto w-full drop-shadow-[0_24px_20px_rgba(11,42,44,.28)]" />
-        </div>
-        <span className="scan-lot absolute left-1/2 top-[58%] -translate-x-1/2 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-extrabold tabular-nums sm:text-[12px]" style={{ background: T.ink, color: T.aqua }}>LOT {r.lot}</span>
-      </div>
-
-      {/* frosted sleeve with the certificate */}
-      <div className="scan-sleeve absolute right-[1%] top-[6%] h-[88%] w-[60%] overflow-hidden rounded-[22px] sm:rounded-[28px]" style={{ background: "linear-gradient(160deg,rgba(255,255,255,.75),rgba(214,240,236,.55))", boxShadow: "inset 0 0 0 1px rgba(255,255,255,.9), 0 30px 60px -30px rgba(11,42,44,.45)", backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)" }}>
-        <div className="scan-cert absolute inset-x-[7%] bottom-0 top-[7%] rounded-t-[14px] bg-white p-[6%] shadow-[0_-10px_30px_-18px_rgba(11,42,44,.4)]">
-          <div className="flex items-center justify-between gap-2">
-            <Logo className="h-[11px] w-auto sm:h-[14px]" />
-            <span className="rounded-full px-2 py-0.5 text-[9px] font-bold sm:text-[10.5px]" style={{ background: "#FFF4E5", color: "#8A4B00" }}>Sample document</span>
-          </div>
-          <p className="mt-[6%] truncate text-[15px] font-extrabold tracking-[-0.03em] sm:text-[22px]" style={{ color: T.ink }}>{r.compound}</p>
-          <dl className="mt-[3%] grid gap-1 text-[10px] sm:text-[12.5px]">
-            {[["Lot", r.lot], ["Report date", r.tested], ["Tested by", r.lab]].map(([k, v]) => (
-              <div key={k} className="flex justify-between gap-2 border-b border-dashed pb-1" style={{ borderColor: T.line }}><dt style={{ color: T.muted }}>{k}</dt><dd className="truncate text-right font-bold" style={{ color: k === "Lot" ? T.teal : T.ink }}>{v}</dd></div>
-            ))}
-          </dl>
-          <svg viewBox="0 0 240 96" className="mt-[5%] w-full" aria-hidden>
-            {[24, 48, 72].map((y) => <line key={y} x1="0" x2="240" y1={y} y2={y} stroke={T.ink} strokeOpacity=".06" />)}
-            <path className="scan-chroma" d={CHROMA} fill="none" stroke={T.teal} strokeWidth="2" strokeLinejoin="round" pathLength={1} />
-          </svg>
-          <p className="mt-1 text-[8.5px] leading-snug sm:text-[10.5px]" style={{ color: T.muted }}>Illustrative trace. The PDF report for the lot is the record.</p>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/** Homepage section and lab page hero: compound picker + the scanning sequence. */
-export function CertificateScan({ heading = true, id: forced, onPick }: { heading?: boolean; id?: string; onPick?: (id: string) => void }) {
-  const [own, setOwn] = useState("bpc-157");
-  const id = forced ?? own;
-  const [run, setRun] = useState(0);
+export function CertificatePanel() {
+  const c = byCompound(FEATURED);
+  const v = c.variants[0];
+  const r = reportFor(c.id, v.strength);
   const box = useRef<HTMLDivElement>(null);
   const [seen, setSeen] = useState(false);
   useEffect(() => {
     const el = box.current; if (!el) return;
-    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setSeen(true); io.disconnect(); } }, { threshold: 0.35 });
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setSeen(true); io.disconnect(); } }, { threshold: 0.3 });
     io.observe(el); return () => io.disconnect();
   }, []);
-  const pick = (v: string) => { setOwn(v); onPick?.(v); setRun((n) => n + 1); };
-  const r = REPORTS.find((x) => x.id === id)!;
+  const layers = r && layersOf(r);
+  const purity = r ? purityOfRec(r) : "";
+  const facts: [string, string][] = r ? [
+    ["Product", nameOf(r)], ["Tested strength", r.size], ["Lot", r.lot],
+    ["Tests completed", layers ? `${layers.done} of ${layers.total}` : "Not listed"],
+    ...(purity ? [["Purity", purity] as [string, string]] : []),
+    ["Released", r.released || "Not listed"],
+  ] : [];
+
   return (
-    <section id="certificates" className="mx-auto mt-16 max-w-[1320px] scroll-mt-24 px-4 sm:mt-24" aria-labelledby={heading ? "v3-coa" : undefined} aria-label={heading ? undefined : "Certificate scan"}>
-      <div className="grid items-center gap-8 lg:grid-cols-[0.85fr_1.15fr] lg:gap-14">
-        <div>
-          {heading && <h2 id="v3-coa" className={h2} style={{ color: T.ink }}>The certificate behind your vial</h2>}
-          <p className="mt-3 max-w-[460px] text-[15.5px] leading-relaxed sm:text-[16.5px]" style={{ color: T.muted }}>Every lot is matched to its own lab report. Pick a compound to scan its current lot.</p>
-          <label htmlFor="v3-scan-pick" className="mt-5 block text-[13px] font-bold" style={{ color: T.ink }}>Compound</label>
-          <select id="v3-scan-pick" value={id} onChange={(e) => pick(e.target.value)} className="mt-1.5 h-12 w-full max-w-[360px] rounded-2xl border bg-white px-4 text-[15px] font-semibold" style={{ color: T.ink, borderColor: "rgba(11,42,44,.14)" }}>
-            {REPORTS.map((x) => <option key={x.id} value={x.id}>{x.compound}</option>)}
-          </select>
-          <div className="mt-6 flex flex-wrap gap-2.5">
-            <a href={`${LINKS.labResults}?q=${encodeURIComponent(r.lot)}#library`} className="zb inline-flex h-12 items-center gap-2 rounded-full px-6 text-[14.5px] font-bold"><Icon d={I.doc} size={16} />View report</a>
-            <button onClick={() => setRun((n) => n + 1)} className="inline-flex h-12 items-center gap-2 rounded-full bg-white px-5 text-[14.5px] font-bold shadow-sm" style={{ color: T.ink }}>Replay scan</button>
+    <section id="certificates" className="mx-auto mt-16 max-w-[1320px] scroll-mt-24 px-4 sm:mt-24" aria-labelledby="v3-coa">
+      <div ref={box} className="relative overflow-hidden rounded-[32px] px-5 py-8 sm:rounded-[36px] sm:px-10 sm:py-12 lg:px-14" style={{ background: "radial-gradient(90% 80% at 100% 0%, #105C59 0%, rgba(16,92,89,0) 62%), #0B2A2C", boxShadow: "0 30px 70px -40px rgba(11,42,44,.6)" }}>
+        <div className="grid items-center gap-8 lg:grid-cols-[1.1fr_.9fr] lg:gap-14">
+          <div>
+            <h2 id="v3-coa" className="text-[30px] font-extrabold leading-[1.04] tracking-[-0.04em] text-balance text-white sm:text-[44px]">The certificate behind your vial</h2>
+            <p className="mt-3 max-w-[480px] text-[15.5px] leading-relaxed sm:text-[16.5px]" style={{ color: "#CFEBE7" }}>
+              Every lot is matched to its own report from {LAB_NAME}.{r ? ` This is the current ${nameOf(r)} lot.` : ""}
+            </p>
+            {r ? (
+              <dl className="mt-6 grid max-w-[520px] grid-cols-2 gap-x-5 gap-y-3 rounded-[22px] p-5 text-[13.5px] sm:grid-cols-3" style={{ background: "rgba(255,255,255,.06)", boxShadow: "inset 0 0 0 1px rgba(255,255,255,.1)" }}>
+                {facts.map(([k, val]) => (
+                  <div key={k}><dt style={{ color: "#A9D3CD" }}>{k}</dt><dd className="font-bold tabular-nums text-white">{val}</dd></div>
+                ))}
+                <div className="col-span-2 sm:col-span-3"><dt style={{ color: "#A9D3CD" }}>Report ID</dt><dd className="break-all font-mono text-[13px] font-semibold text-white">{r.id}</dd></div>
+              </dl>
+            ) : (
+              <p className="mt-6 text-[14px]" style={{ color: "#CFEBE7" }}>This lot&apos;s report is listed in Lab Results.</p>
+            )}
+            <div className="mt-6 flex flex-wrap gap-2.5">
+              {r && (
+                <a href={labUrl(r.id)} {...ext} className="inline-flex h-12 items-center gap-2 rounded-full px-6 text-[14.5px] font-bold transition-transform active:scale-[.97]" style={{ background: T.aqua, color: T.ink }}>
+                  <Icon d={I.doc} size={16} />View report<span className="sr-only"> (opens the lab&apos;s certificate in a new tab)</span>
+                </a>
+              )}
+              <a href={LINKS.labResults} className="inline-flex h-12 items-center rounded-full bg-white px-6 text-[14.5px] font-bold transition-transform active:scale-[.97]" style={{ color: T.ink }}>All lab results</a>
+            </div>
           </div>
-          <p className="mt-4 text-[12.5px]" style={{ color: T.muted }}>The certificate shown is a sample layout. {r.pdf ? "" : "This lot's PDF is pending publication."}</p>
-        </div>
-        <div ref={box} className="relative overflow-hidden rounded-[30px] px-3 py-4 sm:px-7 sm:py-7" style={{ background: "radial-gradient(70% 70% at 30% 60%, #CFEDE7 0%, transparent 70%), linear-gradient(180deg,#F4FBFA 0%,#E2F2EF 100%)", boxShadow: "inset 0 0 0 1px rgba(11,42,44,.05)" }}>
-          <Particles />
-          <button onClick={() => setRun((n) => n + 1)} aria-label={`Replay the scan of ${r.compound}`} className="relative block w-full cursor-pointer">
-            {seen ? <ScanVisual id={id} run={run} /> : <div className="aspect-[1.18/1]" />}
-          </button>
+          {/* one short reveal of the actual vial; the facts and links beside it never wait for it */}
+          <div className="relative mx-auto flex h-[240px] w-full max-w-[360px] items-end justify-center sm:h-[340px]" aria-hidden>
+            <span className="absolute inset-x-[12%] bottom-[6%] h-[70%] rounded-full" style={{ background: "radial-gradient(closest-side, rgba(143,240,221,.22), transparent)" }} />
+            <span className="absolute bottom-[3%] h-4 w-[38%] rounded-[50%]" style={{ background: "radial-gradient(closest-side, rgba(0,0,0,.45), transparent)" }} />
+            <div className={`zx-reveal relative w-[40%] ${seen ? "in" : ""}`}>
+              <VialImg src={v.image} alt="" sizes="180px" className="h-auto w-full drop-shadow-[0_24px_22px_rgba(0,0,0,.4)]" />
+            </div>
+          </div>
         </div>
       </div>
     </section>
   );
 }
 
-/* ------------------------------------------------------------------ library */
+/* ------------------------------------------------------------------ /lab-results/ */
 
-export function Library() {
+export function ReportLibrary() {
   const [q, setQ] = useState("");
-  const [open, setOpen] = useState<string | null>(null);
-  const [scan, setScan] = useState("bpc-157");
-  useEffect(() => {
-    const p = new URLSearchParams(location.search).get("q");
-    if (p) { setQ(p); const hit = REPORTS.find((r) => r.lot.toLowerCase() === p.toLowerCase()); if (hit) { setOpen(hit.id); setScan(hit.id); } }
-  }, []);
-  const list = useMemo(() => {
-    const s = q.trim().toLowerCase();
-    return REPORTS.filter((r) => !s || r.compound.toLowerCase().includes(s) || r.lot.toLowerCase().includes(s));
-  }, [q]);
+  const input = useRef<HTMLInputElement>(null);
+  // ?q=BPC0005#library deep links: read once, then keep the URL in step so Back restores the search
+  useEffect(() => { const p = new URLSearchParams(location.search).get("q"); if (p) setQ(p); }, []);
+  const update = (v: string) => {
+    setQ(v);
+    const u = new URL(location.href);
+    if (v.trim()) u.searchParams.set("q", v.trim()); else u.searchParams.delete("q");
+    history.replaceState(history.state, "", u);
+  };
+  const list = useMemo(() => searchRecords(q), [q]);
+  const clear = () => { update(""); input.current?.focus(); };
+
   return (
-    <>
-      <CertificateScan heading={false} id={scan} onPick={setScan} />
-      <section id="library" className="mx-auto mt-16 max-w-[1320px] scroll-mt-24 px-4" aria-labelledby="v3-lib">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <h2 id="v3-lib" className={h2} style={{ color: T.ink }}>Report library</h2>
-            <p className="mt-2 text-[15px]" style={{ color: T.muted }}>{REPORTS.length} compounds, one current lot each.</p>
-          </div>
-          <div className="relative w-full sm:max-w-[380px]">
-            <label htmlFor="v3-lib-q" className="sr-only">Search by compound or lot number</label>
-            <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2" style={{ color: T.muted }}><Icon d={I.search} size={18} /></span>
-            <input id="v3-lib-q" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Compound or lot number" className="h-13 w-full rounded-full bg-white py-3.5 pl-12 pr-5 text-[16px] shadow-sm outline-none ring-1 ring-[rgba(11,42,44,.08)] focus:ring-2 focus:ring-[#0E7F7A]" style={{ color: T.ink }} />
-          </div>
+    <section id="library" className="mx-auto mt-8 max-w-[1320px] scroll-mt-24 px-4 sm:mt-12" aria-labelledby="v3-lib">
+      <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
+        <div>
+          <h1 id="v3-lib" className="text-[38px] font-extrabold leading-none tracking-[-0.045em] sm:text-[56px]" style={{ color: T.ink }}>Lab results</h1>
+          <p className="mt-3 text-[15.5px]" style={{ color: T.muted }}>Match the lot number on your vial to its original lab certificate.</p>
         </div>
-        <p className="mt-4 text-[13px]" aria-live="polite" style={{ color: T.muted }}>{list.length} {list.length === 1 ? "report" : "reports"}{q.trim() ? ` for “${q.trim()}”` : ""}</p>
-        {list.length ? (
-          <ul className="mt-3 grid gap-3 md:grid-cols-2">
-            {list.map((r) => <ReportCard key={r.id} r={r} open={open === r.id} toggle={() => setOpen(open === r.id ? null : r.id)} onScan={() => { setScan(r.id); document.getElementById("certificates")?.scrollIntoView({ behavior: "smooth" }); }} />)}
-          </ul>
-        ) : (
-          <div className="mt-3 rounded-[24px] bg-white p-8 text-center">
-            <p className="text-[18px] font-extrabold" style={{ color: T.ink }}>No report matches “{q}”</p>
-            <p className="mt-2 text-[14.5px]" style={{ color: T.muted }}>Check the lot number printed on your vial label, or search by compound name.</p>
-            <button onClick={() => setQ("")} className="zb mt-5 h-11 rounded-full px-6 text-[14px] font-bold">Show all reports</button>
-          </div>
-        )}
-      </section>
-    </>
+        <div className="relative w-full md:max-w-[400px]">
+          <label htmlFor="v3-lib-q" className="sr-only">Search by product, lot number or report ID</label>
+          <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2" style={{ color: T.muted }}><Icon d={I.search} size={18} /></span>
+          <input ref={input} id="v3-lib-q" type="search" value={q} onChange={(e) => update(e.target.value)} placeholder="Search by product or lot number" autoComplete="off"
+            className="h-[52px] w-full rounded-full bg-white pl-12 pr-5 text-[16px] shadow-[0_8px_24px_-18px_rgba(11,42,44,.5)] outline-none ring-1 ring-[rgba(11,42,44,.1)] focus:ring-2 focus:ring-[#0E7F7A]" style={{ color: T.ink }} />
+        </div>
+      </div>
+
+      <div className="mt-6 flex items-center justify-between gap-3 text-[13px]">
+        <p className="font-bold" aria-live="polite" style={{ color: T.teal }}>{list.length} {list.length === 1 ? "report" : "reports"}{q.trim() ? ` for “${q.trim()}”` : ""}</p>
+        <p style={{ color: T.muted }}>Tested by {LAB_NAME}</p>
+      </div>
+
+      {list.length ? (
+        <ul className="mt-3 grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+          {list.map((r) => <ReportCard key={r.id} r={r} />)}
+        </ul>
+      ) : (
+        <div className="mt-3 rounded-[24px] bg-white p-8 text-center shadow-[0_14px_36px_-26px_rgba(11,42,44,.45)]">
+          <p className="text-[18px] font-extrabold" style={{ color: T.ink }}>{RECORDS.length ? `No report matches “${q.trim()}”` : "No reports are published yet"}</p>
+          {RECORDS.length > 0 && <>
+            <p className="mt-2 text-[14.5px]" style={{ color: T.muted }}>Check the lot number printed on your vial label, or search by product name or report ID.</p>
+            <button onClick={clear} className="zb mt-5 h-11 rounded-full px-6 text-[14px] font-bold">Show all reports</button>
+          </>}
+        </div>
+      )}
+    </section>
   );
 }
 
-function ReportCard({ r, open, toggle, onScan }: { r: Report; open: boolean; toggle: () => void; onScan: () => void }) {
+function ReportCard({ r }: { r: Rec }) {
+  const layers = layersOf(r);
+  const only = coversOnly(r);
   return (
-    <li className="rounded-[22px] bg-white transition-shadow" style={{ boxShadow: open ? "0 18px 40px -26px rgba(11,42,44,.45), inset 0 0 0 1px rgba(14,127,122,.2)" : "inset 0 0 0 1px rgba(11,42,44,.06)" }}>
-      <button onClick={toggle} aria-expanded={open} className="flex w-full items-center gap-3.5 p-3 pr-4 text-left">
-        <span className="grid h-16 w-14 shrink-0 place-items-center overflow-hidden rounded-2xl" style={{ background: "linear-gradient(180deg,#EAF6F4,#CCE9E3)" }}>
-          <VialImg src={vialOf(r.id)} alt="" sizes="40px" className="h-[54px] w-auto" />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-[16px] font-bold" style={{ color: T.ink }}>{r.compound}</span>
-          <span className="mt-0.5 block text-[13px] tabular-nums" style={{ color: T.muted }}>Lot <b style={{ color: T.teal }}>{r.lot}</b> · {r.tested}</span>
-        </span>
-        <span className="hidden shrink-0 rounded-full px-2.5 py-1 text-[11.5px] font-bold min-[400px]:inline" style={r.pdf ? { background: "#DDF5EF", color: T.teal } : { background: "#FFF4E5", color: "#8A4B00" }}>{r.pdf ? "PDF available" : "Report pending"}</span>
-        <Icon d={I.chev} size={16} className={`shrink-0 opacity-50 transition-transform ${open ? "rotate-90" : ""}`} />
-      </button>
-      <div className="grid transition-[grid-template-rows] duration-300 motion-reduce:transition-none" style={{ gridTemplateRows: open ? "1fr" : "0fr" }}>
-        <div className="overflow-hidden" inert={!open}>
-          <div className="border-t px-4 pb-4 pt-3" style={{ borderColor: T.line }}>
-            <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-[13.5px]">
-              <div><dt style={{ color: T.muted }}>Tested by</dt><dd className="font-semibold" style={{ color: T.ink }}>{r.lab}</dd></div>
-              <div><dt style={{ color: T.muted }}>Strengths</dt><dd className="font-semibold" style={{ color: T.ink }}>{r.strengths.join(", ")}</dd></div>
-            </dl>
-            {r.note && <p className="mt-3 rounded-lg px-2.5 py-1.5 text-[12.5px] font-semibold" style={{ background: T.mist, color: T.teal }}>{r.note}</p>}
-            <div className="mt-4 flex flex-wrap gap-2">
-              <button onClick={onScan} className="zb inline-flex h-11 items-center gap-2 rounded-full px-5 text-[13.5px] font-bold"><Icon d={I.doc} size={15} />View report</button>
-              {r.pdf
-                ? <a href={r.pdf} target="_blank" rel="noopener" className="inline-flex h-11 items-center rounded-full bg-white px-5 text-[13.5px] font-bold ring-1 ring-[rgba(11,42,44,.12)]" style={{ color: T.ink }}>{r.pdf.endsWith(".pdf") ? "Download PDF" : "View certificate"}</a>
-                : <span className="inline-flex h-11 items-center rounded-full px-5 text-[13.5px] font-semibold" style={{ background: T.mist, color: T.muted }}>PDF pending publication</span>}
-              <a href={productHref(r.id)} className="inline-flex h-11 items-center px-2 text-[13.5px] font-semibold underline underline-offset-4" style={{ color: T.teal }}>View product</a>
-            </div>
-          </div>
+    <li className="flex flex-col rounded-[22px] bg-white p-4 sm:p-5" style={{ boxShadow: "0 14px 36px -28px rgba(11,42,44,.5), inset 0 0 0 1px rgba(11,42,44,.06)" }}>
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 className="text-[18px] font-extrabold leading-tight tracking-[-0.02em]" style={{ color: T.ink }}>{nameOf(r)}</h2>
+          <p className="mt-1 text-[13px] tabular-nums" style={{ color: T.muted }}>Lot <span className="break-all">{r.lot}</span> · <span className="whitespace-nowrap">{r.size}</span></p>
+          {r.released && <p className="mt-0.5 text-[12px]" style={{ color: T.muted }}>Released {r.released}</p>}
+        </div>
+        <span className="shrink-0 rounded-full px-2.5 py-1 text-[12px] font-bold tabular-nums" style={{ background: "#DDF7F1", color: T.deep }}>{layers ? `${layers.done}/${layers.total} layers` : "Layers not listed"}</span>
+      </div>
+      {only && <p className="mt-2 text-[12.5px] font-semibold" style={{ color: T.teal }}>{only}</p>}
+      <div className="mt-4 flex flex-1 items-end">
+        <div className="flex w-full items-center justify-between gap-3 border-t pt-3" style={{ borderColor: T.line }}>
+          <p className="min-w-0 break-all font-mono text-[12px]" style={{ color: T.muted }}>{r.id}</p>
+          <a href={labUrl(r.id)} {...ext} className="zb inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full px-5 text-[13.5px] font-bold" aria-label={`View report ${r.id} for ${nameOf(r)}, lot ${r.lot}, opens the lab's certificate`}>
+            View report<Icon d={I.doc} size={15} />
+          </a>
         </div>
       </div>
     </li>

@@ -5,11 +5,11 @@
 // the two-stop cart, "Questions, answered." with a searchable FAQ page, and the Launch Case preview.
 // Every business fact comes from ./config.ts.
 
-import { AnimatePresence, motion, useMotionTemplate, useMotionValue, useSpring, useTransform } from "motion/react";
+import { AnimatePresence, motion, useMotionValue, useTransform } from "motion/react";
 import { memo, useCallback, useDeferredValue, useEffect, useRef, useState } from "react";
 import { BRAND, CATALOG, FLOW, FAQ, LAB, LINKS, SALE, SHIPPING, byCompound, money, type Compound } from "./config";
 import { WP, liveVariant, productHref } from "./site";
-import { ReportModal, hasReport } from "./ReportModal";
+import { labUrl, libraryHref, lotReport, reportFor } from "./reports";
 import { CartDrawer, CartProvider, saleLive, useCart } from "./cart";
 import { MixMatch } from "./MixMatch";
 import { Pouch } from "./Pouch";
@@ -20,7 +20,7 @@ import { MobileMenu } from "./MobileMenu";
 import { FaqSection, FaqPage } from "./Faq";
 import { LaunchCase } from "./LaunchCase";
 import { Footer } from "./Footer";
-import { CertificateScan } from "./LabResults";
+import { CertificatePanel } from "./LabResults";
 import { I, Icon, Logo, T, VialImg, h2 } from "./ui";
 import { GradientWave } from "@/components/ui/gradient-wave";
 import { MotionFx } from "./MotionFx";
@@ -61,7 +61,7 @@ function PromoBar() {
     </span>
   );
   return (
-    <div className="relative z-30 text-white" style={{ background: T.deep }}>
+    <div className="relative z-30 text-white" style={{ background: T.ink }}>
       <a href={LINKS.shop} className="v3-mq block overflow-hidden py-2.5 text-[13px]" aria-label={SALE.active ? `Sale: buy one, get one free, ends ${SALE.endsLabel}. Shop now.` : `Free shipping on orders $${SHIPPING.freeOver}+. Shop now.`}>
         <span className="v3-mq-track" aria-hidden>{run(false)}{run(true)}</span>
       </a>
@@ -130,13 +130,16 @@ function Nav() {
 /* ------------------------------------------------------------------ hero */
 
 /** Hero background: only the brand's mist, aqua and teal tints. */
-const HERO_WAVE = ["#E6F4F1", "#BFE7E0", "#F7FBFB", "#9ED9CF", "#D3EEE9"];
+const HERO_WAVE = ["#0E7F7A", "#8FF0DD", "#FFFFFF", "#55CBBD", "#E8FAF6"];
 const HERO_DEFORM = { incline: 0.35, noiseAmp: 220, noiseFlow: 4 };
+/** Teal concentrated around the vials: strongest upper right, softer wash left, white by the headline. */
+const HERO_BG = {
+  background: "radial-gradient(ellipse 65% 30% at 48% 29%, #ffffffed 0%, #e8faf6c9 43%, transparent 84%), radial-gradient(ellipse 83% 56% at 104% -3%, #0e7f7a 0%, #55cbbd 33%, transparent 76%), radial-gradient(ellipse 72% 40% at -15% 32%, #60cabc 0%, #a6e9df 47%, transparent 97%), linear-gradient(178deg, #ddf7f2, #e8f9f6 47%, white 68%)",
+  boxShadow: "0 14px 36px -20px #0b2a2c40, inset 0 0 0 1px #0b2a2c0b",
+};
 
 function Hero() {
   const reduce = useSafeReduce();
-  const gx = useMotionValue(70), gy = useMotionValue(30);
-  const spot = useMotionTemplate`radial-gradient(620px circle at ${useSpring(gx, { stiffness: 80, damping: 20 })}% ${useSpring(gy, { stiffness: 80, damping: 20 })}%, rgba(255,255,255,.75), transparent 55%)`;
   const bpc = byCompound("bpc-157"), ghk = byCompound("ghk-cu");
   // the purity shown is the published report's figure for the current lot; hidden when there is none
   const live = liveLot(bpc.lot.code);
@@ -150,16 +153,11 @@ function Hero() {
   return (
     <section
       className="relative mx-auto mt-5 max-w-[1320px] px-3 sm:px-4"
-      onPointerMove={(e) => {
-        if (reduce || e.pointerType !== "mouse") return;
-        const b = e.currentTarget.getBoundingClientRect();
-        gx.set(((e.clientX - b.left) / b.width) * 100); gy.set(((e.clientY - b.top) / b.height) * 100);
-      }}
       aria-labelledby="v3-hero"
     >
-      <div className="relative overflow-hidden rounded-[32px] px-5 pb-10 pt-6 sm:rounded-[36px] sm:px-12 sm:pt-10 lg:px-16 lg:pb-16" style={{ background: "linear-gradient(160deg,#F7FBFB 0%,#E4F3F1 55%,#D3ECE8 100%)", boxShadow: "inset 0 1px 0 #fff, 0 30px 80px -40px rgba(11,42,44,.35)" }}>
-        <GradientWave colors={HERO_WAVE} noiseSpeed={0.000007} deform={HERO_DEFORM} />
-        <motion.div className="pointer-events-none absolute inset-0" style={{ background: spot }} aria-hidden />
+      <div className="relative overflow-hidden rounded-[32px] px-5 pb-10 pt-6 max-[359px]:px-3 sm:rounded-[36px] sm:px-12 sm:pt-10 lg:px-16 lg:pb-16" style={HERO_BG}>
+        {/* slow teal/mint accent over the complete CSS base; faded out before the heading */}
+        <div aria-hidden className="zx-hero-wave pointer-events-none absolute inset-0"><GradientWave colors={HERO_WAVE} noiseSpeed={0.000007} deform={HERO_DEFORM} /></div>
         <Particles />
 
         <div className="relative flex flex-col items-center text-center">
@@ -175,7 +173,7 @@ function Hero() {
             {SALE.active && (
               <motion.a href={LINKS.shop} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={reduce ? { duration: 0 } : { delay: 1, duration: 0.8 }}
                 className="absolute bottom-0 right-0 z-[3] text-right text-[11.5px] font-semibold leading-snug sm:bottom-[14%] sm:right-[12%] sm:text-[12.5px]" style={{ color: T.muted }}>
-                <b className="block text-[15px] font-extrabold sm:text-[17px]" style={{ color: T.ink }}>2 for 1</b>on every peptide
+                <b className="block text-[15px] font-extrabold sm:text-[17px]" style={{ color: T.ink }}>2 for 1</b>{SALE.bogo.kinds.includes("supply") ? "on every vial" : "on every peptide"}
               </motion.a>
             )}
             <div className="absolute inset-0 flex items-center justify-center">
@@ -198,16 +196,18 @@ function Hero() {
             </div>
           </div>
 
-          <h1 id="v3-hero" className="mt-6 text-[clamp(27px,8vw,46px)] font-extrabold leading-[1.02] tracking-[-0.045em] sm:mt-8 sm:text-[56px] lg:text-[64px]" style={{ color: T.ink }}>
+          <h1 id="v3-hero" className="mt-6 text-[7.42vw] font-extrabold leading-[1.04] tracking-[-0.045em] sm:mt-8 sm:text-[min(6.55vw,64px)]" style={{ color: T.ink }}>
             {/* word rise: each word slides up out of its own mask, a beat after the one before */}
             {lines.map((line, i) => {
               const before = lines.slice(0, i).join(" ").split(" ").filter(Boolean).length;
               return (
-                <span key={line} className="block whitespace-nowrap" style={i === 1 ? { color: T.teal } : undefined}>
+                <span key={line} className="block" style={i === 1 ? { color: T.teal } : undefined}>
                   {line.split(" ").map((w, j, ws) => (
-                    <span key={j} className="inline-block overflow-hidden pb-1 align-top">
-                      <motion.span className="inline-block" initial={{ y: "110%" }} animate={{ y: 0 }} transition={reduce ? { duration: 0 } : { duration: 0.8, delay: 0.12 + (before + j) * 0.06, ease: EASE }}>{w}</motion.span>
-                      {j < ws.length - 1 && "\u00a0"}
+                    <span key={j}>
+                      <span className="inline-block overflow-hidden pb-1 align-top" style={j < ws.length - 1 ? { marginRight: ".07em" } : undefined}>
+                        <motion.span className="inline-block" initial={{ y: "110%" }} animate={{ y: 0 }} transition={reduce ? { duration: 0 } : { duration: 0.8, delay: 0.12 + (before + j) * 0.06, ease: EASE }}>{w}</motion.span>
+                      </span>
+                      {j < ws.length - 1 && " "}
                     </span>
                   ))}
                 </span>
@@ -243,7 +243,6 @@ export const Card = memo(function Card({ c, grid = false }: { c: Compound; grid?
   const [done, setDone] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [live, setLive] = useState(SALE.active);
-  const [report, setReport] = useState(false);
   useEffect(() => { setMounted(true); setLive(saleLive()); }, []);
   useEffect(() => { if (!done) return; const t = setTimeout(() => setDone(false), 1600); return () => clearTimeout(t); }, [done]);
   // live price/stock per strength from WooCommerce (after mount, so hydration matches the static build)
@@ -254,11 +253,13 @@ export const Card = memo(function Card({ c, grid = false }: { c: Compound; grid?
   };
   const v = info(sku);
   const bogo = live && SALE.bogo.kinds.includes(c.kind);
-  const doc = hasReport(c.id);
+  // the exact certificate when this lot was tested at this strength, otherwise the compound's report list
+  const exact = reportFor(c.id, v.strength);
+  const doc = exact ? labUrl(exact.id) : lotReport(c.id) ? libraryHref(c.name) : "";
   return (
     <article className={`group relative flex flex-col ${grid ? "min-w-0" : "w-[236px] shrink-0 snap-start sm:w-[272px]"}`}>
       <div className="relative">
-        <a href={productHref(c.id)} aria-label={`${c.name}: view details`} className="relative grid aspect-[1/1.1] place-items-center overflow-hidden rounded-[22px] sm:rounded-[26px]" style={{ background: "linear-gradient(180deg,#EAF6F4 0%,#CCE9E3 100%)", boxShadow: "inset 0 1px 0 rgba(255,255,255,.9), 0 18px 40px -30px rgba(11,42,44,.5)" }}>
+        <a href={productHref(c.id)} aria-label={`${c.name}: view details`} className="relative grid aspect-[1/1.1] place-items-center overflow-hidden rounded-[22px] sm:rounded-[26px]" style={{ background: "radial-gradient(75% 70% at 50% 42%, #FFFFFF 0%, #E5F7F3 58%, #C4EDE6 100%)", boxShadow: "inset 0 1px 0 rgba(255,255,255,.9), 0 18px 40px -30px rgba(11,42,44,.5)" }}>
           <div className="pointer-events-none absolute left-1/2 top-[10%] size-[70%] -translate-x-1/2 rounded-full opacity-70 blur-2xl" style={{ background: "radial-gradient(circle, #fff 0%, transparent 70%)" }} />
           {bogo && v.stock && <span className="absolute left-2.5 top-2.5 rounded-full px-2.5 py-1 text-[11px] font-bold text-white sm:left-3 sm:top-3 sm:text-[11.5px]" style={{ background: "linear-gradient(160deg,#15847C,#0B5553)" }}>BOGO</span>}
           <div className="pointer-events-none absolute bottom-[21%] left-1/2 h-[6%] w-[42%] -translate-x-1/2 rounded-[50%] transition-transform duration-500 [@media(hover:hover)]:group-hover:scale-90" style={{ background: "radial-gradient(closest-side, rgba(11,42,44,.3), transparent)" }} />
@@ -272,9 +273,9 @@ export const Card = memo(function Card({ c, grid = false }: { c: Compound; grid?
         <div className="absolute inset-x-2 bottom-2 flex h-9 items-center rounded-[13px] px-1 text-[11.5px] font-semibold sm:inset-x-2.5 sm:bottom-2.5 sm:text-[12px]" style={{ background: "rgba(255,255,255,.62)", boxShadow: "inset 0 0 0 1px rgba(255,255,255,.85), 0 8px 18px -14px rgba(11,42,44,.6)", backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)" }}>
           {doc && (
             <>
-              <button onClick={() => setReport(true)} className="flex h-full min-w-0 flex-1 items-center justify-center gap-1 rounded-[10px] transition-colors hover:bg-white/60" style={{ color: T.teal }} aria-label={`${c.name} lab report`}>
+              <a href={doc} {...(exact ? { target: "_blank", rel: "noopener" } : {})} className="flex h-full min-w-0 flex-1 items-center justify-center gap-1 rounded-[10px] transition-colors hover:bg-white/60" style={{ color: T.teal }} aria-label={exact ? `${c.name} ${v.strength} lab report, lot ${exact.lot}` : `${c.name} lab reports`}>
                 <Icon d={I.doc} size={13} className="shrink-0" /><span className="truncate">Lab report</span><span aria-hidden>↗</span>
-              </button>
+              </a>
               <span className="h-4 w-px shrink-0" style={{ background: "rgba(14,127,122,.25)" }} aria-hidden />
             </>
           )}
@@ -309,7 +310,6 @@ export const Card = memo(function Card({ c, grid = false }: { c: Compound; grid?
           {!v.stock ? "Sold out" : done ? <><svg width="16" height="16" viewBox="0 0 24 24" fill="none" className="zb-tick" aria-hidden><path d="M5 12.5l4.5 4.5L19 7.5" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>Added</> : <><Icon d={I.bag} size={15} />Add to cart</>}
         </button>
       </div>
-      {doc && <ReportModal id={c.id} open={report} onClose={() => setReport(false)} />}
     </article>
   );
 });
@@ -375,7 +375,7 @@ function Featured({ cat }: { cat: Cat }) {
 export function Shell({ children, floatingCase = true }: { children: React.ReactNode; floatingCase?: boolean }) {
   return (
     <CartProvider>
-      <div className="c5f v3 min-h-screen overflow-x-clip pb-0 font-[family-name:var(--font-jakarta)]" style={{ background: T.mist, color: T.ink }}>
+      <div className="c5f v3 min-h-screen overflow-x-clip pb-0 font-[family-name:var(--font-jakarta)]" style={{ background: T.page, color: T.ink }}>
         <Particles global />
         <MotionFx />
         <PromoBar />
@@ -396,7 +396,7 @@ export function FaqRoute() {
 export default function Final() {
   return (
     <CartProvider>
-      <div className="c5f v3 min-h-screen overflow-x-clip pb-0 font-[family-name:var(--font-jakarta)]" style={{ background: T.mist, color: T.ink }}>
+      <div className="c5f v3 min-h-screen overflow-x-clip pb-0 font-[family-name:var(--font-jakarta)]" style={{ background: T.page, color: T.ink }}>
         <Particles global />
         <MotionFx />
         <PromoBar />
@@ -405,7 +405,7 @@ export default function Final() {
           <Hero />
           <Shop />
           <Pouch />
-          <CertificateScan />
+          <CertificatePanel />
           <MixMatch />
           <FaqSection />
         </main>

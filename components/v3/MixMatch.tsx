@@ -123,9 +123,9 @@ export function MixMatch() {
 
       {/* the tray */}
       <div ref={tray} className="relative mt-4 overflow-hidden rounded-[32px] p-3 sm:p-4"
-        style={{ background: "linear-gradient(160deg,rgba(255,255,255,.78),rgba(205,234,228,.62))", boxShadow: "inset 0 0 0 1px rgba(255,255,255,.95), inset 0 -2px 0 rgba(11,42,44,.05), 0 34px 60px -36px rgba(11,42,44,.5)", backdropFilter: "blur(16px)", WebkitBackdropFilter: "blur(16px)" }}>
+        style={{ background: "#FFFFFF", boxShadow: "inset 0 0 0 1px rgba(11,42,44,.06), 0 30px 60px -40px rgba(11,42,44,.4)" }}>
         {shine > 0 && <span key={shine} aria-hidden className="mm-shine pointer-events-none absolute inset-0 z-[2]" />}
-        <ol className="grid gap-2.5 sm:gap-3" aria-label="Your three-compound set">
+        <ol className="grid grid-cols-[minmax(0,1fr)] gap-2.5 sm:gap-3" aria-label="Your three-compound set">
           {slots.map((s, i) => {
             const c = s ? find(s.id)! : null;
             const info = c ? live(c, s!.sku) : null;
