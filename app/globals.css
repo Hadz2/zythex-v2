@@ -414,3 +414,15 @@ html:has(.v3),body:has(.v3){overflow-x:clip}
 .zx3-doc .zxh.has-art .zxh-v{display:none}
 .zx3-doc .zxh-art{margin:-6px auto 14px}
 @media (min-width:640px){.zx3-doc .zxh.has-art{padding-top:36px}.zx3-doc .zxh-art{margin:0 auto 18px}}
+
+/* homepage hero: two photo vials sway in front of the ZYTHEX watermark */
+.zx-hero-word{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;user-select:none}
+.zx-hero-word span{font-weight:800;letter-spacing:-.05em;line-height:.8;font-size:25vw;background:linear-gradient(180deg,rgba(14,127,122,.22),rgba(14,127,122,.10) 55%,rgba(14,127,122,0));-webkit-background-clip:text;background-clip:text;color:transparent}
+@media (min-width:640px){.zx-hero-word span{font-size:clamp(80px,24vw,300px);letter-spacing:-.06em}}
+.zx-sway{position:relative;animation:zx-sway 7s ease-in-out infinite;will-change:transform}
+@keyframes zx-sway{0%,100%{transform:translateY(0) rotate(-1.2deg)}50%{transform:translateY(-12px) rotate(1.2deg)}}
+.zx-glint{position:absolute;inset:0;pointer-events:none;mix-blend-mode:soft-light;background:linear-gradient(100deg,transparent 35%,rgba(255,255,255,.65) 47%,rgba(255,255,255,.15) 52%,transparent 60%);background-size:300% 100%;animation:zx-glint 7s ease-in-out infinite;-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
+@keyframes zx-glint{0%,15%{background-position:100% 0}60%,100%{background-position:0 0}}
+.zx-sway-sh{margin:-4% auto 0;width:70%;height:18px;border-radius:50%;background:radial-gradient(ellipse at center,rgba(11,42,44,.28),transparent 70%);animation:zx-sway-sh 7s ease-in-out infinite}
+@keyframes zx-sway-sh{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(.86);opacity:.7}}
+@media (prefers-reduced-motion:reduce){.zx-sway,.zx-glint,.zx-sway-sh{animation:none}}

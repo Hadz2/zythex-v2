@@ -24,6 +24,7 @@ import { CertificateScan } from "./LabResults";
 import { I, Icon, Logo, T, VialImg, h2 } from "./ui";
 import { GradientWave } from "@/components/ui/gradient-wave";
 import { MotionFx } from "./MotionFx";
+import { liveLot, purityOf } from "./LotReport";
 
 const EASE = [0.16, 1, 0.3, 1] as const;
 
@@ -134,19 +135,17 @@ const HERO_DEFORM = { incline: 0.35, noiseAmp: 220, noiseFlow: 4 };
 
 function Hero() {
   const reduce = useSafeReduce();
-  const mx = useMotionValue(0), my = useMotionValue(0);
-  const sx = useSpring(mx, { stiffness: 60, damping: 18 }), sy = useSpring(my, { stiffness: 60, damping: 18 });
-  const back = { x: useTransform(sx, (v) => v * -10), y: useTransform(sy, (v) => v * -8) };
-  const mid = { x: useTransform(sx, (v) => v * 14), y: useTransform(sy, (v) => v * 10) };
-  const front = { x: useTransform(sx, (v) => v * 22), y: useTransform(sy, (v) => v * 14) };
   const gx = useMotionValue(70), gy = useMotionValue(30);
   const spot = useMotionTemplate`radial-gradient(620px circle at ${useSpring(gx, { stiffness: 80, damping: 20 })}% ${useSpring(gy, { stiffness: 80, damping: 20 })}%, rgba(255,255,255,.75), transparent 55%)`;
-  const ghk = byCompound("ghk-cu"), bpc = byCompound("bpc-157"), r3 = byCompound("zl-r3");
-  const trio = [
-    { c: r3, s: back, w: "w-[30%]", cls: "-mr-[7%] -translate-y-[7%]", d: 0.45, f: { amp: "6px", dur: "6.6s", delay: "-2.2s" } },
-    { c: bpc, s: front, w: "w-[38%]", cls: "relative z-10", d: 0.25, f: { amp: "8px", dur: "6.5s", delay: "0s" } },
-    { c: ghk, s: mid, w: "w-[30%]", cls: "-ml-[7%] -translate-y-[3%]", d: 0.35, f: { amp: "6px", dur: "6.8s", delay: "-4.4s" } },
+  const bpc = byCompound("bpc-157"), ghk = byCompound("ghk-cu");
+  // the purity shown is the published report's figure for the current lot; hidden when there is none
+  const live = liveLot(bpc.lot.code);
+  const purity = live ? purityOf(live) : "";
+  const duo = [
+    { c: bpc, w: "w-[44%] z-[2]", d: 0.25, dur: "7s", delay: "0s" },
+    { c: ghk, w: "w-[38%] -mb-[2%]", d: 0.4, dur: "7.8s", delay: "-3s" },
   ];
+  const lines = ["Precision You Can Trust.", "Quality You Can Verify."];
 
   return (
     <section
@@ -154,110 +153,89 @@ function Hero() {
       onPointerMove={(e) => {
         if (reduce || e.pointerType !== "mouse") return;
         const b = e.currentTarget.getBoundingClientRect();
-        mx.set((e.clientX - b.left) / b.width - 0.5); my.set((e.clientY - b.top) / b.height - 0.5);
         gx.set(((e.clientX - b.left) / b.width) * 100); gy.set(((e.clientY - b.top) / b.height) * 100);
       }}
       aria-labelledby="v3-hero"
     >
-      <div className="relative overflow-hidden rounded-[32px] px-5 pb-8 pt-5 sm:rounded-[36px] sm:px-12 sm:pt-12 lg:px-16 lg:pb-16 lg:pt-16" style={{ background: "linear-gradient(160deg,#F7FBFB 0%,#E4F3F1 55%,#D3ECE8 100%)", boxShadow: "inset 0 1px 0 #fff, 0 30px 80px -40px rgba(11,42,44,.35)" }}>
+      <div className="relative overflow-hidden rounded-[32px] px-5 pb-10 pt-6 sm:rounded-[36px] sm:px-12 sm:pt-10 lg:px-16 lg:pb-16" style={{ background: "linear-gradient(160deg,#F7FBFB 0%,#E4F3F1 55%,#D3ECE8 100%)", boxShadow: "inset 0 1px 0 #fff, 0 30px 80px -40px rgba(11,42,44,.35)" }}>
         <GradientWave colors={HERO_WAVE} noiseSpeed={0.000007} deform={HERO_DEFORM} />
         <motion.div className="pointer-events-none absolute inset-0" style={{ background: spot }} aria-hidden />
         <Particles />
 
-        <div className="relative grid items-center gap-5 sm:gap-10 lg:grid-cols-[1.08fr_1fr] lg:gap-12 [&>*]:min-w-0">
-          <div>
+        <div className="relative flex flex-col items-center text-center">
+          {/* stage: the two vials float in front of the ZYTHEX watermark */}
+          <div className="relative h-[400px] w-full sm:h-[500px] lg:h-[580px]">
+            <div aria-hidden className="zx-hero-word"><span>ZYTHEX</span></div>
+            {purity && (
+              <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={reduce ? { duration: 0 } : { delay: 0.9, duration: 0.8 }}
+                className="absolute left-0 top-0 z-[3] text-left text-[11.5px] font-semibold leading-snug sm:left-[12%] sm:text-[12.5px]" style={{ color: T.muted }}>
+                <b className="block text-[15px] font-extrabold tabular-nums sm:text-[17px]" style={{ color: T.ink }}>{purity}</b>{bpc.name} purity, lot {bpc.lot.code}
+              </motion.p>
+            )}
             {SALE.active && (
-              <motion.a href={LINKS.mixMatch} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={reduce ? { duration: 0 } : { duration: 0.7, ease: EASE }} className="hidden max-w-full items-center gap-2 rounded-full bg-white py-1.5 pl-1.5 pr-4 text-[13px] font-semibold shadow-sm transition-shadow hover:shadow-md sm:inline-flex" style={{ color: T.ink }}>
-                <span className="shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-bold text-white" style={{ background: T.teal }}>Sale</span>
-                <span className="truncate">{WP ? `Buy one, get one free until ${SALE.endsLabel}` : "Buy one, get one free on every peptide"}</span>
+              <motion.a href={LINKS.shop} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={reduce ? { duration: 0 } : { delay: 1, duration: 0.8 }}
+                className="absolute bottom-0 right-0 z-[3] text-right text-[11.5px] font-semibold leading-snug sm:bottom-[14%] sm:right-[12%] sm:text-[12.5px]" style={{ color: T.muted }}>
+                <b className="block text-[15px] font-extrabold sm:text-[17px]" style={{ color: T.ink }}>2 for 1</b>on every peptide
               </motion.a>
             )}
-            <h1 id="v3-hero" className="text-[clamp(28px,9.4vw,46px)] font-extrabold leading-[0.98] tracking-[-0.045em] sm:mt-6 sm:text-[60px] lg:text-[50px] xl:text-[64px]" style={{ color: T.ink }}>
-              {/* word rise: each word slides up out of its own mask, a beat after the one before */}
-              {["Research peptides,", "made for the", "modern lab."].map((line, i, all) => {
-                const before = all.slice(0, i).join(" ").split(" ").filter(Boolean).length;
-                return (
-                  <span key={line} className="block whitespace-nowrap" style={i === 2 ? { color: T.teal } : undefined}>
-                    {line.split(" ").map((w, j) => (
-                      <span key={j} className="inline-block overflow-hidden pb-1 align-top">
-                        <motion.span className="inline-block" initial={{ y: "110%" }} animate={{ y: 0 }} transition={reduce ? { duration: 0 } : { duration: 0.8, delay: 0.12 + (before + j) * 0.06, ease: EASE }}>{w}</motion.span>
-                        {j < line.split(" ").length - 1 && "\u00a0"}
-                      </span>
-                    ))}
-                  </span>
-                );
-              })}
-            </h1>
-            <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={reduce ? { duration: 0 } : { delay: 0.5, duration: 0.8 }} className="mt-3.5 max-w-[470px] text-[15.5px] leading-relaxed sm:mt-6 sm:text-[17px]" style={{ color: T.muted }}>
-              Lyophilised research compounds with a published lab report for every lot. Same-day dispatch before 2 PM CT. For laboratory research use only.
-            </motion.p>
-            <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={reduce ? { duration: 0 } : { delay: 0.6, duration: 0.8, ease: EASE }} className="mt-5 flex flex-wrap items-center gap-3 sm:mt-7">
-              <a href={LINKS.shop} className="zb group inline-flex h-14 items-center gap-3 rounded-full pl-7 pr-2 text-[15px] font-bold">
-                Shop compounds
-                <span className="grid size-10 place-items-center rounded-full transition-transform duration-300 group-hover:rotate-[-45deg]" style={{ background: T.aqua, color: T.ink }}><Icon d={I.arrow} size={15} /></span>
-              </a>
-              <a href="#certificates" className="zb2 hidden h-14 items-center rounded-full px-6 text-[15px] font-bold min-[400px]:inline-flex">Lab results</a>
-            </motion.div>
-            <ul className="mt-8 hidden max-w-[540px] grid-cols-3 gap-4 border-t pt-6 sm:grid" style={{ borderColor: "rgba(11,42,44,.1)" }}>
-              {[[I.doc, "Lab report for every lot"], [I.truck, "Ships same day before 2 PM CT"], [I.tag, `Free shipping over $${SHIPPING.freeOver}`]].map(([d, t]) => (
-                <li key={t} className="flex items-start gap-2.5 text-[13px] font-semibold leading-snug" style={{ color: T.ink }}>
-                  <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-white shadow-sm" style={{ color: T.teal }}><Icon d={d} size={16} /></span>{t}
-                </li>
-              ))}
-            </ul>
+            <div className="absolute inset-0 flex items-center justify-center">
+              <div className="flex w-[80%] max-w-[660px] items-end justify-center gap-[5%] sm:w-full">
+                {duo.map(({ c, w, d, dur, delay }) => {
+                  const src = c.variants[0].image;
+                  const t = { animationDuration: dur, animationDelay: delay };
+                  return (
+                    <motion.div key={c.id} data-vt-vial className={`relative ${w}`} initial={{ y: 60, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={reduce ? { duration: 0 } : { duration: 1.1, delay: d, ease: EASE }}>
+                      <div className="zx-sway" style={t}>
+                        <VialImg src={src} alt={`${c.name} ${c.variants[0].strength} vial`} eager sizes="(min-width: 640px) 300px, 36vw" className="h-auto w-full drop-shadow-[0_30px_26px_rgba(11,42,44,.3)]" />
+                        {/* light passing across the glass, masked to the vial's own outline */}
+                        <span aria-hidden className="zx-glint" style={{ ...t, WebkitMaskImage: `url(${src}-sm.webp)`, maskImage: `url(${src}-sm.webp)` }} />
+                      </div>
+                      <div aria-hidden className="zx-sway-sh" style={t} />
+                    </motion.div>
+                  );
+                })}
+              </div>
+            </div>
           </div>
 
-          <div className="relative order-first mx-auto aspect-[1/0.86] w-full max-w-[330px] sm:aspect-square sm:max-w-[540px] lg:order-none">
-            {/* soft light behind the vials, no hard shape */}
-            <div aria-hidden className="pointer-events-none absolute inset-[8%]" style={{ background: "radial-gradient(closest-side, rgba(255,255,255,.75), rgba(255,255,255,0) 75%)" }} />
-            <div className="absolute inset-0 flex items-end justify-center pb-[12%]">
-              {trio.map(({ c, s, w, cls, d, f }) => {
-                const vars = { ["--amp" as string]: f.amp, ["--dur" as string]: f.dur, ["--delay" as string]: f.delay };
-                return (
-                  <motion.div key={c.id} style={s} className={`relative ${w} ${cls}`}>
-                    {/* contact shadow: grows as the vial sinks, shrinks as it rises (same timing) */}
-                    <div aria-hidden className="v3-shadow absolute -bottom-[5%] left-[14%] h-[7%] w-[72%] rounded-[50%]" style={{ ...vars, background: "radial-gradient(closest-side, rgba(10,61,62,.32), transparent)" }} />
-                    <motion.div initial={{ y: 70, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={reduce ? { duration: 0 } : { duration: 1.1, delay: d, ease: EASE }}>
-                      <div className="v3-float" style={vars}>
-                        <VialImg src={c.variants[0].image} alt={`${c.name} ${c.variants[0].strength} vial`} eager sizes="(min-width: 640px) 210px, 40vw" className="h-auto w-full drop-shadow-[0_22px_20px_rgba(11,42,44,.22)]" />
-                      </div>
-                    </motion.div>
-                  </motion.div>
-                );
-              })}
-            </div>
-            {SALE.active && (
-              <motion.div style={front} className="absolute -left-8 top-[1%] z-20 hidden sm:block xl:-left-12">
-                <motion.a href={LINKS.mixMatch} initial={{ rotate: -8, y: -30, opacity: 0 }} animate={{ rotate: -4, y: 0, opacity: 1 }} transition={reduce ? { duration: 0 } : { type: "spring", stiffness: 120, damping: 14, delay: 0.7 }} className="block w-[112px] origin-top-left rounded-[16px] bg-white px-3 pb-2.5 pt-2 shadow-[0_24px_50px_-18px_rgba(11,42,44,.45)] max-[359px]:scale-[.84] sm:w-[160px] sm:rounded-[22px] sm:px-4 sm:pb-4 sm:pt-3.5" style={{ color: T.ink }}>
-                  <p className="text-[11px] font-bold sm:text-[12.5px]" style={{ color: T.teal }}>{WP ? `Until ${SALE.endsLabel}` : "On every peptide"}</p>
-                  <p className="mt-0.5 text-[30px] font-extrabold leading-none tracking-[-0.05em] sm:text-[46px]">BOGO</p>
-                  <p className="mt-2 border-t border-dashed pt-2 text-[10.5px] font-medium leading-snug sm:text-[11.5px]" style={{ borderColor: "rgba(11,42,44,.2)", color: T.muted }}>{WP ? "Cheaper vial of each pair free" : "Same compound and strength"}</p>
-                </motion.a>
-              </motion.div>
-            )}
-            <motion.div style={mid} className="absolute -bottom-[2%] right-0 z-20 sm:bottom-[3%]"><HeroAdd c={bpc} /></motion.div>
-          </div>
+          <h1 id="v3-hero" className="mt-6 text-[clamp(27px,8vw,46px)] font-extrabold leading-[1.02] tracking-[-0.045em] sm:mt-8 sm:text-[56px] lg:text-[64px]" style={{ color: T.ink }}>
+            {/* word rise: each word slides up out of its own mask, a beat after the one before */}
+            {lines.map((line, i) => {
+              const before = lines.slice(0, i).join(" ").split(" ").filter(Boolean).length;
+              return (
+                <span key={line} className="block whitespace-nowrap" style={i === 1 ? { color: T.teal } : undefined}>
+                  {line.split(" ").map((w, j, ws) => (
+                    <span key={j} className="inline-block overflow-hidden pb-1 align-top">
+                      <motion.span className="inline-block" initial={{ y: "110%" }} animate={{ y: 0 }} transition={reduce ? { duration: 0 } : { duration: 0.8, delay: 0.12 + (before + j) * 0.06, ease: EASE }}>{w}</motion.span>
+                      {j < ws.length - 1 && "\u00a0"}
+                    </span>
+                  ))}
+                </span>
+              );
+            })}
+          </h1>
+          <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={reduce ? { duration: 0 } : { delay: 0.5, duration: 0.8 }} className="mt-3.5 max-w-[520px] text-[15.5px] leading-relaxed sm:mt-5 sm:text-[17px]" style={{ color: T.muted }}>
+            Every batch independently tested. Every report publicly available.
+          </motion.p>
+          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={reduce ? { duration: 0 } : { delay: 0.6, duration: 0.8, ease: EASE }} className="mt-6 flex flex-wrap items-center justify-center gap-3 sm:mt-8">
+            <a href={LINKS.shop} className="zb group inline-flex h-14 items-center gap-3 rounded-full pl-7 pr-2 text-[15px] font-bold">
+              Shop compounds
+              <span className="grid size-10 place-items-center rounded-full transition-transform duration-300 group-hover:rotate-[-45deg]" style={{ background: T.aqua, color: T.ink }}><Icon d={I.arrow} size={15} /></span>
+            </a>
+            <a href="#certificates" className="zb2 hidden h-14 items-center rounded-full px-6 text-[15px] font-bold min-[400px]:inline-flex">Lab results</a>
+          </motion.div>
+          <ul className="mt-9 hidden max-w-[640px] grid-cols-3 gap-6 border-t pt-6 text-left sm:grid" style={{ borderColor: "rgba(11,42,44,.1)" }}>
+            {[[I.doc, "Lab report for every lot"], [I.truck, "Ships same day before 2 PM CT"], [I.tag, `Free shipping over $${SHIPPING.freeOver}`]].map(([d, t]) => (
+              <li key={t} className="flex items-start gap-2.5 text-[13px] font-semibold leading-snug" style={{ color: T.ink }}>
+                <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-white shadow-sm" style={{ color: T.teal }}><Icon d={d} size={16} /></span>{t}
+              </li>
+            ))}
+          </ul>
         </div>
       </div>
     </section>
   );
 }
-
-function HeroAdd({ c }: { c: Compound }) {
-  const { add } = useCart();
-  const v = c.variants[0];
-  return (
-    <motion.button initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 1, duration: 0.8, ease: EASE }} onClick={() => add(v.sku)} className="flex items-center gap-2 rounded-full bg-white/90 py-1.5 pl-1.5 pr-3.5 text-left shadow-[0_20px_50px_-18px_rgba(11,42,44,.35)] backdrop-blur transition-transform active:scale-[.97] sm:gap-3 sm:py-2 sm:pl-2" aria-label={`Add ${c.name} ${v.strength} to cart`}>
-      <span className="zb grid size-9 place-items-center rounded-full"><Icon d={I.plus} size={15} /></span>
-      <span>
-        <span className="block text-[12.5px] font-bold sm:text-[13px]" style={{ color: T.ink }}>{c.name} {v.strength}</span>
-        <span className="block text-[11.5px] sm:text-[12px]" style={{ color: T.muted }}>{money(v.price)} · add to cart</span>
-      </span>
-    </motion.button>
-  );
-}
-
-/* ------------------------------------------------------------------ featured products */
 
 export const Card = memo(function Card({ c, grid = false }: { c: Compound; grid?: boolean }) {
   const { add } = useCart();
