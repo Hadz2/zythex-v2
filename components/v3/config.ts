@@ -44,6 +44,46 @@ export const CATALOG: Compound[] = [
   { id: "zythex-h2o", name: "Zythex H2O", kind: "supply", inStock: true, lot: { code: "INT-ZYTH-H2O-20261012-01", tested: "Oct 16, 2026" }, variants: [v("zythex-h2o-10ml", "10 mL", 12)] },
 ];
 
+/* ------------------------------------------------------------------ technical data (compliance: scientific descriptions)
+ * Formula, molecular weight and CAS come from published reference listings (PubChem, Cayman Chemical, MedChemExpress,
+ * Selleckchem, R&D Systems). "measured" is the identity result on the lot's own certificate. Code-named compounds are
+ * described by their certificate data only. Fields we could not confirm are left out rather than guessed. */
+export type Tech = {
+  summary: string;
+  sequence?: string;
+  formula?: string;
+  mw?: string;
+  cas?: string;
+  measured?: string;
+  components?: string;
+  form: string;
+  contents: (strength: string) => string;
+  storage: string;
+};
+const LYO = "Lyophilized (freeze-dried) powder, sealed glass vial";
+const COLD = "Store sealed at -20 °C, protected from light and moisture";
+export const TECH: Record<string, Tech> = {
+  "zl-r3": { summary: "ZL-R3 is a synthetic research peptide supplied under the Zythex code name ZL-R3. Identity is confirmed for every lot by mass spectrometry against its theoretical mass, and purity by reversed-phase HPLC.", measured: "4731.336 Da (lot R30011, theoretical 4731.421 Da)", form: LYO, contents: (s) => `${s} ZL-R3 peptide, lyophilized`, storage: COLD },
+  "zl-t2": { summary: "ZL-T2 is a synthetic research peptide supplied under the Zythex code name ZL-T2. Identity is confirmed for every lot by mass spectrometry, and purity by reversed-phase HPLC.", measured: "4813.527 Da (lot T20007)", form: LYO, contents: (s) => `${s} ZL-T2 peptide, lyophilized`, storage: COLD },
+  "zl-s1": { summary: "ZL-S1 is a synthetic research peptide supplied under the Zythex code name ZL-S1. Identity is confirmed for every lot by mass spectrometry, and purity by reversed-phase HPLC.", measured: "4113.641 Da (lot S10004)", form: LYO, contents: (s) => `${s} ZL-S1 peptide, lyophilized`, storage: COLD },
+  "zl-tsm": { summary: "ZL-TSM is a synthetic 44-residue research peptide supplied under the Zythex code name ZL-TSM. Identity is confirmed for every lot by mass spectrometry, and purity by reversed-phase HPLC.", measured: "5135.856 Da (lot TES0002)", form: LYO, contents: (s) => `${s} ZL-TSM peptide, lyophilized`, storage: COLD },
+  "bpc-157": { summary: "BPC-157 is a synthetic linear pentadecapeptide (15 amino acids) corresponding to a partial sequence of a gastric protein.", sequence: "Gly-Glu-Pro-Pro-Pro-Gly-Lys-Pro-Ala-Asp-Asp-Ala-Gly-Leu-Val (GEPPPGKPADDAGLV)", formula: "C62H98N16O22", mw: "1419.54 g/mol", cas: "137525-51-0", measured: "1419.653 Da (lot BPC0005)", form: LYO, contents: (s) => `${s} BPC-157 peptide, lyophilized`, storage: COLD },
+  "tb-500": { summary: "TB-500 is supplied as synthetic thymosin beta-4 (Tβ4), a 43-residue, N-terminally acetylated peptide.", formula: "C212H350N56O78S", mw: "4963.49 g/mol", cas: "77591-33-4", measured: "4963.506 Da (lot TB50014)", form: LYO, contents: (s) => `${s} thymosin beta-4 peptide, lyophilized`, storage: COLD },
+  "ghk-cu": { summary: "GHK-Cu is the copper(II) complex of the tripeptide glycyl-L-histidyl-L-lysine.", sequence: "Gly-His-Lys · Cu(II) (GHK-Cu)", formula: "C14H22CuN6O4", mw: "401.91 g/mol", cas: "89030-95-5", measured: "403.38 m/z (lot GHK0008)", form: "Lyophilized (freeze-dried) blue powder, sealed glass vial", contents: (s) => `${s} GHK-Cu (copper tripeptide), lyophilized`, storage: COLD },
+  "semax": { summary: "Semax is a synthetic heptapeptide analog of the adrenocorticotropic hormone fragment ACTH(4-7), extended with Pro-Gly-Pro.", sequence: "Met-Glu-His-Phe-Pro-Gly-Pro (MEHFPGP)", formula: "C37H51N9O10S", mw: "813.92 g/mol", cas: "80714-61-0", measured: "813.928 Da (lot SMX0013)", form: LYO, contents: (s) => `${s} Semax peptide, lyophilized`, storage: COLD },
+  "selank": { summary: "Selank is a synthetic heptapeptide analog of the tetrapeptide tuftsin, extended with Pro-Gly-Pro.", sequence: "Thr-Lys-Pro-Arg-Pro-Gly-Pro (TKPRPGP)", formula: "C33H57N11O9", mw: "751.87 g/mol", cas: "129954-34-3", measured: "751.887 Da (lot SEL0009)", form: LYO, contents: (s) => `${s} Selank peptide, lyophilized`, storage: COLD },
+  "mots-c": { summary: "MOTS-c is a 16-residue synthetic peptide matching a sequence encoded in the mitochondrial 12S rRNA region.", sequence: "Met-Arg-Trp-Gln-Glu-Met-Gly-Tyr-Ile-Phe-Tyr-Pro-Arg-Lys-Leu-Arg (MRWQEMGYIFYPRKLR)", formula: "C101H152N28O22S2", mw: "2174.6 g/mol", cas: "1627580-64-6", measured: "2174.621 Da (lot MTC0006)", form: LYO, contents: (s) => `${s} MOTS-c peptide, lyophilized`, storage: COLD },
+  "igf-1-lr3": { summary: "IGF-1 LR3 is an 83-residue recombinant analog of human insulin-like growth factor 1, with a 13-residue N-terminal extension and arginine substituted at position 3.", formula: "C400H625N111O115S9", mw: "approx. 9117 g/mol", measured: "9111.554 Da (lot IGF0010)", form: LYO, contents: (s) => `${s} IGF-1 LR3 protein, lyophilized`, storage: COLD },
+  "cjc-dac": { summary: "CJC-1295 with DAC is a synthetic 30-residue analog of growth hormone-releasing hormone (1-29) carrying a C-terminal lysine linked to a maleimidopropionic acid (drug affinity complex) group.", formula: "C165H269N47O46", mw: "3647.3 g/mol", measured: "3647.25 Da (lot CWD0003)", form: LYO, contents: (s) => `${s} CJC-1295 with DAC peptide, lyophilized`, storage: COLD },
+  "cjc-ipa": { summary: "A two-component lyophilized research blend of CJC-1295 without DAC (modified GRF 1-29, a 29-residue GHRH analog) and ipamorelin (a synthetic pentapeptide), in a 1:1 ratio by mass.", components: "CJC-1295 no DAC (C152H252N44O42) 5 mg + ipamorelin (Aib-His-D-2Nal-D-Phe-Lys-NH2, C38H49N9O5, 711.9 g/mol, CAS 170851-70-4) 5 mg; lot CNI0001 measured 5.16 mg + 4.83 mg", form: LYO, contents: (s) => `${s} total: 5 mg CJC-1295 (no DAC) + 5 mg ipamorelin, lyophilized`, storage: COLD },
+  "glow": { summary: "GLOW is a three-component lyophilized research blend of GHK-Cu, BPC-157 and TB-500 (thymosin beta-4), each confirmed against its theoretical mass on every lot.", components: "GHK-Cu (C14H22CuN6O4) 50 mg + BPC-157 (C62H98N16O22) 10 mg + TB-500 / thymosin beta-4 (C212H350N56O78S) 10 mg; lot GLW0012 measured 54.21 + 10.84 + 10.39 mg", form: "Lyophilized (freeze-dried) powder, sealed glass vial", contents: (s) => `${s} total: 50 mg GHK-Cu + 10 mg BPC-157 + 10 mg TB-500, lyophilized`, storage: COLD },
+  "zythex-h2o": { summary: "Zythex H2O is a laboratory diluent: water with 0.9% w/v benzyl alcohol as a bacteriostatic preservative, supplied in a sealed multi-use vial for reconstituting lyophilized research materials.", components: "Water + benzyl alcohol 0.9% w/v; lot measured 0.854% w/v benzyl alcohol, pH 5.48", form: "Clear, colorless liquid, sealed glass vial", contents: (s) => `${s} water with 0.9% w/v benzyl alcohol`, storage: "Store sealed at 20–25 °C, protected from light" },
+};
+/** The disclaimer the compliance review requires on every product, word for word. */
+export const PRODUCT_DISCLAIMER = "All products currently listed on this site are for research purposes only.";
+/** The footer disclaimer the compliance review requires, word for word. */
+export const FOOTER_DISCLAIMER = "All products sold on this website are intended for research and identification purposes only. These products are not intended for human dosing, injection, or ingestion.";
+
 export const byCompound = (id: string) => CATALOG.find((c) => c.id === id)!;
 export const bySku = (sku: string) => {
   for (const c of CATALOG) for (const x of c.variants) if (x.sku === sku) return { c, v: x };
@@ -197,6 +237,8 @@ export const BRAND = {
   address: "422 S Main Street #1157, Lombard, IL 60148",
   email: "info@zythexlabs.com",
   phone: "(815) 364-7776",
+  // Support hours shown next to the phone number (compliance: contact days/hours). Set Dec 20, 2026; owner to confirm.
+  hours: "Monday to Friday, 9 AM to 5 PM Central",
   // No support response time is shown: none has been confirmed (master brief, business rules).
   payment: "Zelle",
   newsletter: { name: "The Zythex Network", title: "Stay ahead of the curve.", cta: "Join the List" },
@@ -233,7 +275,7 @@ if (WP) {
     "When will my order ship?": "We ship 7 days a week. Orders placed before 2 PM Central ship the same day; later orders ship the next day, by USPS Priority Mail with tracking.",
     "How much is shipping?": "Shipping is a flat $9.99, and free on orders of $120 or more. We ship within the United States only.",
     "How does the BOGO offer work?": "During the Site Opening Sale (until Jan 18, Central), buy one, get one free: the cheaper vial of every pair in your cart is free, worked out automatically. Discount codes can't be combined with it.",
-    "How do I get the free GHK-Cu?": "Gifts are added to your cart automatically: a free BAC Water at $100 and a free GHK-Cu 50 mg at $200, counted on what you pay after BOGO. If the total drops, the gift is removed.",
+    "How do I get the free GHK-Cu?": "Gifts are added to your cart automatically: a free Zythex H2O at $100 and a free GHK-Cu 50 mg at $200, counted on what you pay after BOGO. If the total drops, the gift is removed.",
     "How do I pay?": "Payment options are shown at checkout. You must be 21 or older to order.",
     "What is the Zythex Launch Case?": "Enter your email and open the case to win a real prize: a discount code, free shipping or free vials. One case per email; the prizes and odds are listed under the case. Codes are single use, valid 30 days and can't be combined with other offers.",
     "Do offers combine with each other?": "No. One offer per order: while the launch BOGO runs, discount codes can't be added on top of it.",

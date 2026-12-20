@@ -5,7 +5,7 @@
 // Also exports Contours, the slow flowing line art reused by the FAQ support card.
 
 import { useEffect, useRef, useState } from "react";
-import { BRAND, LINKS } from "./config";
+import { BRAND, FOOTER_DISCLAIMER, LINKS } from "./config";
 import { WP, wpData } from "./site";
 import { Particles } from "./Particles";
 import { I, Icon, Logo, T } from "./ui";
@@ -32,7 +32,7 @@ export function Contours({ className = "", count = 14, tone = "#CDDDFC" }: { cla
 
 const COLS: [string, [string, string][]][] = [
   ["Shop", [["All products", LINKS.shop], ["Lab results", LINKS.labResults], ["Mix & Match", LINKS.mixMatch], ["Membership", LINKS.membership]]],
-  ["Company", [["About", LINKS.about], ["Quality standards", LINKS.quality], ["Research notes", LINKS.research], ["Partner program", LINKS.partner], ["Contact", LINKS.contact]]],
+  ["Company", [["About", LINKS.about], ["Quality standards", LINKS.quality], ["Research notes", LINKS.research], ["Contact", LINKS.contact]]],
   ["Help", [["FAQ", LINKS.faq], ["Shipping and handling", LINKS.shipping], ["Returns and refunds", LINKS.returns], ["Order status", LINKS.orderStatus], ["My account", LINKS.account]]],
   ["Policies", [["Terms of service", LINKS.terms], ["Privacy policy", LINKS.privacy], ["Research use policy", LINKS.researchUse]]],
 ];
@@ -156,6 +156,7 @@ export function Footer() {
             <ul className="mt-6 grid gap-3 text-[16.5px]">
               <li><a href={`mailto:${BRAND.email}`} className="inline-flex items-center gap-3.5 hover:text-[#91BEFF]"><Icon d={I.mail} size={22} className="text-[#78ABED]" />{BRAND.email}</a></li>
               <li><a href={tel} className="inline-flex items-center gap-3.5 hover:text-[#91BEFF]"><Icon d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2" size={22} className="text-[#78ABED]" />{BRAND.phone}</a></li>
+              <li className="pl-[36px] text-[13.5px] text-[#C7D0DE]">{BRAND.hours}</li>
             </ul>
           </div>
           {/* phones: accordions; desktop: columns */}
@@ -173,7 +174,8 @@ export function Footer() {
         </div>
         <div className="mt-8 grid gap-3 text-[13.5px] leading-relaxed text-[#C7D0DE] lg:mt-12 lg:flex lg:items-end lg:justify-between lg:gap-10">
           <div className="grid max-w-[760px] gap-3">
-            <p>All products are sold for laboratory research use only. Not for human or veterinary use. Buyers must be 21 or older.</p>
+            <p className="font-semibold text-white">{FOOTER_DISCLAIMER}</p>
+            <p>Not for human or veterinary use. Buyers must be 21 or older.</p>
             <p>These statements have not been evaluated by the Food and Drug Administration. These products are not intended to diagnose, treat, cure or prevent any disease.</p>
           </div>
           <button onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })} aria-label="Back to top" className="hidden size-14 shrink-0 place-items-center rounded-full bg-black/40 ring-1 ring-white/70 transition-[transform,background] duration-200 hover:-translate-y-0.5 hover:bg-black/60 lg:grid"><Icon d="M12 19V5M5 12l7-7 7 7" size={22} /></button>

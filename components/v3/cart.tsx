@@ -250,7 +250,7 @@ const P = {
 export function offerStops(live: boolean) {
   const ship = (WP && wpData()?.freeShipMin) || SHIPPING.freeOver;
   return [
-    ...(live && SALE.water ? [{ at: SALE.water.threshold, label: "Free BAC Water", img: "/c5f/vials/zythex-h2o-10ml-sm.webp", away: "free BAC Water" }] : []),
+    ...(live && SALE.water ? [{ at: SALE.water.threshold, label: "Free Zythex H2O", img: "/c5f/vials/zythex-h2o-10ml-sm.webp", away: "free Zythex H2O" }] : []),
     { at: ship, label: "Free shipping", img: "/c5f/pouch/final-sm.webp", away: "free shipping" },
     ...(live ? [{ at: SALE.gift.threshold, label: "Free GHK-Cu", img: "/c5f/vials/ghk-cu-50mg-sm.webp", away: "your complimentary GHK-Cu" }] : []),
   ].sort((a, b) => a.at - b.at);
@@ -268,7 +268,7 @@ function Tracker({ net, live }: { net: number; live: boolean }) {
     return (
       <div className="mx-5 flex items-center gap-2.5 rounded-2xl px-3.5 py-2" style={{ background: MINT }}>
         <span className="grid size-7 shrink-0 place-items-center rounded-full text-white" style={{ background: TEAL }}><Svg d={P.check} size={16} /></span>
-        <p className="text-[13.5px] font-semibold">{live ? (SALE.water ? "Free shipping, BAC Water and GHK-Cu unlocked." : "Free shipping + complimentary GHK-Cu unlocked.") : "Free shipping unlocked."}</p>
+        <p className="text-[13.5px] font-semibold">{live ? (SALE.water ? "Free shipping, Zythex H2O and GHK-Cu unlocked." : "Free shipping + complimentary GHK-Cu unlocked.") : "Free shipping unlocked."}</p>
       </div>
     );
   }

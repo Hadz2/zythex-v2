@@ -7,7 +7,7 @@
 // (BOGO while the sale runs, the cart's spend tiers). Nothing here invents a discount.
 
 import { useEffect, useRef, useState } from "react";
-import { CATALOG, FAQ, LINKS, REPORTS, SALE, SHIPPING, byCompound, money } from "./config";
+import { CATALOG, FAQ, LINKS, PRODUCT_DISCLAIMER, REPORTS, SALE, SHIPPING, TECH, byCompound, money } from "./config";
 import { WP, liveVariant } from "./site";
 import { offerStops, saleLive, useCart } from "./cart";
 import { Card } from "./Final";
@@ -72,13 +72,20 @@ export function ProductPage({ id }: { id: string }) {
   const prev = [...stops].reverse().find((s) => after >= s.at);
   const span = next ? Math.max(0, Math.min(1, after / next.at)) : 1;
 
+  const tech = TECH[c.id];
   const faqs = FAQ.filter(([q]) => /human use|certificate|ship\b|order ship|BOGO/i.test(q)).slice(0, 4);
   const details: [string, React.ReactNode][] = [
-    ["Overview", <p key="o">{c.name} is supplied as a research compound in {c.variants.map((x) => x.strength).join(", ")} {c.variants.length > 1 ? "vials" : "vial"}, sealed in a Zythex pouch and packed in a plain mailer. Every lot is matched to its own lab report.</p>],
+    ["Overview", <div key="o" className="grid gap-2"><p>{tech ? tech.summary : `${c.name} is supplied as a research compound.`} Supplied in {c.variants.map((x) => x.strength).join(", ")} {c.variants.length > 1 ? "vials" : "vial"}{tech ? ` as a ${tech.form.charAt(0).toLowerCase()}${tech.form.slice(1)}` : ""}. Every lot is matched to its own third-party lab report.</p><p>{PRODUCT_DISCLAIMER}</p></div>],
     ["Specifications", (
       <dl key="s" className="grid grid-cols-2 gap-x-4 gap-y-2">
-        {([["Strengths", c.variants.map((x) => x.strength).join(" · ")], ["Current lot", r.lot], ["Report date", r.tested], ["Tested by", r.lab], ["Category", c.kind === "peptide" ? "Peptide" : "Lab supply"], ["Use", "Laboratory research only"]] as const).map(([k, val]) => (
-          <div key={k}><dt className="text-[12.5px]" style={{ color: T.muted }}>{k}</dt><dd className={`font-semibold ${k === "Current lot" ? "break-all font-mono text-[13px]" : ""}`} style={{ color: k === "Current lot" ? T.teal : T.ink }}>{val}</dd></div>
+        {(([
+          ["Sequence", tech?.sequence], ["Components", tech?.components],
+          ["Molecular formula", tech?.formula], ["Molecular weight", tech?.mw], ["CAS number", tech?.cas], ["Measured identity", tech?.measured],
+          ["Form", tech?.form], ["Contents per vial", tech?.contents(v.strength)], ["Storage", tech?.storage],
+          ["Strengths", c.variants.map((x) => x.strength).join(" · ")], ["Current lot", r.lot], ["Report date", r.tested], ["Tested by", r.lab],
+          ["Category", c.kind === "peptide" ? "Peptide" : "Lab supply"], ["Use", "Laboratory research only"],
+        ] as [string, string | undefined][]).filter(([, val]) => val)).map(([k, val]) => (
+          <div key={k} className={/Sequence|Components|Measured|Form|Contents|Storage/.test(k) ? "col-span-2" : ""}><dt className="text-[12.5px]" style={{ color: T.muted }}>{k}</dt><dd className={`font-semibold ${k === "Current lot" || k === "Sequence" ? "break-all font-mono text-[13px]" : "break-words"}`} style={{ color: k === "Current lot" ? T.teal : T.ink }}>{val}</dd></div>
         ))}
       </dl>
     )],
@@ -139,6 +146,7 @@ export function ProductPage({ id }: { id: string }) {
             <span className="rounded-full bg-white/70 px-2.5 py-1 font-mono text-[11.5px]" style={{ color: T.ink }}>Lot {r.lot}</span>
             {r.pdf && <span className="rounded-full bg-white/70 px-2.5 py-1" style={{ color: T.ink }}>Lab tested</span>}
           </div>
+          {tech && <p key={`c-${v.sku}`} className="v3-xfade mt-3 text-[13px] leading-snug" style={{ color: T.muted }}><b className="font-semibold" style={{ color: T.ink }}>Contents:</b> {tech.contents(v.strength)}. {tech.formula ? <>Formula {tech.formula}{tech.mw ? `, ${tech.mw}` : ""}.</> : null}</p>}
 
           {/* active offers */}
           {(bogo || next || prev) && (
@@ -232,13 +240,13 @@ export function ProductPage({ id }: { id: string }) {
           {/* the reported results for the chosen strength, one tap from the original certificate */}
           <div className="mt-4"><ResultSummary compoundId={c.id} name={c.name} strength={c.variants[idx]?.strength ?? c.variants[0].strength} /></div>
           <p className="mt-3 flex items-start gap-2 text-[12px] leading-snug" style={{ color: T.muted }}>
-            <Icon d={I.shield} size={14} className="mt-px shrink-0 text-[#2357B5]" />For laboratory research use only. Not for human or veterinary use. Buyers must be 21+.
+            <Icon d={I.shield} size={14} className="mt-px shrink-0 text-[#2357B5]" /><span><b className="font-semibold" style={{ color: T.ink }}>{PRODUCT_DISCLAIMER}</b> Not for human or veterinary use. Buyers must be 21+.</span>
           </p>
 
           {/* details */}
           <div className="mt-4 border-t" style={{ borderColor: "rgba(35,87,181,.16)" }}>
             {details.map(([h, body], i) => (
-              <details key={h} className="group border-b" style={{ borderColor: "rgba(35,87,181,.12)" }}>
+              <details key={h} open={i < 2} className="group border-b" style={{ borderColor: "rgba(35,87,181,.12)" }}>
                 <summary className="flex min-h-[52px] cursor-pointer list-none items-center justify-between gap-3 text-[14.5px] font-bold [&::-webkit-details-marker]:hidden" style={{ color: T.ink }}>
                   {h}<span className="grid size-7 place-items-center rounded-full bg-white/80 transition-transform duration-300 group-open:rotate-45" style={{ color: T.teal }}><Icon d={I.plus} size={14} /></span>
                 </summary>
@@ -251,7 +259,7 @@ export function ProductPage({ id }: { id: string }) {
 
       {related.length > 0 && (
         <section className="mx-auto mt-16 max-w-[1320px] px-4" aria-labelledby="v3-related">
-          <h2 id="v3-related" className={h2} style={{ color: T.ink }}>You may also need</h2>
+          <h2 id="v3-related" className={h2} style={{ color: T.ink }}>Related research compounds</h2>
           <div className="mt-6 grid grid-cols-2 gap-x-3 gap-y-8 sm:gap-x-5 lg:grid-cols-4">{related.map((x) => <Card key={x.id} c={x} grid />)}</div>
         </section>
       )}

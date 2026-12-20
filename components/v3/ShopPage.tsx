@@ -3,7 +3,7 @@
 // /shop: search, category filter and sort over the catalogue. State lives in the URL (?q, ?cat, ?sort).
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { CATALOG, SALE, byCompound } from "./config";
+import { CATALOG, PRODUCT_DISCLAIMER, SALE, byCompound } from "./config";
 import { Card } from "./Final";
 import { PageHeader } from "./PageHeader";
 import { inCat, type Cat } from "./Rack";
@@ -67,6 +67,7 @@ export function ShopPage() {
   return (
     <>
       <PageHeader icon={I.grid} eyebrow="Shop" title="All compounds" sub={SALE.active ? `Buy one, get one free: ${SALE.rule}. Ends ${SALE.endsLabel}.` : "Research compounds with a lab report for every lot."} compact art="shop" />
+      <p className="mx-auto mt-3 max-w-[1320px] px-4 text-[13px] font-semibold" style={{ color: T.muted }}>{PRODUCT_DISCLAIMER} Not for human or veterinary use.</p>
       <section className="mx-auto mt-6 max-w-[1320px] px-4" aria-label="Products">
         <div className="relative flex h-14 items-center rounded-full bg-white/90 shadow-[0_10px_30px_-20px_rgba(7,13,24,.5)] ring-1 ring-[rgba(7,13,24,.08)] backdrop-blur focus-within:ring-2 focus-within:ring-[#2357B5]">
           <label htmlFor="v3-shop-q" className="sr-only">Search compounds</label>
