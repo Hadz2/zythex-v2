@@ -372,6 +372,8 @@ class Gradient {
 
   tick = (t: number) => {
     if (!this.playing) return;
+    // hold the wave still while the page scrolls (the scroll gets every frame)
+    if (document.documentElement.classList.contains("zx-scrolling")) { this.last = t; this.raf = requestAnimationFrame(this.tick); return; }
     this.time += Math.min(t - this.last, 1000 / 15);
     this.last = t;
     this.draw();

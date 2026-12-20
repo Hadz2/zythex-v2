@@ -266,14 +266,14 @@ function Tracker({ net, live }: { net: number; live: boolean }) {
   const left = next ? Math.ceil((next.at - net) * 100) / 100 : 0;
   if (!next) {
     return (
-      <div className="mx-5 flex items-center gap-3 rounded-2xl px-4 py-3" style={{ background: MINT }}>
-        <span className="grid size-8 place-items-center rounded-full text-white" style={{ background: TEAL }}><Svg d={P.check} size={16} /></span>
+      <div className="mx-5 flex items-center gap-2.5 rounded-2xl px-3.5 py-2" style={{ background: MINT }}>
+        <span className="grid size-7 shrink-0 place-items-center rounded-full text-white" style={{ background: TEAL }}><Svg d={P.check} size={16} /></span>
         <p className="text-[13.5px] font-semibold">{live ? (SALE.water ? "Free shipping, BAC Water and GHK-Cu unlocked." : "Free shipping + complimentary GHK-Cu unlocked.") : "Free shipping unlocked."}</p>
       </div>
     );
   }
   return (
-    <div className="mx-5 rounded-[20px] px-4 pb-4 pt-3.5" style={{ background: "rgba(255,255,255,.7)", boxShadow: "inset 0 0 0 1px rgba(255,255,255,.9)" }}>
+    <div className="mx-5 rounded-[20px] px-4 pb-3 pt-3" style={{ background: "rgba(255,255,255,.7)", boxShadow: "inset 0 0 0 1px rgba(255,255,255,.9)" }}>
       {net >= ship && next.at !== ship && <p className="mb-1 flex items-center gap-1.5 text-[13px] font-semibold" style={{ color: TEAL }}><Svg d={P.check} size={14} />Free shipping unlocked.</p>}
       <p className="text-[13.5px] leading-snug">
         <b className="text-[17px] font-extrabold tabular-nums" style={{ color: TEAL }}>{money(left)}</b> away from <b>{next.away}</b>.
@@ -311,15 +311,15 @@ function Tracker({ net, live }: { net: number; live: boolean }) {
 function Qty({ l, setQty, busy = false }: { l: Priced; setQty: (sku: string, q: number) => void; busy?: boolean }) {
   const reduce = useSafeReduce();
   return (
-    <div className="inline-flex h-10 items-center rounded-full bg-white" style={{ boxShadow: `inset 0 0 0 1px ${LINE}` }}>
-      <button disabled={busy} onClick={() => setQty(l.key ?? l.sku, l.qty - 1)} aria-label={`Remove one ${l.name} ${l.strength}`} className="grid size-10 place-items-center rounded-full text-lg active:bg-[#EFF5FD]">−</button>
+    <div className="inline-flex h-8 items-center rounded-full bg-white" style={{ boxShadow: `inset 0 0 0 1px ${LINE}` }}>
+      <button disabled={busy} onClick={() => setQty(l.key ?? l.sku, l.qty - 1)} aria-label={`Remove one ${l.name} ${l.strength}`} className="grid size-8 place-items-center rounded-full text-base active:bg-[#EFF5FD]">−</button>
       {/* rolling number: the new count slides in from the direction it moved */}
       <span className="relative h-6 w-6 overflow-hidden text-center text-[14px] font-semibold leading-6 tabular-nums" aria-live="polite">
         <AnimatePresence initial={false} mode="popLayout">
           <motion.span key={l.qty} className="block" initial={reduce ? false : { y: "-100%" }} animate={{ y: 0 }} exit={reduce ? { opacity: 0 } : { y: "100%" }} transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}>{l.qty}</motion.span>
         </AnimatePresence>
       </span>
-      <button disabled={busy || l.set} onClick={() => setQty(l.key ?? l.sku, l.qty + 1)} aria-label={`Add one ${l.name} ${l.strength}`} className="grid size-10 place-items-center rounded-full text-lg active:bg-[#EFF5FD]">+</button>
+      <button disabled={busy || l.set} onClick={() => setQty(l.key ?? l.sku, l.qty + 1)} aria-label={`Add one ${l.name} ${l.strength}`} className="grid size-8 place-items-center rounded-full text-base active:bg-[#EFF5FD]">+</button>
     </div>
   );
 }
@@ -416,38 +416,38 @@ export function CartDrawer() {
               ) : (
                 <>
                   <Tracker net={net} live={live} />
-                  {WP && live && paidUnits % 2 === 1 && <p className="mx-5 mt-2 text-[12.5px] font-semibold" style={{ color: TEAL }}>Add one more vial: the cheaper vial of every pair is free.</p>}
-                  <div className={`mt-3 flex-1 overflow-y-auto overscroll-contain px-5 pb-3 transition-opacity ${busy ? "opacity-60" : ""}`} aria-busy={busy}>
-                    <ul className="grid gap-2.5">
+                  {WP && live && paidUnits % 2 === 1 && <p className="mx-5 mt-1.5 text-[12px] font-semibold" style={{ color: TEAL }}>Add one more vial: the cheaper vial of every pair is free.</p>}
+                  <div className={`mt-2 flex-1 overflow-y-auto overscroll-contain px-5 pb-3 transition-opacity ${busy ? "opacity-60" : ""}`} aria-busy={busy}>
+                    <ul className="grid gap-2">
                       <AnimatePresence initial={false}>
                         {lines.map((l) => (
-                          <motion.li key={l.key ?? l.sku} layout={!reduce} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: 30 }} transition={{ duration: reduce ? 0 : 0.25 }} className="flex gap-3.5 rounded-[20px] bg-white p-3" style={{ boxShadow: "0 1px 0 rgba(255,255,255,.9), 0 10px 26px -20px rgba(7,13,24,.5)" }}>
+                          <motion.li key={l.key ?? l.sku} layout={!reduce} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: 30 }} transition={{ duration: reduce ? 0 : 0.25 }} className="flex items-center gap-3 rounded-[18px] bg-white py-2 pl-2 pr-2.5" style={{ boxShadow: "0 1px 0 rgba(255,255,255,.9), 0 10px 26px -20px rgba(7,13,24,.5)" }}>
                             <Thumb src={l.image} alt={`${l.name} ${l.strength}`} />
                             <div className="min-w-0 flex-1">
                               <div className="flex items-start gap-2">
-                                <p className="min-w-0 flex-1 text-[15px] font-bold leading-snug">{l.name}<span className="block text-[13px] font-medium" style={{ color: MUTED }}>{l.strength}</span></p>
-                                <button onClick={() => setQty(l.key ?? l.sku, 0)} aria-label={`Remove ${l.name} ${l.strength}`} className="-mr-1 -mt-1 grid size-9 shrink-0 place-items-center rounded-full opacity-55 transition-opacity hover:opacity-100"><Svg d={P.trash} size={16} /></button>
+                                <p className="min-w-0 flex-1 truncate text-[14.5px] font-bold leading-tight">{l.name} <span className="text-[12.5px] font-medium" style={{ color: MUTED }}>{l.strength}</span></p>
+                                <button onClick={() => setQty(l.key ?? l.sku, 0)} aria-label={`Remove ${l.name} ${l.strength}`} className="-my-1.5 -mr-1 grid size-8 shrink-0 place-items-center rounded-full opacity-55 transition-opacity hover:opacity-100"><Svg d={P.trash} size={15} /></button>
                               </div>
-                              {l.set && <p className="mt-1 inline-flex items-center rounded-full px-2 py-0.5 text-[11.5px] font-bold" style={{ background: MINT, color: TEAL }}>Mix &amp; Match set</p>}
-                              {l.free > 0 && <p className="mt-1 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11.5px] font-bold" style={{ background: MINT, color: TEAL }}>BOGO: {l.free} of {l.qty} free · save {money(l.free * l.unit)}</p>}
+                              {l.set && <p className="mr-1 mt-1 inline-flex items-center rounded-full px-2 py-px text-[11px] font-bold" style={{ background: MINT, color: TEAL }}>Mix &amp; Match set</p>}
+                              {l.free > 0 && <p className="mt-1 inline-flex items-center gap-1 rounded-full px-2 py-px text-[11px] font-bold" style={{ background: MINT, color: TEAL }}>BOGO: {l.free} of {l.qty} free · save {money(l.free * l.unit)}</p>}
                               {!WP && l.free === 0 && live && bySku(l.sku).c.kind === "peptide" && <p className="mt-1 text-[11.5px] font-semibold" style={{ color: TEAL }}>Add one more for 1 free</p>}
-                              <div className="mt-2 flex items-end justify-between gap-2">
+                              <div className="mt-1.5 flex items-center justify-between gap-2">
                                 <Qty l={l} setQty={setQty} busy={busy} />
                                 <p className="text-right tabular-nums">
-                                  {l.free > 0 && <span className="block text-[12px] line-through" style={{ color: MUTED }}>{money(l.qty * l.unit)}</span>}
-                                  <span className="text-[16px] font-extrabold" style={{ color: l.free > 0 ? TEAL : INK }}>{money(l.total)}</span>
+                                  {l.free > 0 && <span className="mr-1.5 text-[12px] line-through" style={{ color: MUTED }}>{money(l.qty * l.unit)}</span>}
+                                  <span className="text-[15px] font-extrabold" style={{ color: l.free > 0 ? TEAL : INK }}>{money(l.total)}</span>
                                 </p>
                               </div>
                             </div>
                           </motion.li>
                         ))}
                         {freebies.map((g) => (
-                          <motion.li key={`gift-${g.sku}`} layout={!reduce} initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} className="flex items-center gap-3.5 rounded-[20px] p-3" style={{ background: MINT, boxShadow: "inset 0 0 0 1px rgba(35,87,181,.18)" }}>
+                          <motion.li key={`gift-${g.sku}`} layout={!reduce} initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} className="flex items-center gap-3 rounded-[18px] py-2 pl-2 pr-3" style={{ background: MINT, boxShadow: "inset 0 0 0 1px rgba(35,87,181,.18)" }}>
                             <Thumb src={g.image} alt={`${g.name} ${g.strength}`} tint />
                             <div className="min-w-0 flex-1">
                               <p className="flex items-center gap-1.5 text-[11.5px] font-bold" style={{ color: TEAL }}><Svg d={P.gift} size={14} />Free gift</p>
-                              <p className="text-[15px] font-bold leading-snug">{g.name} <span className="font-medium" style={{ color: MUTED }}>{g.strength}</span></p>
-                              <p className="text-[12px]" style={{ color: MUTED }}>Added automatically{g.qty > 1 ? ` · ${g.qty}` : ""}</p>
+                              <p className="truncate text-[14.5px] font-bold leading-tight">{g.name} <span className="text-[12.5px] font-medium" style={{ color: MUTED }}>{g.strength}</span></p>
+                              <p className="text-[11.5px]" style={{ color: MUTED }}>Added automatically{g.qty > 1 ? ` · ${g.qty}` : ""}</p>
                             </div>
                             <p className="text-right tabular-nums">{listPrice(g) != null && <span className="block text-[12px] line-through" style={{ color: MUTED }}>{money(listPrice(g)!)}</span>}<span className="rounded-full px-2 py-0.5 text-[12px] font-extrabold text-white" style={{ background: TEAL }}>FREE</span></p>
                           </motion.li>
@@ -456,20 +456,19 @@ export function CartDrawer() {
                     </ul>
                   </div>
 
-                  <div className="border-t bg-white/85 px-5 pb-[max(18px,env(safe-area-inset-bottom))] pt-4 text-[14px] backdrop-blur" style={{ borderColor: LINE }}>
-                    <dl className="grid gap-1.5">
+                  <div className="border-t bg-white/85 px-5 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 text-[13.5px] backdrop-blur" style={{ borderColor: LINE }}>
+                    <dl className="grid gap-1">
                       <div className="flex justify-between"><dt style={{ color: MUTED }}>Subtotal</dt><dd className="tabular-nums">{money(subtotal)}</dd></div>
                       {discount > 0 && <div className="flex justify-between font-semibold" style={{ color: TEAL }}><dt>{WP ? "BOGO and discounts" : "BOGO savings"}</dt><dd className="tabular-nums">−{money(discount)}</dd></div>}
-                      {freebies.map((g) => <div key={g.sku} className="flex justify-between font-semibold" style={{ color: TEAL }}><dt>{g.name} {g.strength}</dt><dd>Free</dd></div>)}
+                      {freebies.length > 0 && <div className="flex justify-between font-semibold" style={{ color: TEAL }}><dt>Free gifts</dt><dd>{freebies.length} included</dd></div>}
                       <div className="flex justify-between"><dt style={{ color: MUTED }}>Shipping{WP && shipEstimate ? " (estimate)" : ""}</dt><dd className="tabular-nums">{shipping ? money(shipping) : <span className="font-semibold" style={{ color: TEAL }}>Free</span>}</dd></div>
-                      <div className="mt-1 flex justify-between text-[17px] font-extrabold"><dt>{WP && shipEstimate ? "Estimated total" : "Total"}</dt><dd className="tabular-nums">{money(total)}</dd></div>
+                      <div className="mt-0.5 flex justify-between text-[16px] font-extrabold"><dt>{WP && shipEstimate ? "Estimated total" : "Total"}</dt><dd className="tabular-nums">{money(total)}</dd></div>
                     </dl>
-                    <p className="mt-2.5 flex items-center gap-1.5 text-[12px]" style={{ color: MUTED }}><Svg d={P.clock} size={14} />{cutoff}</p>
+                    <p className="mt-1.5 flex items-center gap-1.5 text-[11.5px]" style={{ color: MUTED }}><Svg d={P.clock} size={13} />{cutoff}</p>
                     {WP ? (
                       <>
-                        <a href={wpData()?.checkoutUrl ?? "/checkout/"} aria-disabled={busy} className={`zb mt-3 flex w-full items-center justify-center rounded-full py-4 text-base font-bold ${busy ? "pointer-events-none opacity-60" : ""}`}>Check out</a>
-                        <a href={wpData()?.cartUrl ?? "/cart/"} className="mt-1 block py-2 text-center text-[13.5px] font-semibold underline underline-offset-4" style={{ color: INK }}>View full cart or add a code</a>
-                        <p className="mt-1 text-center text-[11.5px] leading-snug" style={{ color: MUTED }}>Buyers must be 21+. For laboratory research use only.</p>
+                        <a href={wpData()?.checkoutUrl ?? "/checkout/"} aria-disabled={busy} className={`zb mt-2.5 flex w-full items-center justify-center rounded-full py-3.5 text-base font-bold ${busy ? "pointer-events-none opacity-60" : ""}`}>Check out</a>
+                        <p className="mt-1.5 flex flex-wrap items-center justify-center gap-x-3 text-center text-[11.5px] leading-snug" style={{ color: MUTED }}><a href={wpData()?.cartUrl ?? "/cart/"} className="py-1 text-[13px] font-semibold underline underline-offset-4" style={{ color: INK }}>View full cart or add a code</a><span>21+ · Research use only</span></p>
                       </>
                     ) : (
                       <>
@@ -490,9 +489,9 @@ export function CartDrawer() {
 
 function Thumb({ src, alt, tint = false }: { src: string; alt: string; tint?: boolean }) {
   return (
-    <div className="grid h-[84px] w-[66px] shrink-0 place-items-center rounded-2xl" style={{ background: tint ? "rgba(255,255,255,.65)" : SOFT }}>
+    <div className="grid h-[62px] w-[50px] shrink-0 place-items-center rounded-[14px]" style={{ background: tint ? "rgba(255,255,255,.65)" : SOFT }}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={`${src}-sm.webp`} alt={alt} width={40} height={71} className="h-[72px] w-auto" />
+      <img src={`${src}-sm.webp`} alt={alt} width={40} height={71} className="h-[54px] w-auto" />
     </div>
   );
 }

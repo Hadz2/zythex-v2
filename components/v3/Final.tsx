@@ -162,10 +162,11 @@ function Molecules() {
 
 function Hero() {
   const reduce = useSafeReduce();
-  const bpc = byCompound("bpc-157"), ghk = byCompound("ghk-cu");
+  // three vials like the original home hero: ZL-R3 and GHK-Cu either side, BPC-157 larger and in front
   const duo = [
-    { c: bpc, w: "w-[44%] z-[2]", d: 0.25, dur: "7s", delay: "0s" },
-    { c: ghk, w: "w-[38%] -mb-[2%]", d: 0.4, dur: "7.8s", delay: "-3s" },
+    { c: byCompound("zl-r3"), w: "w-[29%] z-[1] mb-[4%] -mr-[3%]", d: 0.38, dur: "7.6s", delay: "-2s" },
+    { c: byCompound("bpc-157"), w: "w-[36%] z-[2]", d: 0.25, dur: "7s", delay: "0s" },
+    { c: byCompound("ghk-cu"), w: "w-[27%] z-[3] -mb-[1%] -ml-[2%]", d: 0.48, dur: "7.8s", delay: "-3s" },
   ];
   const lines = ["Precision You Can Trust.", "Quality You Can Verify."];
 
@@ -185,14 +186,14 @@ function Hero() {
             <div aria-hidden className="zx-hero-word"><HeroWord /></div>
             <Molecules />
             <div className="absolute inset-0 flex items-center justify-center">
-              <div className="flex w-[80%] max-w-[660px] items-end justify-center gap-[5%] sm:w-full">
+              <div className="flex w-[94%] max-w-[700px] items-end justify-center gap-[3%] sm:w-full">
                 {duo.map(({ c, w, d, dur, delay }) => {
                   const src = c.variants[0].image;
                   const t = { animationDuration: dur, animationDelay: delay };
                   return (
                     <motion.div key={c.id} data-vt-vial className={`relative ${w}`} initial={{ y: 60, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={reduce ? { duration: 0 } : { duration: 1.1, delay: d, ease: EASE }}>
                       <div className="zx-sway" style={t}>
-                        <VialImg src={src} alt={`${c.name} ${c.variants[0].strength} vial`} eager sizes="(min-width: 640px) 300px, 36vw" className="h-auto w-full drop-shadow-[0_30px_26px_rgba(7,13,24,.3)]" />
+                        <VialImg src={src} alt={`${c.name} ${c.variants[0].strength} vial`} eager sizes="(min-width: 640px) 260px, 34vw" className="h-auto w-full drop-shadow-[0_30px_26px_rgba(7,13,24,.3)]" />
                         {/* light passing across the glass, masked to the vial's own outline */}
                         <span aria-hidden className="zx-glint" style={{ ...t, WebkitMaskImage: `url(${src}-sm.webp)`, maskImage: `url(${src}-sm.webp)` }} />
                       </div>
@@ -225,12 +226,12 @@ function Hero() {
           <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={reduce ? { duration: 0 } : { delay: 0.5, duration: 0.8 }} className="mt-3.5 max-w-[520px] text-[15.5px] leading-relaxed sm:mt-5 sm:text-[17px]" style={{ color: T.muted }}>
             Every batch independently tested. Every report publicly available.
           </motion.p>
-          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={reduce ? { duration: 0 } : { delay: 0.6, duration: 0.8, ease: EASE }} className="mt-6 flex flex-wrap items-center justify-center gap-3 sm:mt-8">
-            <a href={LINKS.shop} className="zb group inline-flex h-14 items-center gap-3 rounded-full pl-7 pr-2 text-[15px] font-bold">
+          <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={reduce ? { duration: 0 } : { delay: 0.6, duration: 0.8, ease: EASE }} className="mt-6 flex w-full max-w-[320px] flex-col items-stretch gap-3 sm:mt-8">
+            <a href={LINKS.shop} className="zb group relative inline-flex h-14 items-center justify-center rounded-full px-14 text-[15px] font-bold">
               Shop compounds
-              <span className="grid size-10 place-items-center rounded-full transition-transform duration-300 group-hover:rotate-[-45deg]" style={{ background: "#fff", color: "#000" }}><Icon d={I.arrow} size={15} /></span>
+              <span className="absolute right-2 top-2 grid size-10 place-items-center rounded-full transition-transform duration-300 group-hover:rotate-[-45deg]" style={{ background: "#fff", color: "#000" }}><Icon d={I.arrow} size={15} /></span>
             </a>
-            <a href="#certificates" className="zb2 hidden h-14 items-center rounded-full px-6 text-[15px] font-bold min-[400px]:inline-flex">Lab results</a>
+            <a href="#certificates" className="zb2 inline-flex h-14 items-center justify-center rounded-full px-6 text-[15px] font-bold">Lab results</a>
           </motion.div>
           <ul className="mt-9 hidden max-w-[640px] grid-cols-3 gap-6 border-t pt-6 text-left sm:grid" style={{ borderColor: "rgba(7,13,24,.1)" }}>
             {[[I.doc, "Lab report for every lot"], [I.truck, "Ships same day before 2 PM CT"], [I.tag, `Free shipping over $${SHIPPING.freeOver}`]].map(([d, t]) => (

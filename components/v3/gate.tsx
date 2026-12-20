@@ -8,6 +8,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { FLOW } from "./config";
 import { WP } from "./site";
 import { T } from "./ui";
+import { startPerf } from "./perf";
 
 const read = (k: string) => { try { return sessionStorage.getItem(k); } catch { return null; } };
 const write = (k: string, v: string) => { try { sessionStorage.setItem(k, v); } catch { /* private mode: the gate shows again next visit */ } };
@@ -34,6 +35,7 @@ export function Gate({ children }: { children: ReactNode }) {
   const free = FLOW.open.some((o) => bare(o) === bare(path));
   const [ok, setOk] = useState(false);
 
+  useEffect(() => { startPerf(); }, []);
   useEffect(() => {
     if (free || isVerified()) { setOk(true); return; }
     const next = path + window.location.search + window.location.hash;

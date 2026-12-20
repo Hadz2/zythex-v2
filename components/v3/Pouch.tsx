@@ -105,15 +105,17 @@ export function Pouch() {
     set("[data-p=shadow]", { opacity: 0, scaleX: 0.8 });
     set("[data-p=amb]", { opacity: 0, scale: 0.9 });
     set("[data-p=sheen]", { x: "-130%" });
-    set("[data-c=card]", { y: "-104%", opacity: 0 });
+    set("[data-c=card]", { y: 18, opacity: 0, scale: 0.98 });
     set("[data-c=bar]", { clipPath: "inset(0 100% 0 0)" });
     set("[data-c=cut]", { opacity: 0 });
     set("[data-s=line]", { scaleX: 0 });
     DOTS.forEach((d) => set(d, { backgroundColor: IDLE, color: CLEAR }));
   };
 
-  /** One timeline, 5.0 s: pouch in and open (0–0.7), vials in (0.7–2.1), zipper closes (2.1–3.0),
-   *  turn and reflection (3.0–3.7), the card slides out from behind the pouch with barcode and status (3.7–5.0). */
+  /** One timeline, 5.0 s, pouch and card side by side and moving together:
+   *  pouch in and open + card in (0–0.7), vials in (0.7–2.1), zipper closes while the barcode prints at the same
+   *  pace (2.1–3.0), sealed = Packed; turn and reflection while the line runs to Shipped (3.0–3.7);
+   *  the pouch lifts off while the line runs to Delivered (3.7–5.0). */
   const play = () => {
     ctl.current?.stop();
     reset();
@@ -131,6 +133,8 @@ export function Pouch() {
       ["[data-p=amb]", { opacity: [0, 0.7], scale: [0.9, 1] }, { duration: 0.7, ease: e, at: 0.05 }],
       ["[data-p=sheen]", { x: ["-130%", "130%"] }, { duration: 0.7, ease: io, at: 0.05 }],
       [zp, [1, 0], { duration: 0.4, ease: io, at: 0.3 }],
+      ["[data-c=card]", { opacity: [0, 1], y: [18, 0], scale: [0.98, 1] }, { duration: 0.65, ease: e, at: 0.08 }],
+      ["[data-c=cut]", { opacity: [0, 1] }, { duration: 0.4, at: 0.35 }],
       // 2. two vials above the mouth at slightly different angles; the second follows 300 ms later
       ["[data-p=v0]", { opacity: [0, 1], scale: [0.94, 1] }, { duration: 0.25, ease: e, at: 0.7 }],
       ["[data-p=v1]", { opacity: [0, 1], scale: [0.94, 1] }, { duration: 0.25, ease: e, at: 0.95 }],
@@ -140,22 +144,21 @@ export function Pouch() {
       ...land(1.74),
       // 3. the slider closes the track left to right; zp drives slider, seam mask and rails together
       [zp, [0, 1], { duration: 0.8, ease: [0.45, 0, 0.55, 1], at: 2.12 }],
+      ["[data-c=bar]", { clipPath: ["inset(0 100% 0 0)", "inset(0 0% 0 0)"] }, { duration: 0.8, ease: [0.45, 0, 0.55, 1], at: 2.12 }],
       ["[data-p=group]", { scaleY: [1, 0.993, 1] }, { duration: 0.14, ease: "easeOut", at: 2.92 }],
+      [DOTS[0], { backgroundColor: [IDLE, TEAL], color: [CLEAR, "#fff"] }, { duration: 0.18, at: 2.94 }],
+      ["[data-s=line]", { scaleX: [0, 0.5] }, { duration: 0.66, ease: io, at: 3.02 }],
       // 4. the sealed pouch turns a few degrees to show its depth; a reflection crosses the foil and logo
       ["[data-p=group]", { rotateY: [0, 7, 0] }, { duration: 0.66, ease: io, at: 3.02 }],
       ["[data-p=sheen]", { x: ["-130%", "130%"] }, { duration: 0.62, ease: io, at: 3.04 }],
       ["[data-p=shadow]", { scaleX: [1, 0.93, 1], x: ["0%", "-2%", "0%"] }, { duration: 0.66, ease: io, at: 3.02 }],
       ["[data-p=amb]", { opacity: [0.7, 1, 0.75] }, { duration: 0.66, ease: io, at: 3.02 }],
-      // 5. the pouch lifts a little and the shipping card slides down from behind it
-      ["[data-p=lift]", { y: ["0%", "-3%"] }, { duration: 0.45, ease: e, at: 3.7 }],
-      ["[data-c=card]", { y: ["-104%", "0%"], opacity: [0, 1] }, { duration: 0.55, ease: e, at: 3.72 }],
-      ["[data-c=bar]", { clipPath: ["inset(0 100% 0 0)", "inset(0 0% 0 0)"] }, { duration: 0.5, ease: "linear", at: 3.98 }],
-      ["[data-c=cut]", { opacity: [0, 1] }, { duration: 0.3, at: 4.05 }],
-      [DOTS[0], { backgroundColor: [IDLE, TEAL], color: [CLEAR, "#fff"] }, { duration: 0.18, at: 4.15 }],
-      ["[data-s=line]", { scaleX: [0, 0.5] }, { duration: 0.3, ease: io, at: 4.24 }],
-      [DOTS[1], { backgroundColor: [IDLE, TEAL], color: [CLEAR, "#fff"] }, { duration: 0.18, at: 4.5 }],
-      ["[data-s=line]", { scaleX: [0.5, 1] }, { duration: 0.28, ease: io, at: 4.56 }],
-      [DOTS[2], { backgroundColor: [IDLE, TEAL], color: [CLEAR, "#fff"] }, { duration: 0.16, at: 4.84 }],
+      // 5. the pouch lifts off and the order is on its way: Shipped → Delivered
+      ["[data-p=lift]", { y: ["0%", "-3%"] }, { duration: 0.6, ease: e, at: 3.7 }],
+      [DOTS[1], { backgroundColor: [IDLE, TEAL], color: [CLEAR, "#fff"] }, { duration: 0.18, at: 3.66 }],
+      ["[data-s=line]", { scaleX: [0.5, 1] }, { duration: 0.7, ease: io, at: 3.9 }],
+      [DOTS[2], { backgroundColor: [IDLE, TEAL], color: [CLEAR, "#fff"] }, { duration: 0.18, at: 4.6 }],
+      ["[data-c=card]", { scale: [1, 1.012, 1] }, { duration: 0.4, ease: "easeOut", at: 4.6 }],
     ] as never);
     setPlaying(true);
     const id = ++run.current;
@@ -175,7 +178,7 @@ export function Pouch() {
     set("[data-p=v0]", { opacity: 1, y: "0%", rotate: 0, scale: 1 });
     set("[data-p=v1]", { opacity: 1, y: "0%", rotate: 0, scale: 1 });
     zp.set(1);
-    set("[data-c=card]", { y: "0%", opacity: 1 });
+    set("[data-c=card]", { y: 0, opacity: 1, scale: 1 });
     set("[data-c=bar]", { clipPath: "inset(0 0% 0 0)" });
     set("[data-c=cut]", { opacity: 1 });
     set("[data-s=line]", { scaleX: 1 });
@@ -212,17 +215,17 @@ export function Pouch() {
   return (
     <section id="inside" className="mx-auto mt-6 max-w-[1320px] scroll-mt-24 px-4 sm:mt-8" aria-labelledby="v3-inside">
       <div ref={scope} className="relative isolate overflow-hidden rounded-[32px] px-5 pb-6 pt-7 sm:rounded-[36px] sm:px-10 sm:pb-10 sm:pt-10 lg:px-14" style={{ background: "#FFFFFF", boxShadow: "0 24px 50px -36px rgba(7,13,24,.35), inset 0 0 0 1px rgba(7,13,24,.05)" }}>
-        <div className="relative grid items-center gap-4 lg:grid-cols-[1fr_minmax(0,440px)] lg:gap-12">
-          <div>
-            <h2 id="v3-inside" className="text-[30px] font-extrabold leading-[1.04] tracking-[-0.04em] text-balance sm:text-[44px]" style={{ color: INK }}>Inside every Zythex order</h2>
-            <p className="mt-3 max-w-[460px] text-[15.5px] leading-relaxed sm:text-[16.5px]" style={{ color: MUTED }}>{SHIPPING.packaging}</p>
-          </div>
-
-          <div className="relative mx-auto w-full max-w-[440px] pt-[13%] lg:pt-[7%]">
+        <div className="relative">
+          <h2 id="v3-inside" className="text-[30px] font-extrabold leading-[1.04] tracking-[-0.04em] text-balance sm:text-[44px]" style={{ color: INK }}>Inside every Zythex order</h2>
+          <p className="mt-3 max-w-[560px] text-[15.5px] leading-relaxed sm:text-[16.5px]" style={{ color: MUTED }}>{SHIPPING.packaging}</p>
+        </div>
+        {/* pouch and card side by side (stacked on phones), both on screen for the whole sequence */}
+        <div className="relative mt-2 grid items-center gap-4 sm:mt-4 sm:grid-cols-[minmax(0,0.9fr)_minmax(0,1fr)] sm:gap-8 lg:gap-14">
+          <div className="relative mx-auto w-full max-w-[400px] pt-[12%] sm:pt-[8%]">
             {/* the pouch: tap, click, Enter or Space replays the sequence */}
             <div ref={stage} role="button" tabIndex={0} aria-label="A sealed Zythex pouch holding a BPC-157 vial and a GHK-Cu vial. Activate to replay the packing animation."
               onClick={replay} onKeyDown={(ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); replay(); } }}
-              className="relative z-[2] mx-auto aspect-[1/0.94] w-full max-w-[300px] cursor-pointer rounded-[28px] outline-none focus-visible:ring-2 focus-visible:ring-[#2357B5] focus-visible:ring-offset-4 min-[400px]:max-w-[330px] sm:max-w-[360px] lg:max-w-[350px]">
+              className="relative z-[2] mx-auto aspect-[1/0.94] w-full max-w-[250px] cursor-pointer rounded-[28px] outline-none focus-visible:ring-2 focus-visible:ring-[#2357B5] focus-visible:ring-offset-4 min-[400px]:max-w-[270px] sm:max-w-[340px] lg:max-w-[380px]">
               <div aria-hidden data-p="amb" className="absolute inset-[2%_-10%_4%] rounded-[50%]" style={{ background: "radial-gradient(closest-side, rgba(37,99,235,.2) 0%, rgba(120,171,237,.16) 45%, rgba(217,232,252,0) 100%)" }} />
               <div className={`absolute inset-0 ${idle ? "zx-pouch-idle" : ""}`}>
                 <div data-p="lift" className="absolute inset-0">
@@ -272,10 +275,10 @@ export function Pouch() {
               </div>
             </div>
 
-            {/* the shipping card comes out from behind the pouch's base (clipped at the base line) */}
-            <div className="relative z-[1] -mx-10 -mb-8 -mt-[7%] overflow-hidden px-10 pb-16 pt-0">
-              <div data-c="card"><Dispatch /></div>
-            </div>
+          </div>
+          {/* the shipping card: each step moves with the pouch beside it */}
+          <div className="relative mx-auto w-full max-w-[480px] pb-2">
+            <div data-c="card" className="will-change-transform"><Dispatch /></div>
           </div>
         </div>
       </div>

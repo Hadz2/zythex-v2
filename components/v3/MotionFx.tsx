@@ -9,7 +9,7 @@ import { UpRight } from "./ui";
 //  - CertPeek: the lot certificate beside the product vial, final values with one soft reveal.
 // Everything is off under prefers-reduced-motion.
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect } from "react";
 import { liveLot, purityOf } from "./LotReport";
 
 export function MotionFx() {
@@ -70,25 +70,24 @@ export function CertPeek({ lot, lab, href }: { lot: string; lab: string; href: s
   const r = liveLot(lot);
   const purity = r ? purityOf(r) : "";
   const method = r?.tests.find((x) => /purity/i.test(x[0]))?.[0].match(/\(([^,)]+)/)?.[1] ?? "";
-  const ref = useRef<HTMLAnchorElement>(null);
-  const [out, setOut] = useState(false);
-
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setOut(true); io.disconnect(); } }, { threshold: 0.4 });
-    io.observe(el);
-    return () => io.disconnect();
-  }, []);
-
-  if (!purity) return <CertMissing href={href} />;
+  // one element whatever the data says, so a re-render never swaps it out (no flash); the entrance is pure CSS and runs once
   return (
-    <a ref={ref} href={href} target="_blank" rel="noopener" data-out={out || undefined} aria-label={`Certificate of analysis: ${purity} purity, lot ${lot}, tested by ${lab}. Open the lab's certificate.`}
+    <a href={href} target={purity ? "_blank" : undefined} rel={purity ? "noopener" : undefined}
+      aria-label={purity ? `Certificate of analysis: ${purity} purity, lot ${lot}, tested by ${lab}. Open the lab's certificate.` : undefined}
       className="zx-cert block rounded-[20px] p-4 text-left sm:p-5">
-      <span className="flex items-center justify-between gap-2 text-[11px] font-bold uppercase tracking-[.12em] text-[#2357B5]">Certificate<UpRight size={14} /></span>
-      <span className="mt-1.5 block text-[34px] font-extrabold leading-none tabular-nums tracking-[-0.04em] text-[#0A0A0A] sm:text-[40px]">{purity}</span>
-      <span className="mt-1 block text-[12.5px] font-semibold text-[#343B48]">purity{method && ` · ${method}`}</span>
-      <span className="mt-3 block border-t border-[#DFE6EF] pt-2.5 text-[12px] leading-snug text-[#343B48]"><span className="block font-mono font-semibold text-[#0A0A0A]">Lot {lot}</span><span className="block">{lab}</span></span>
+      <span className="flex items-center justify-between gap-2 text-[11px] font-bold uppercase tracking-[.12em] text-[#2357B5] sm:text-[12px]">Certificate<UpRight size={15} /></span>
+      {purity ? (
+        <>
+          <span className="mt-1.5 block text-[clamp(28px,8.4vw,44px)] font-extrabold leading-none tabular-nums tracking-[-0.04em] text-[#0A0A0A]">{purity}</span>
+          <span className="mt-1 block text-[12.5px] font-medium text-[#343B48] sm:text-[14px]">Purity{method && ` · ${method}`}</span>
+          <span className="mt-3 block border-t border-[#DFE6EF] pt-2.5 text-[12.5px] leading-snug text-[#343B48] sm:text-[14px]"><span className="block font-bold text-[#0A0A0A]">Lot {lot}</span><span className="block">{lab}</span></span>
+        </>
+      ) : (
+        <>
+          <span className="mt-1.5 block text-[16px] font-bold leading-snug text-[#0A0A0A]">Report not yet published</span>
+          <span className="mt-1 block text-[12.5px] leading-snug text-[#343B48]">See Lab Results for published reports.</span>
+        </>
+      )}
     </a>
   );
 }
@@ -96,7 +95,7 @@ export function CertPeek({ lot, lab, href }: { lot: string; lab: string; href: s
 /** Honest state when no published report covers this product's current lot. */
 export function CertMissing({ name, href }: { name?: string; href: string }) {
   return (
-    <a href={href} className="zx-cert block rounded-[20px] p-4 text-left sm:p-5" data-out>
+    <a href={href} className="zx-cert block rounded-[20px] p-4 text-left sm:p-5">
       <span className="block text-[11px] font-bold uppercase tracking-[.12em] text-[#687386]">Certificate</span>
       <span className="mt-1.5 block text-[16px] font-bold leading-snug text-[#0A0A0A]">Report not yet published</span>
       <span className="mt-1 block text-[12.5px] leading-snug text-[#343B48]">{name ? `Earlier ${name} reports are in Lab Results.` : "See Lab Results for published reports."}</span>

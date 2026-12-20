@@ -100,11 +100,11 @@ export function ProductPage({ id }: { id: string }) {
             centred beside it; stacked under the vial on narrow screens. The vial keeps at least 20 px clear of
             everything at the top and bottom of its float. Strengths are stacked so a switch is a crossfade. */}
         <div className="lg:sticky lg:top-24 lg:self-start">
-          <div className="relative grid w-full items-center gap-x-6 gap-y-6 overflow-hidden rounded-[28px] px-5 pb-6 pt-5 min-[480px]:grid-cols-[minmax(0,1fr)_auto] min-[480px]:pb-5 sm:px-8 lg:rounded-[36px] lg:px-10"
+          <div className="relative grid w-full grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] items-center gap-x-3 overflow-hidden rounded-[28px] px-3 py-4 min-[400px]:gap-x-5 min-[400px]:px-5 sm:gap-x-8 sm:px-8 lg:rounded-[36px] lg:px-10"
             style={{ background: "radial-gradient(70% 70% at 34% 46%, #FFFFFF 0%, #EAF2FD 56%, #D9E8FC 100%)", boxShadow: "inset 0 1px 0 rgba(255,255,255,.9), 0 24px 50px -36px rgba(7,13,24,.45)" }}>
             {!inStock && <span className="absolute left-3.5 top-3.5 z-10 rounded-full bg-white px-3 py-1.5 text-[12.5px] font-bold" style={{ color: T.ink }}>Sold out</span>}
-            <div className="relative h-[300px] w-full sm:h-[400px] lg:h-[500px]">
-              <div className="v3-shadow pointer-events-none absolute bottom-[3%] left-1/2 h-[5%] w-[44%] -translate-x-1/2 rounded-[50%] min-[480px]:w-[64%]" style={{ background: "radial-gradient(closest-side, rgba(7,13,24,.3), transparent)", ["--dur" as string]: "5s" }} />
+            <div className="relative h-[280px] w-full min-[400px]:h-[310px] sm:h-[400px] lg:h-[500px]">
+              <div className="v3-shadow pointer-events-none absolute bottom-[3%] left-1/2 h-[5%] w-[74%] -translate-x-1/2 rounded-[50%]" style={{ background: "radial-gradient(closest-side, rgba(7,13,24,.3), transparent)", ["--dur" as string]: "5s" }} />
               {c.variants.map((x, i) => (
                 <div key={x.sku} aria-hidden={x.sku !== sku} className="pointer-events-none absolute inset-0 grid place-items-center transition-opacity duration-[240ms] ease-out" style={{ opacity: x.sku === sku ? 1 : 0 }}>
                   {/* 32 px insets: at least 25 px clear at the far end of the 7 px float (plus the grid gap below on phones) */}
@@ -115,9 +115,9 @@ export function ProductPage({ id }: { id: string }) {
                 </div>
               ))}
             </div>
-            <div className="mx-auto flex w-full max-w-[260px] flex-col items-stretch gap-3 min-[480px]:w-[196px] sm:w-[220px] lg:w-[236px]">
-              {bogo && <span className="rounded-full px-4 py-2.5 text-center text-[13.5px] font-bold text-white shadow-[0_10px_22px_-12px_rgba(7,13,24,.6)]" style={{ background: "#000" }}>Buy one, get one free</span>}
-              {exact ? <CertPeek key={exact.id} lot={exact.lot} lab={r.lab} href={labUrl(exact.id)} /> : <CertMissing name={c.name} href={libraryHref(c.name)} />}
+            <div className="flex w-full max-w-[280px] flex-col items-stretch gap-3 justify-self-center sm:gap-4">
+              {bogo && <span className="zx-pill-in inline-flex items-center justify-center gap-2 rounded-full px-3 py-2.5 text-[13px] font-bold text-white shadow-[0_10px_22px_-12px_rgba(7,13,24,.6)] min-[400px]:text-[14px] sm:px-4 sm:py-3 sm:text-[16px]" style={{ background: "#000" }}><Icon d={I.gift} size={17} />Buy 1, get 1 free</span>}
+              {exact ? <CertPeek lot={exact.lot} lab={r.lab} href={labUrl(exact.id)} /> : <CertMissing name={c.name} href={libraryHref(c.name)} />}
             </div>
           </div>
         </div>
