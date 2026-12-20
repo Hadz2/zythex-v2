@@ -417,11 +417,11 @@ export function CartDrawer() {
                 <>
                   <Tracker net={net} live={live} />
                   {WP && live && paidUnits % 2 === 1 && <p className="mx-5 mt-1.5 text-[12px] font-semibold" style={{ color: TEAL }}>Add one more vial: the cheaper vial of every pair is free.</p>}
-                  <div className={`mt-2 flex-1 overflow-y-auto overscroll-contain px-5 pb-3 transition-opacity ${busy ? "opacity-60" : ""}`} aria-busy={busy}>
-                    <ul className="grid gap-2">
+                  <div className={`mt-2 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain px-5 pb-3 transition-opacity ${busy ? "opacity-60" : ""}`} aria-busy={busy}>
+                    <ul className="grid grid-cols-[minmax(0,1fr)] gap-2">
                       <AnimatePresence initial={false}>
                         {lines.map((l) => (
-                          <motion.li key={l.key ?? l.sku} layout={!reduce} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: 30 }} transition={{ duration: reduce ? 0 : 0.25 }} className="flex items-center gap-3 rounded-[18px] bg-white py-2 pl-2 pr-2.5" style={{ boxShadow: "0 1px 0 rgba(255,255,255,.9), 0 10px 26px -20px rgba(7,13,24,.5)" }}>
+                          <motion.li key={l.key ?? l.sku} layout={!reduce} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: 30 }} transition={{ duration: reduce ? 0 : 0.25 }} className="flex min-w-0 items-center gap-3 rounded-[18px] bg-white py-2 pl-2 pr-2.5" style={{ boxShadow: "0 1px 0 rgba(255,255,255,.9), 0 10px 26px -20px rgba(7,13,24,.5)" }}>
                             <Thumb src={l.image} alt={`${l.name} ${l.strength}`} />
                             <div className="min-w-0 flex-1">
                               <div className="flex items-start gap-2">
@@ -442,7 +442,7 @@ export function CartDrawer() {
                           </motion.li>
                         ))}
                         {freebies.map((g) => (
-                          <motion.li key={`gift-${g.sku}`} layout={!reduce} initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} className="flex items-center gap-3 rounded-[18px] py-2 pl-2 pr-3" style={{ background: MINT, boxShadow: "inset 0 0 0 1px rgba(35,87,181,.18)" }}>
+                          <motion.li key={`gift-${g.sku}`} layout={!reduce} initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }} className="flex min-w-0 items-center gap-3 rounded-[18px] py-2 pl-2 pr-3" style={{ background: MINT, boxShadow: "inset 0 0 0 1px rgba(35,87,181,.18)" }}>
                             <Thumb src={g.image} alt={`${g.name} ${g.strength}`} tint />
                             <div className="min-w-0 flex-1">
                               <p className="flex items-center gap-1.5 text-[11.5px] font-bold" style={{ color: TEAL }}><Svg d={P.gift} size={14} />Free gift</p>
