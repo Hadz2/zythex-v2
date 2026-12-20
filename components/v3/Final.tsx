@@ -162,12 +162,12 @@ function Molecules() {
 
 function Hero() {
   const reduce = useSafeReduce();
-  // three vials like the original home hero: ZL-R3 and GHK-Cu either side, BPC-157 larger and in front
+  // three vials placed exactly as in the original home hero (measured from it): left edge, width and lift are
+  // percentages of the group box; the vial images carry 12.5% transparent margin each side, already allowed for
   const duo = [
-    // measured from the original: side vials ~29% of the group, BPC-157 ~37%; ZL-R3 sits higher, GHK-Cu lowest and in front
-    { c: byCompound("zl-r3"), w: "w-[29.5%] z-[1] mb-[5.5%]", d: 0.38, dur: "7.6s", delay: "-2s" },
-    { c: byCompound("bpc-157"), w: "w-[37.5%] z-[2] -ml-[4%]", d: 0.25, dur: "7s", delay: "0s" },
-    { c: byCompound("ghk-cu"), w: "w-[29.5%] z-[3] -mb-[2%] -ml-[5%]", d: 0.48, dur: "7.8s", delay: "-3s" },
+    { c: byCompound("zl-r3"), pos: { left: "0%", width: "35.27%", bottom: "8.37%", zIndex: 1 }, d: 0.38, dur: "7.6s", delay: "-2s" },
+    { c: byCompound("bpc-157"), pos: { left: "26.82%", width: "45.65%", bottom: "1.5%", zIndex: 2 }, d: 0.25, dur: "7s", delay: "0s" },
+    { c: byCompound("ghk-cu"), pos: { left: "64.27%", width: "35.73%", bottom: "0%", zIndex: 3 }, d: 0.48, dur: "7.8s", delay: "-3s" },
   ];
   const lines = ["Precision You Can Trust.", "Quality You Can Verify."];
 
@@ -187,12 +187,12 @@ function Hero() {
             <div aria-hidden className="zx-hero-word"><HeroWord /></div>
             <Molecules />
             <div className="absolute inset-0 flex items-center justify-center">
-              <div className="flex w-[84%] max-w-[540px] items-end justify-center sm:w-[62%] lg:w-[50%]">
-                {duo.map(({ c, w, d, dur, delay }) => {
+              <div className="relative aspect-[580/479] w-[75%] max-w-[560px] sm:w-[60%] lg:w-[46%]">
+                {duo.map(({ c, pos, d, dur, delay }) => {
                   const src = c.variants[0].image;
                   const t = { animationDuration: dur, animationDelay: delay };
                   return (
-                    <motion.div key={c.id} data-vt-vial className={`relative ${w}`} initial={{ y: 60, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={reduce ? { duration: 0 } : { duration: 1.1, delay: d, ease: EASE }}>
+                    <motion.div key={c.id} data-vt-vial className="absolute" style={pos} initial={{ y: 60, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={reduce ? { duration: 0 } : { duration: 1.1, delay: d, ease: EASE }}>
                       <div className="zx-sway" style={t}>
                         <VialImg src={src} alt={`${c.name} ${c.variants[0].strength} vial`} eager sizes="(min-width: 640px) 260px, 34vw" className="h-auto w-full drop-shadow-[0_30px_26px_rgba(7,13,24,.3)]" />
                         {/* light passing across the glass, masked to the vial's own outline */}
